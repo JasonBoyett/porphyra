@@ -15,9 +15,9 @@ describe("authenticated application shell", () => {
 
 		await vi.waitFor(() => {
 			expect(rendered.container.textContent).toContain("Serve your churches with clarity")
+			expect(rendered.container.textContent).toContain("Grace Harbor Church")
 		})
 		expect(rendered.container.querySelector("nav")?.textContent).toContain("Planning")
-		expect(rendered.container.textContent).toContain("Grace Harbor Church")
 
 		await expect(rendered.unmount()).resolves.toBeUndefined()
 	})

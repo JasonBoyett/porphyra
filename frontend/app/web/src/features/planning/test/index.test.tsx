@@ -44,6 +44,25 @@ describe("PlanningScheduleBoard", () => {
 		if (originalPath !== "") window.history.replaceState({}, "", originalPath)
 	})
 
+	it("presents churches with planning context and a clear action", async () => {
+		originalPath = `${window.location.pathname}${window.location.search}`
+		window.history.replaceState({}, "", "/app/planning")
+		rendered = await renderApplication()
+
+		await waitFor(() => {
+			expect(rendered?.container.textContent).toContain("Choose a church")
+			expect(rendered?.container.textContent).toContain("Open planning")
+		})
+
+		const churchLinks = rendered.container.querySelectorAll<HTMLAnchorElement>(
+			'a[href^="/app/planning/churches/"]',
+		)
+		expect(churchLinks.length).toBeGreaterThan(0)
+		expect(churchLinks[0]?.querySelector('[data-slot="avatar"]')).not.toBeNull()
+		expect(churchLinks[0]?.textContent).toMatch(/campus/)
+		expect(churchLinks[0]?.textContent).toMatch(/ministr/)
+	})
+
 	it("renders planning data and refreshes the board after scheduling a volunteer", async () => {
 		originalPath = `${window.location.pathname}${window.location.search}`
 		window.history.replaceState({}, "", "/app")
