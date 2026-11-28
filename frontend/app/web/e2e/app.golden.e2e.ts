@@ -11,7 +11,7 @@ test("development user opens the application", async ({ golden, page }) => {
 
 	await page.getByRole("link", { name: "Planning" }).click()
 	await expect(page.getByRole("heading", { name: "Planning" })).toBeVisible()
-	await expect(page.getByText("Choose a church", { exact: true })).toBeVisible()
-	await expect(page.getByText("Open planning", { exact: true }).first()).toBeVisible()
+	await expect(page.getByRole("link", { name: /Grace Harbor Church/ })).toBeVisible()
+	await expect(page.getByText("Open planning", { exact: true })).toHaveCount(0)
 	await golden.capture("planning")
 })

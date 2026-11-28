@@ -44,14 +44,14 @@ describe("PlanningScheduleBoard", () => {
 		if (originalPath !== "") window.history.replaceState({}, "", originalPath)
 	})
 
-	it("presents churches with planning context and a clear action", async () => {
+	it("presents church identity and campus context without redundant metadata", async () => {
 		originalPath = `${window.location.pathname}${window.location.search}`
 		window.history.replaceState({}, "", "/app/planning")
 		rendered = await renderApplication()
 
 		await waitFor(() => {
 			expect(rendered?.container.textContent).toContain("Choose a church")
-			expect(rendered?.container.textContent).toContain("Open planning")
+			expect(rendered?.container.textContent).toContain("Grace Harbor Church")
 		})
 
 		const churchLinks = rendered.container.querySelectorAll<HTMLAnchorElement>(
@@ -59,8 +59,9 @@ describe("PlanningScheduleBoard", () => {
 		)
 		expect(churchLinks.length).toBeGreaterThan(0)
 		expect(churchLinks[0]?.querySelector('[data-slot="avatar"]')).not.toBeNull()
-		expect(churchLinks[0]?.textContent).toMatch(/campus/)
-		expect(churchLinks[0]?.textContent).toMatch(/ministr/)
+		expect(churchLinks[0]?.textContent).toContain("Church Office")
+		expect(churchLinks[0]?.textContent).not.toContain("Open planning")
+		expect(churchLinks[0]?.textContent).not.toMatch(/\d+ (campus|ministr)/)
 	})
 
 	it("renders planning data and refreshes the board after scheduling a volunteer", async () => {

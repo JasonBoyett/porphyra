@@ -218,23 +218,14 @@ export const porphyraCatalog = {
 			"planning.allMinistries": "All ministries",
 			"planning.confirmed": "Confirmed",
 			"planning.cancelledAssignments": "Cancelled assignments",
-			"planning.campusCount": {
-				singular: "{count} campus",
-				plural: "{count} campuses",
-			},
 			"planning.churchCardDescription": "Plan services, teams, and volunteers.",
 			"planning.churchPickerDescription":
 				"Choose a church to plan upcoming services and coordinate its teams.",
-			"planning.churchPickerEyebrow": "Choose a church",
 			"planning.event": "Event",
 			"planning.eventStartsAt": "Event starts at {time}",
 			"planning.loadingSchedule": "Loading schedule…",
 			"planning.loadingChurches": "Loading churches…",
 			"planning.ministry": "Ministry",
-			"planning.ministryCount": {
-				singular: "{count} ministry",
-				plural: "{count} ministries",
-			},
 			"planning.myTeams": "My teams",
 			"planning.needsAttention": "Needs attention",
 			"planning.needsVolunteers": "Needs volunteers",
@@ -242,7 +233,6 @@ export const porphyraCatalog = {
 			"planning.noTeams": "No teams match these filters",
 			"planning.noTeamsDescription":
 				"Try a different ministry or schedule view.",
-			"planning.openChurch": "Open planning",
 			"planning.servicePlanning": "Service planning",
 			"planning.role": "Role",
 			"planning.roleAriaLabel": "{name}'s role",
