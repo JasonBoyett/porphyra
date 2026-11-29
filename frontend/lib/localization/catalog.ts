@@ -224,11 +224,20 @@ export const porphyraCatalog = {
 				singular: "{count} campus",
 				plural: "{count} campuses",
 			},
+			"planning.campus": "Campus",
 			"planning.churchCardDescription": "Plan services, teams, and volunteers.",
 			"planning.churchPickerDescription":
 				"Choose a church to plan upcoming services and coordinate its teams.",
 			"planning.event": "Event",
+			"planning.createEvent": "Create event",
+			"planning.createEventDescription":
+				"Add an upcoming event to a campus schedule. You can plan its teams after creating it.",
+			"planning.creatingEvent": "Creating event…",
+			"planning.endsAtOptional": "Ends (optional)",
+			"planning.eventTitle": "Event title",
 			"planning.eventStartsAt": "Event starts at {time}",
+			"planning.loadingChurch": "Loading church…",
+			"planning.loadingEvents": "Loading upcoming events…",
 			"planning.loadingSchedule": "Loading schedule…",
 			"planning.loadingChurches": "Loading churches…",
 			"planning.ministry": "Ministry",
@@ -240,6 +249,11 @@ export const porphyraCatalog = {
 			"planning.needsAttention": "Needs attention",
 			"planning.needsVolunteers": "Needs volunteers",
 			"planning.noEvents": "No events are available to plan yet.",
+			"planning.noEventsCreateDescription":
+				"Create the first event to begin planning teams and volunteers.",
+			"planning.noEventsDescription":
+				"There are no upcoming events on this church schedule.",
+			"planning.noUpcomingEvents": "No upcoming events",
 			"planning.noTeams": "No teams match these filters",
 			"planning.noTeamsDescription":
 				"Try a different ministry or schedule view.",
@@ -254,10 +268,17 @@ export const porphyraCatalog = {
 				plural: "{count} planned teams",
 			},
 			"planning.ready": "Ready",
+			"planning.openEvent": "Open event planning",
 			"planning.save": "Save",
 			"planning.saveChanges": "Save changes",
 			"planning.serviceRoles": "Service roles",
 			"planning.show": "Show",
+			"planning.startsAt": "Starts",
+			"planning.upcomingEvents": "Upcoming events",
+			"planning.upcomingEventCount": {
+				singular: "{count} upcoming event",
+				plural: "{count} upcoming events",
+			},
 			"planning.volunteerCount": {
 				singular: "{count} volunteer",
 				plural: "{count} volunteers",

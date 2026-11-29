@@ -66,11 +66,20 @@ describe("ChurchPicker", () => {
 
 		const markup = renderToStaticMarkup(
 			<TranslationProvider catalog={porphyraCatalog}>
-				<ChurchPicker churches={churches} hasNoEvents={false} isError={false} isLoading={false} />
+				<ChurchPicker
+					churches={churches}
+					eventCountByChurchId={{ Double: 2, Single: 1 }}
+					hasNoEvents={false}
+					isError={false}
+					isLoading={false}
+				/>
 			</TranslationProvider>,
 		)
 
 		expect(markup).toContain("100 Main Street, Franklin, TN 37064, US")
+		expect(markup).toContain("1 upcoming event")
+		expect(markup).toContain("2 upcoming events")
+		expect(markup).toContain("No upcoming events")
 		expect(markup).toContain("North Campus · Nashville")
 		expect(markup).toContain("South Campus · Franklin")
 		expect(markup).toContain("3 campuses")
@@ -115,7 +124,13 @@ describe("ChurchPicker", () => {
 
 		const markup = renderToStaticMarkup(
 			<TranslationProvider catalog={porphyraCatalog}>
-				<ChurchPicker churches={churches} hasNoEvents={false} isError={false} isLoading={false} />
+				<ChurchPicker
+					churches={churches}
+					eventCountByChurchId={{}}
+					hasNoEvents={false}
+					isError={false}
+					isLoading={false}
+				/>
 			</TranslationProvider>,
 		)
 

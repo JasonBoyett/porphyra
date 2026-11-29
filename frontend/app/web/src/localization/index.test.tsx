@@ -256,12 +256,20 @@ describe("named localization scopes", () => {
 		const dashboard = renderToStaticMarkup(
 			<TranslationProvider catalog={porphyraCatalog}>
 				<LocalizationScope name="app-shell">
-					<ChurchPicker churches={churches} hasNoEvents={false} isError={false} isLoading={false} />
+					<ChurchPicker
+						churches={churches}
+						eventCountByChurchId={{}}
+						hasNoEvents={false}
+						isError={false}
+						isLoading={false}
+					/>
 				</LocalizationScope>
 			</TranslationProvider>,
 		)
-		expect(dashboard.match(/>Church</g)).toHaveLength(3)
-		expect(dashboard).toContain('data-localization-id="dashboard.church-cards:dashboard.church"')
+		expect(dashboard.match(/>No upcoming events</g)).toHaveLength(3)
+		expect(dashboard).toContain(
+			'data-localization-id="dashboard.church-cards:planning.noUpcomingEvents"',
+		)
 		expect(
 			renderToStaticMarkup(
 				<TranslationProvider catalog={porphyraCatalog}>

@@ -225,7 +225,7 @@ describe("contextual localization integration", () => {
 
 	it("localizes every real church picker card under its shared parent scope", () => {
 		const scopeId = defaultIdentityStrategy({ scopeName: "dashboard.church-cards" })
-		const churchId = createLocalizedElementId(scopeId, "dashboard.church")
+		const churchId = createLocalizedElementId(scopeId, "planning.noUpcomingEvents")
 		const dashboardCatalog: TranslationCatalog = {
 			...porphyraCatalog,
 			contextual: {
@@ -258,6 +258,7 @@ describe("contextual localization integration", () => {
 					<LocalizationScope name="app-shell">
 						<ChurchPicker
 							churches={churches}
+							eventCountByChurchId={{}}
 							hasNoEvents={false}
 							isError={false}
 							isLoading={false}
@@ -267,7 +268,7 @@ describe("contextual localization integration", () => {
 				</TranslationProvider>,
 			),
 		)
-		expect(container.textContent?.match(/Church/g)).toHaveLength(2)
+		expect(container.textContent?.match(/No upcoming events/g)).toHaveLength(2)
 		act(() => container?.querySelector<HTMLButtonElement>("button")?.click())
 		const targets = container.querySelectorAll<HTMLElement>(`[data-localization-id="${churchId}"]`)
 		expect(targets).toHaveLength(2)
@@ -278,7 +279,7 @@ describe("contextual localization integration", () => {
 			expect(getComputedStyle(target).color).toBe("rgb(0, 0, 0)")
 		}
 		act(() => container?.querySelectorAll<HTMLButtonElement>("button")[1]?.click())
-		expect(container.textContent?.match(/Church/g)).toHaveLength(2)
+		expect(container.textContent?.match(/No upcoming events/g)).toHaveLength(2)
 		const restored = container.querySelectorAll<HTMLElement>(`[data-localization-id="${churchId}"]`)
 		expect(restored).toHaveLength(2)
 		for (const target of restored) {

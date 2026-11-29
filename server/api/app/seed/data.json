@@ -181,6 +181,16 @@
       ],
       "campusEvents": [
         {
+          "title": "Last Sunday's Worship Service",
+          "description": "The previous weekly gathering for worship, teaching, and community.",
+          "campus": "Downtown",
+          "startsAt": "2026-11-25T21:57:04.579668+00:00",
+          "endsAt": "2026-11-25T23:12:04.579668+00:00",
+          "ministries": [],
+          "relativeTo": "Sunday Worship Service",
+          "relativeWeeks": -1
+        },
+        {
           "title": "Sunday Worship Service",
           "description": "A weekly gathering for worship, teaching, and community.",
           "campus": "Downtown",

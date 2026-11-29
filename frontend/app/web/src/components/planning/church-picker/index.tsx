@@ -72,7 +72,24 @@ const MinistryTeamDetails = ({
 	))
 }
 
-export const ChurchPicker = ({ churches, hasNoEvents, isError, isLoading }: ChurchPickerProps) => (
+const EventCountLabel = ({ count }: { count: number }) =>
+	count === 0 ? (
+		<Localized asChild str="planning.noUpcomingEvents">
+			<p className="mb-2 text-xs font-extrabold tracking-[0.12em] text-primary uppercase" />
+		</Localized>
+	) : (
+		<Localized asChild pluralize str="planning.upcomingEventCount" values={{ count }}>
+			<p className="mb-2 text-xs font-extrabold tracking-[0.12em] text-primary uppercase" />
+		</Localized>
+	)
+
+export const ChurchPicker = ({
+	churches,
+	eventCountByChurchId,
+	hasNoEvents,
+	isError,
+	isLoading,
+}: ChurchPickerProps) => (
 	<LocalizationScope name="planning.church-picker">
 		<main className="mx-auto max-w-310 px-6 py-12">
 			<header className="max-w-2xl">
@@ -109,52 +126,53 @@ export const ChurchPicker = ({ churches, hasNoEvents, isError, isLoading }: Chur
 
 			<LocalizationScope name="dashboard.church-cards">
 				<section className="mt-8 grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-4">
-					{churches.map((church) => (
-						<Link
-							className="group h-96 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:h-88"
-							key={church.id}
-							params={{ churchId: church.id }}
-							to="/app/planning/churches/$churchId"
-						>
-							<Card className="h-full gap-4 overflow-hidden border-t-3 border-t-primary py-5 transition-[transform,box-shadow,border-color] group-hover:-translate-y-0.5 group-hover:border-primary/40 group-hover:shadow-lg">
-								<CardHeader className="px-5">
-									<Avatar className="rounded-xl" size="lg">
-										<AvatarImage alt={`${church.name} profile`} src={church.avatarUrl} />
-										<AvatarFallback className="rounded-xl">
-											<ComputedText value={church.name.slice(0, 1)} />
-										</AvatarFallback>
-									</Avatar>
-									<div className="mt-3">
-										<Localized asChild str="dashboard.church">
-											<p className="mb-2 text-xs font-extrabold tracking-[0.12em] text-primary uppercase" />
-										</Localized>
-										<CardTitle className="font-serif text-2xl transition-colors group-hover:text-primary">
-											<ComputedText value={church.name} />
-										</CardTitle>
-										<CardDescription className="mt-2 leading-6">
-											{church.description ? (
-												<ComputedText value={church.description} />
-											) : (
-												<Localized str="planning.churchCardDescription" />
-											)}
-										</CardDescription>
-									</div>
-								</CardHeader>
-								<CardContent className="flex flex-col gap-4 px-5">
-									<div className="flex flex-col gap-2">
-										<Separator />
-										<CampusDetails campuses={church.campuses} />
-									</div>
-									<div className="flex flex-col gap-2">
-										<Separator />
-										<div className="flex flex-wrap gap-2">
-											<MinistryTeamDetails ministries={church.ministries} />
+					{churches.map((church) => {
+						const eventCount = eventCountByChurchId[church.id] ?? 0
+						return (
+							<Link
+								className="group h-96 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:h-88"
+								key={church.id}
+								params={{ churchId: church.id }}
+								to="/app/planning/churches/$churchId"
+							>
+								<Card className="h-full gap-4 overflow-hidden border-t-3 border-t-primary py-5 transition-[transform,box-shadow,border-color] group-hover:-translate-y-0.5 group-hover:border-primary/40 group-hover:shadow-lg">
+									<CardHeader className="px-5">
+										<Avatar className="rounded-xl" size="lg">
+											<AvatarImage alt={`${church.name} profile`} src={church.avatarUrl} />
+											<AvatarFallback className="rounded-xl">
+												<ComputedText value={church.name.slice(0, 1)} />
+											</AvatarFallback>
+										</Avatar>
+										<div className="mt-3">
+											<EventCountLabel count={eventCount} />
+											<CardTitle className="font-serif text-2xl transition-colors group-hover:text-primary">
+												<ComputedText value={church.name} />
+											</CardTitle>
+											<CardDescription className="mt-2 leading-6">
+												{church.description ? (
+													<ComputedText value={church.description} />
+												) : (
+													<Localized str="planning.churchCardDescription" />
+												)}
+											</CardDescription>
 										</div>
-									</div>
-								</CardContent>
-							</Card>
-						</Link>
-					))}
+									</CardHeader>
+									<CardContent className="flex flex-col gap-4 px-5">
+										<div className="flex flex-col gap-2">
+											<Separator />
+											<CampusDetails campuses={church.campuses} />
+										</div>
+										<div className="flex flex-col gap-2">
+											<Separator />
+											<div className="flex flex-wrap gap-2">
+												<MinistryTeamDetails ministries={church.ministries} />
+											</div>
+										</div>
+									</CardContent>
+								</Card>
+							</Link>
+						)
+					})}
 				</section>
 			</LocalizationScope>
 		</main>
