@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url"
 
 const e2eDirectory = path.dirname(fileURLToPath(import.meta.url))
 const goldensDirectory = path.join(e2eDirectory, "goldens")
+const goldenStylePath = path.join(e2eDirectory, "golden.css")
 
 const fileNamePart = (value: string) =>
 	value
@@ -26,7 +27,10 @@ const captureGolden = async (page: Page, testInfo: TestInfo, name: string): Prom
 	const failurePath = path.join(failureDirectory, `${testName}-${projectName}.png`)
 
 	try {
-		await expect(page).toHaveScreenshot(snapshotName, { fullPage: true })
+		await expect(page).toHaveScreenshot(snapshotName, {
+			fullPage: true,
+			stylePath: goldenStylePath,
+		})
 		await rm(failurePath, { force: true })
 	} catch (error) {
 		await mkdir(failureDirectory, { recursive: true })
