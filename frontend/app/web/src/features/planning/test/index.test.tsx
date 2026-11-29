@@ -59,9 +59,10 @@ describe("PlanningScheduleBoard", () => {
 		)
 		expect(churchLinks.length).toBeGreaterThan(0)
 		expect(churchLinks[0]?.querySelector('[data-slot="avatar"]')).not.toBeNull()
-		expect(churchLinks[0]?.textContent).toContain("Church Office")
+		expect(churchLinks[0]?.textContent).toContain("5 campuses")
+		expect(rendered.container.textContent).toContain("100 Main Street, Franklin, TN 37064, US")
 		expect(churchLinks[0]?.textContent).not.toContain("Open planning")
-		expect(churchLinks[0]?.textContent).not.toMatch(/\d+ (campus|ministr)/)
+		expect(churchLinks[0]?.textContent).not.toContain("Church Office")
 	})
 
 	it("renders planning data and refreshes the board after scheduling a volunteer", async () => {

@@ -220,6 +220,10 @@ export const porphyraCatalog = {
 			"planning.allMinistries": "All ministries",
 			"planning.confirmed": "Confirmed",
 			"planning.cancelledAssignments": "Cancelled assignments",
+			"planning.campusCount": {
+				singular: "{count} campus",
+				plural: "{count} campuses",
+			},
 			"planning.churchCardDescription": "Plan services, teams, and volunteers.",
 			"planning.churchPickerDescription":
 				"Choose a church to plan upcoming services and coordinate its teams.",

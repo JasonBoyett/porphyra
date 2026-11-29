@@ -9,6 +9,45 @@ import { Separator } from "@/components/ui/separator"
 import { ComputedText, Localized, LocalizationScope } from "@/localization"
 import type { ChurchPickerProps } from "./types"
 
+type Campus = ChurchPickerProps["churches"][number]["campuses"][number]
+
+const campusAddress = (campus: Campus): string => {
+	const { addressLine1, addressLine2, city, countryCode, postalCode, region } = campus.location
+	const cityAndRegion = [city, region].filter(Boolean).join(", ")
+	const locality = [cityAndRegion, postalCode].filter(Boolean).join(" ")
+
+	return (
+		[addressLine1, addressLine2, locality, countryCode].filter(Boolean).join(", ") || campus.name
+	)
+}
+
+const CampusDetails = ({
+	campuses,
+}: {
+	campuses: ChurchPickerProps["churches"][number]["campuses"]
+}) => {
+	if (campuses.length >= 3) {
+		return (
+			<Badge variant="secondary">
+				<Localized pluralize str="planning.campusCount" values={{ count: campuses.length }} />
+			</Badge>
+		)
+	}
+
+	return campuses.map((campus) => (
+		<span className="flex items-center gap-1 text-sm text-muted-foreground" key={campus.id}>
+			<MapPin className="size-4 shrink-0 text-primary" />
+			<ComputedText
+				value={
+					campuses.length === 1
+						? campusAddress(campus)
+						: [campus.name, campus.location.city].filter(Boolean).join(" · ")
+				}
+			/>
+		</span>
+	))
+}
+
 export const ChurchPicker = ({ churches, hasNoEvents, isError, isLoading }: ChurchPickerProps) => (
 	<LocalizationScope name="planning.church-picker">
 		<main className="mx-auto max-w-310 px-6 py-12">
@@ -80,17 +119,7 @@ export const ChurchPicker = ({ churches, hasNoEvents, isError, isLoading }: Chur
 								<CardContent className="flex flex-col gap-4 px-5">
 									<div className="flex flex-col gap-2">
 										<Separator />
-										{church.campuses.map((campus) => (
-											<span
-												className="flex items-center gap-1 text-sm text-muted-foreground"
-												key={campus.id}
-											>
-												<MapPin className="size-4 shrink-0 text-primary" />
-												<ComputedText
-													value={[campus.name, campus.location.city].filter(Boolean).join(" · ")}
-												/>
-											</span>
-										))}
+										<CampusDetails campuses={church.campuses} />
 									</div>
 									<div className="flex flex-col gap-2">
 										<Separator />
