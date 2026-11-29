@@ -389,6 +389,20 @@
               "localStartTime": "18:00"
             }
           ]
+        },
+        {
+          "name": "New Mercies Online Español",
+          "type": "ONLINE",
+          "location": {
+            "timeZone": "America/Chicago"
+          },
+          "recurringServices": [
+            {
+              "name": "Reunión Dominical en Línea",
+              "weekday": "SUNDAY",
+              "localStartTime": "19:30"
+            }
+          ]
         }
       ],
       "ministries": [

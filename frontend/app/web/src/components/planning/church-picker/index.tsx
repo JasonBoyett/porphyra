@@ -84,15 +84,15 @@ export const ChurchPicker = ({ churches, hasNoEvents, isError, isLoading }: Chur
 			)}
 
 			<LocalizationScope name="dashboard.church-cards">
-				<section className="mt-8 grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] items-start gap-4">
+				<section className="mt-8 grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-4">
 					{churches.map((church) => (
 						<Link
-							className="group rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+							className="group h-96 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:h-88"
 							key={church.id}
 							params={{ churchId: church.id }}
 							to="/app/planning/churches/$churchId"
 						>
-							<Card className="gap-4 overflow-hidden border-t-3 border-t-primary py-5 transition-[transform,box-shadow,border-color] group-hover:-translate-y-0.5 group-hover:border-primary/40 group-hover:shadow-lg">
+							<Card className="h-full gap-4 overflow-hidden border-t-3 border-t-primary py-5 transition-[transform,box-shadow,border-color] group-hover:-translate-y-0.5 group-hover:border-primary/40 group-hover:shadow-lg">
 								<CardHeader className="px-5">
 									<Avatar className="rounded-xl" size="lg">
 										<AvatarImage alt={`${church.name} profile`} src={church.avatarUrl} />
