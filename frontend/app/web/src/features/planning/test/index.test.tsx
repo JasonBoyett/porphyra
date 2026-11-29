@@ -60,6 +60,7 @@ describe("PlanningScheduleBoard", () => {
 		expect(churchLinks.length).toBeGreaterThan(0)
 		expect(churchLinks[0]?.querySelector('[data-slot="avatar"]')).not.toBeNull()
 		expect(churchLinks[0]?.textContent).toContain("5 campuses")
+		expect(churchLinks[0]?.textContent).toContain("4 ministry teams")
 		expect(rendered.container.textContent).toContain("100 Main Street, Franklin, TN 37064, US")
 		expect(churchLinks[0]?.textContent).not.toContain("Open planning")
 		expect(churchLinks[0]?.textContent).not.toContain("Church Office")

@@ -48,6 +48,30 @@ const CampusDetails = ({
 	))
 }
 
+const MinistryTeamDetails = ({
+	ministries,
+}: {
+	ministries: ChurchPickerProps["churches"][number]["ministries"]
+}) => {
+	const teams = ministries.flatMap((ministry) =>
+		ministry.teams.map((team) => ({ ...team, ministryName: ministry.name })),
+	)
+
+	if (teams.length >= 4) {
+		return (
+			<Badge variant="secondary">
+				<Localized pluralize str="planning.ministryTeamCount" values={{ count: teams.length }} />
+			</Badge>
+		)
+	}
+
+	return teams.map((team) => (
+		<Badge key={team.id} variant="secondary">
+			<ComputedText value={`${team.ministryName} · ${team.name}`} />
+		</Badge>
+	))
+}
+
 export const ChurchPicker = ({ churches, hasNoEvents, isError, isLoading }: ChurchPickerProps) => (
 	<LocalizationScope name="planning.church-picker">
 		<main className="mx-auto max-w-310 px-6 py-12">
@@ -124,13 +148,7 @@ export const ChurchPicker = ({ churches, hasNoEvents, isError, isLoading }: Chur
 									<div className="flex flex-col gap-2">
 										<Separator />
 										<div className="flex flex-wrap gap-2">
-											{church.ministries.flatMap((ministry) =>
-												ministry.teams.map((team) => (
-													<Badge key={team.id} variant="secondary">
-														<ComputedText value={`${ministry.name} · ${team.name}`} />
-													</Badge>
-												)),
-											)}
+											<MinistryTeamDetails ministries={church.ministries} />
 										</div>
 									</div>
 								</CardContent>

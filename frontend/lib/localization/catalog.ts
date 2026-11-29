@@ -232,6 +232,10 @@ export const porphyraCatalog = {
 			"planning.loadingSchedule": "Loading schedule…",
 			"planning.loadingChurches": "Loading churches…",
 			"planning.ministry": "Ministry",
+			"planning.ministryTeamCount": {
+				singular: "{count} ministry team",
+				plural: "{count} ministry teams",
+			},
 			"planning.myTeams": "My teams",
 			"planning.needsAttention": "Needs attention",
 			"planning.needsVolunteers": "Needs volunteers",
