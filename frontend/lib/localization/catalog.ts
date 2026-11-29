@@ -196,15 +196,18 @@ export const porphyraCatalog = {
 			"churchWorkspace.unavailableDescription":
 				"Return to your churches and choose one you can access.",
 			"churchWorkspace.unavailableTitle": "Church unavailable",
-			"dashboard.apiUnavailable": "The API is not running yet. Start it with",
 			"dashboard.church": "Church",
-			"dashboard.churches": "{count} churches",
 			"dashboard.description":
-				"Choose a church below, or move between Planning, Volunteer, and Kiosk from the web workspace.",
+				"Choose where you want to work. Each area stays focused on the people and tasks in front of you.",
 			"dashboard.friend": "friend",
 			"dashboard.greeting": "Good morning, {name}",
+			"dashboard.kioskDescription":
+				"Create a simple, welcoming check-in experience at your campuses.",
+			"dashboard.planningDescription":
+				"Plan services and coordinate ministry teams across your churches.",
 			"dashboard.title": "Serve your churches with clarity.",
-			"dashboard.loadingChurches": "Loading churches…",
+			"dashboard.volunteerDescription":
+				"Review your schedule, respond to requests, and prepare to serve.",
 			"kiosk.description":
 				"Create welcoming, dependable on-site experiences for your campuses.",
 			"kiosk.open": "Open {title}",
@@ -212,7 +215,6 @@ export const porphyraCatalog = {
 			"kiosk.workspace": "Web workspace",
 			"navigation.applicationAreas": "Application areas",
 			"navigation.kiosk": "Kiosk",
-			"navigation.overview": "Overview",
 			"navigation.planning": "Planning",
 			"navigation.volunteer": "Volunteer",
 			"planning.allMinistries": "All ministries",

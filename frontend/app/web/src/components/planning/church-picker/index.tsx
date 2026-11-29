@@ -1,8 +1,9 @@
 import { Link } from "@tanstack/react-router"
-import { ArrowRight, Building2, MapPin } from "lucide-react"
+import { AlertCircle, MapPin } from "lucide-react"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { ComputedText, Localized, LocalizationScope } from "@/localization"
@@ -10,7 +11,7 @@ import type { ChurchPickerProps } from "./types"
 
 export const ChurchPicker = ({ churches, hasNoEvents, isError, isLoading }: ChurchPickerProps) => (
 	<LocalizationScope name="planning.church-picker">
-		<main className="mx-auto max-w-5xl px-6 py-12">
+		<main className="mx-auto max-w-310 px-6 py-12">
 			<header className="max-w-2xl">
 				<h1 className="font-serif text-4xl font-bold tracking-tight md:text-5xl">
 					<Localized str="navigation.planning" />
@@ -28,7 +29,7 @@ export const ChurchPicker = ({ churches, hasNoEvents, isError, isLoading }: Chur
 
 			{isError && (
 				<Alert className="mt-8" variant="destructive">
-					<Building2 />
+					<AlertCircle />
 					<AlertDescription>
 						<Localized str="planning.unableToLoadChurches" />
 					</AlertDescription>
@@ -43,50 +44,72 @@ export const ChurchPicker = ({ churches, hasNoEvents, isError, isLoading }: Chur
 				</Alert>
 			)}
 
-			<section className="mt-8 grid items-start gap-5 sm:grid-cols-2">
-				{churches.map((church) => (
-					<Link
-						className="group rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-						key={church.id}
-						params={{ churchId: church.id }}
-						to="/app/planning/churches/$churchId"
-					>
-						<Card className="gap-0 overflow-hidden py-0 transition-[transform,box-shadow,border-color] group-hover:-translate-y-0.5 group-hover:border-primary/40 group-hover:shadow-lg">
-							<CardHeader className="grid grid-cols-[auto_1fr_auto] items-center gap-4 p-5">
-								<Avatar className="size-14 rounded-xl">
-									<AvatarImage alt={`${church.name} profile`} src={church.avatarUrl} />
-									<AvatarFallback className="rounded-xl font-serif text-lg">
-										<ComputedText value={church.name.slice(0, 1)} />
-									</AvatarFallback>
-								</Avatar>
-								<div className="min-w-0">
-									<CardTitle className="font-serif text-2xl transition-colors group-hover:text-primary">
-										<ComputedText value={church.name} />
-									</CardTitle>
-									<CardDescription className="mt-1 line-clamp-2">
-										{church.description ? (
-											<ComputedText value={church.description} />
-										) : (
-											<Localized str="planning.churchCardDescription" />
-										)}
-									</CardDescription>
-								</div>
-								<div className="text-primary/70 transition-[color,transform] group-hover:translate-x-1 group-hover:text-primary">
-									<ArrowRight />
-								</div>
-							</CardHeader>
-
-							<CardContent className="px-5 pb-5">
-								<Separator className="mb-4" />
-								<div className="flex items-start gap-2 text-sm text-muted-foreground">
-									<MapPin className="mt-0.5 shrink-0 text-primary" />
-									<ComputedText value={church.campuses.map((campus) => campus.name).join(" · ")} />
-								</div>
-							</CardContent>
-						</Card>
-					</Link>
-				))}
-			</section>
+			<LocalizationScope name="dashboard.church-cards">
+				<section className="mt-8 grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] items-start gap-4">
+					{churches.map((church) => (
+						<Link
+							className="group rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+							key={church.id}
+							params={{ churchId: church.id }}
+							to="/app/planning/churches/$churchId"
+						>
+							<Card className="gap-4 overflow-hidden border-t-3 border-t-primary py-5 transition-[transform,box-shadow,border-color] group-hover:-translate-y-0.5 group-hover:border-primary/40 group-hover:shadow-lg">
+								<CardHeader className="px-5">
+									<Avatar className="rounded-xl" size="lg">
+										<AvatarImage alt={`${church.name} profile`} src={church.avatarUrl} />
+										<AvatarFallback className="rounded-xl">
+											<ComputedText value={church.name.slice(0, 1)} />
+										</AvatarFallback>
+									</Avatar>
+									<div className="mt-3">
+										<Localized asChild str="dashboard.church">
+											<p className="mb-2 text-xs font-extrabold tracking-[0.12em] text-primary uppercase" />
+										</Localized>
+										<CardTitle className="font-serif text-2xl transition-colors group-hover:text-primary">
+											<ComputedText value={church.name} />
+										</CardTitle>
+										<CardDescription className="mt-2 leading-6">
+											{church.description ? (
+												<ComputedText value={church.description} />
+											) : (
+												<Localized str="planning.churchCardDescription" />
+											)}
+										</CardDescription>
+									</div>
+								</CardHeader>
+								<CardContent className="flex flex-col gap-4 px-5">
+									<div className="flex flex-col gap-2">
+										<Separator />
+										{church.campuses.map((campus) => (
+											<span
+												className="flex items-center gap-1 text-sm text-muted-foreground"
+												key={campus.id}
+											>
+												<MapPin className="size-4 shrink-0 text-primary" />
+												<ComputedText
+													value={[campus.name, campus.location.city].filter(Boolean).join(" · ")}
+												/>
+											</span>
+										))}
+									</div>
+									<div className="flex flex-col gap-2">
+										<Separator />
+										<div className="flex flex-wrap gap-2">
+											{church.ministries.flatMap((ministry) =>
+												ministry.teams.map((team) => (
+													<Badge key={team.id} variant="secondary">
+														<ComputedText value={`${ministry.name} · ${team.name}`} />
+													</Badge>
+												)),
+											)}
+										</div>
+									</div>
+								</CardContent>
+							</Card>
+						</Link>
+					))}
+				</section>
+			</LocalizationScope>
 		</main>
 	</LocalizationScope>
 )
