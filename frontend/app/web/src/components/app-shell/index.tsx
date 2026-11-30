@@ -8,25 +8,22 @@ import type { AppShellProps } from "./types"
 const AppShellContent = ({ children, onSignOut, viewer }: AppShellProps) => {
 	const viewerName = viewer.name ?? "User"
 	const { text: applicationAreas } = useLocalizedString("navigation.applicationAreas")
+	const { text: porphyra } = useLocalizedString("common.porphyra")
 
 	return (
 		<main>
 			<header className="sticky top-0 z-5 flex items-center justify-between gap-2 border-b bg-background/85 px-4 py-3 backdrop-blur-md md:gap-8 md:px-[max(1.5rem,calc((100vw-1240px)/2))]">
 				<Link
+					aria-label={porphyra}
 					className="inline-flex items-center gap-2 font-serif text-[1.4rem] font-bold"
 					to="/app"
 				>
 					<img alt="" className="size-7 object-contain" src="/favicon.png" />
-					<Localized str="common.porphyra" />
+					<span className="hidden sm:inline">
+						<Localized str="common.porphyra" />
+					</span>
 				</Link>
 				<nav aria-label={applicationAreas} className="flex min-w-0 gap-1 overflow-x-auto">
-					<Link
-						activeProps={{ className: "bg-primary text-primary-foreground" }}
-						className="rounded-md px-3 py-2 text-sm font-bold text-muted-foreground hover:bg-secondary hover:text-secondary-foreground"
-						to="/app"
-					>
-						<Localized str="navigation.overview" />
-					</Link>
 					<Link
 						activeProps={{ className: "bg-primary text-primary-foreground" }}
 						className="rounded-md px-3 py-2 text-sm font-bold text-muted-foreground hover:bg-secondary hover:text-secondary-foreground"

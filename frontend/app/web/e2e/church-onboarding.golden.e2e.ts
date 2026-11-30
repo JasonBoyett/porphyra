@@ -5,6 +5,7 @@ import { expect, test } from "./golden-helper"
 
 type CreateChurchInput = ApiOperationInput<"createChurch">
 type ChurchResponse = ApiOperationResponse<"createChurch">
+type DashboardResponse = ApiOperationResponse<"getDashboard">
 
 const churchId = "019b2680-2a8d-7000-8000-000000000001"
 
@@ -12,6 +13,51 @@ test.use({ timezoneId: "America/Chicago" })
 
 const mockChurchCreation = async (page: Page) => {
 	let submittedInput: CreateChurchInput | undefined
+	let createdChurch: ChurchResponse | undefined
+
+	await page.route("https://api.dicebear.com/**", async (route) => {
+		await route.fulfill({
+			body: `
+				<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+					<rect width="100" height="100" rx="18" fill="#f0dff5" />
+					<circle cx="50" cy="38" r="20" fill="#8a3399" />
+					<path d="M18 94c3-23 15-34 32-34s29 11 32 34" fill="#54215d" />
+					<path d="M33 32c5-16 29-16 34 0-11-6-23-6-34 0" fill="#35143b" />
+				</svg>
+			`,
+			contentType: "image/svg+xml",
+		})
+	})
+
+	await page.route("**/api/v1/dashboard/", async (route) => {
+		const response: DashboardResponse = {
+			viewer: {
+				avatarUrl: "",
+				email: "dev@a244.tech",
+				id: "019b2680-2a8d-7000-9000-000000000001",
+				name: "Development User",
+			},
+			churches:
+				createdChurch === undefined
+					? []
+					: [
+							{
+								avatarUrl: `https://api.dicebear.com/10.x/stack/svg?seed=${encodeURIComponent(createdChurch.name)}`,
+								campuses: createdChurch.campuses.map((campus) => ({
+									id: campus.id,
+									location: campus.location,
+									name: campus.name,
+								})),
+								description: "",
+								id: createdChurch.id,
+								ministries: [],
+								name: createdChurch.name,
+							},
+						],
+		}
+
+		await route.fulfill({ json: response })
+	})
 
 	await page.route("**/api/v1/churches/", async (route) => {
 		submittedInput = route.request().postDataJSON() as CreateChurchInput
@@ -47,6 +93,7 @@ const mockChurchCreation = async (page: Page) => {
 				})),
 			})),
 		}
+		createdChurch = response
 
 		await route.fulfill({ json: response, status: 201 })
 	})
@@ -58,11 +105,11 @@ test("creates a single-location church", async ({ golden, page }) => {
 	const submittedInput = await mockChurchCreation(page)
 
 	await golden.open("/church", async () => {
-		await expect(page.getByText("No church workspace yet", { exact: true })).toBeVisible()
+		await expect(page.getByText("No church yet", { exact: true })).toBeVisible()
 	})
 
 	await page.getByRole("button", { name: "Create church" }).click()
-	await expect(page.getByText("Create your church workspace", { exact: true })).toBeVisible()
+	await expect(page.getByText("Create your church", { exact: true })).toBeVisible()
 	await golden.capture("church-onboarding-structure")
 
 	await page.getByLabel("Church name").fill("Grace Fellowship")
@@ -78,7 +125,9 @@ test("creates a single-location church", async ({ golden, page }) => {
 
 	await page.getByRole("button", { name: "Create church" }).click()
 	await expect(page).toHaveURL(`/church/${churchId}`)
-	await expect(page.getByText("Church created", { exact: true })).toBeVisible()
+	await expect(page.getByRole("heading", { name: "Grace Fellowship" })).toBeVisible()
+	await expect(page.getByText("Single-location church", { exact: true })).toBeVisible()
+	await expect(page.getByAltText("Grace Fellowship profile")).toBeVisible()
 	await golden.capture("church-onboarding-created")
 
 	expect(submittedInput()).toMatchObject({
@@ -121,7 +170,10 @@ test("creates a multi-campus church", async ({ golden, page }) => {
 	await createChurch.click()
 	await expect.poll(submittedInput).toBeDefined()
 	await expect(page).toHaveURL(`/church/${churchId}`)
-	await expect(page.getByText("Church created", { exact: true })).toBeVisible()
+	await expect(page.getByRole("heading", { name: "City Hope Church" })).toBeVisible()
+	await expect(page.getByText("Multi-campus church", { exact: true })).toBeVisible()
+	await expect(page.getByAltText("City Hope Church profile")).toBeVisible()
+	await golden.capture("church-onboarding-created")
 
 	expect(submittedInput()).toMatchObject({
 		name: "City Hope Church",

@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { createRoot, type Root } from "react-dom/client"
-import { act } from "react"
-import { afterEach, describe, expect, it } from "vitest"
 import { porphyraCatalog, type TranslationCatalog } from "@porphyra/frontend/localization"
-import { Dashboard } from "@/components/dashboard"
+import { act, type ReactNode } from "react"
+import { createRoot, type Root } from "react-dom/client"
+import { afterEach, describe, expect, it, vi } from "vitest"
+
+import { ChurchPicker } from "@/components/planning/church-picker"
 import {
 	createLocalizedElementId,
 	createTestIdentityStrategy,
@@ -15,6 +16,10 @@ import {
 	useLocalizationScopeId,
 	useTranslation,
 } from "."
+
+vi.mock("@tanstack/react-router", () => ({
+	Link: ({ children, to }: { children: ReactNode; to: string }) => <a href={to}>{children}</a>,
+}))
 
 const identityStrategy = createTestIdentityStrategy("fixture")
 const targetId = createLocalizedElementId(
@@ -218,9 +223,9 @@ describe("contextual localization integration", () => {
 		expect(container.textContent).toBe("hello")
 	})
 
-	it("localizes every real dashboard card under its shared parent scope without affecting the summary", () => {
+	it("localizes every real church picker card under its shared parent scope", () => {
 		const scopeId = defaultIdentityStrategy({ scopeName: "dashboard.church-cards" })
-		const churchId = createLocalizedElementId(scopeId, "dashboard.church")
+		const churchId = createLocalizedElementId(scopeId, "planning.noUpcomingEvents")
 		const dashboardCatalog: TranslationCatalog = {
 			...porphyraCatalog,
 			contextual: {
@@ -251,14 +256,19 @@ describe("contextual localization integration", () => {
 			root?.render(
 				<TranslationProvider catalog={dashboardCatalog}>
 					<LocalizationScope name="app-shell">
-						<Dashboard churches={churches} isError={false} isLoading={false} />
+						<ChurchPicker
+							churches={churches}
+							eventCountByChurchId={{}}
+							hasNoEvents={false}
+							isError={false}
+							isLoading={false}
+						/>
 					</LocalizationScope>
 					<LocaleControls />
 				</TranslationProvider>,
 			),
 		)
-		expect(container.textContent).toContain("2 churches")
-		expect(container.textContent?.match(/Church/g)).toHaveLength(2)
+		expect(container.textContent?.match(/No upcoming events/g)).toHaveLength(2)
 		act(() => container?.querySelector<HTMLButtonElement>("button")?.click())
 		const targets = container.querySelectorAll<HTMLElement>(`[data-localization-id="${churchId}"]`)
 		expect(targets).toHaveLength(2)
@@ -268,9 +278,8 @@ describe("contextual localization integration", () => {
 			expect(getComputedStyle(target).backgroundColor).toBe("rgb(255, 255, 0)")
 			expect(getComputedStyle(target).color).toBe("rgb(0, 0, 0)")
 		}
-		expect(container.textContent).toContain("2 churches")
 		act(() => container?.querySelectorAll<HTMLButtonElement>("button")[1]?.click())
-		expect(container.textContent?.match(/Church/g)).toHaveLength(2)
+		expect(container.textContent?.match(/No upcoming events/g)).toHaveLength(2)
 		const restored = container.querySelectorAll<HTMLElement>(`[data-localization-id="${churchId}"]`)
 		expect(restored).toHaveLength(2)
 		for (const target of restored) {

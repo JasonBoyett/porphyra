@@ -1,9 +1,10 @@
 import { porphyraCatalog, type TranslationCatalog } from "@porphyra/frontend/localization"
+import type { ReactNode } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 
 import { Auth } from "@/components/auth"
-import { Dashboard } from "@/components/dashboard"
+import { ChurchPicker } from "@/components/planning/church-picker"
 import { Welcome } from "@/components/welcome"
 import {
 	createLocalizedElementId,
@@ -15,6 +16,10 @@ import {
 	TranslationProvider,
 	useLocalizationScopeId,
 } from "."
+
+vi.mock("@tanstack/react-router", () => ({
+	Link: ({ children, to }: { children: ReactNode; to: string }) => <a href={to}>{children}</a>,
+}))
 
 const catalog: TranslationCatalog = {
 	sourceLocale: "en",
@@ -251,12 +256,20 @@ describe("named localization scopes", () => {
 		const dashboard = renderToStaticMarkup(
 			<TranslationProvider catalog={porphyraCatalog}>
 				<LocalizationScope name="app-shell">
-					<Dashboard churches={churches} isError={false} isLoading={false} />
+					<ChurchPicker
+						churches={churches}
+						eventCountByChurchId={{}}
+						hasNoEvents={false}
+						isError={false}
+						isLoading={false}
+					/>
 				</LocalizationScope>
 			</TranslationProvider>,
 		)
-		expect(dashboard.match(/>Church</g)).toHaveLength(3)
-		expect(dashboard).toContain('data-localization-id="dashboard.church-cards:dashboard.church"')
+		expect(dashboard.match(/>No upcoming events</g)).toHaveLength(3)
+		expect(dashboard).toContain(
+			'data-localization-id="dashboard.church-cards:planning.noUpcomingEvents"',
+		)
 		expect(
 			renderToStaticMarkup(
 				<TranslationProvider catalog={porphyraCatalog}>

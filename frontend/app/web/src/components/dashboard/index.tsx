@@ -1,101 +1,72 @@
-import { AlertCircle, MapPin } from "lucide-react"
+import { Link } from "@tanstack/react-router"
+import { ArrowRight, CalendarDays, HeartHandshake, MonitorSmartphone } from "lucide-react"
 
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Badge } from "@/components/ui/badge"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Separator } from "@/components/ui/separator"
-import { ComputedText, Localized, LocalizationScope } from "@/localization"
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Localized, LocalizationScope } from "@/localization"
 import type { DashboardProps } from "./types"
 
-export const Dashboard = ({ churches, isError, isLoading, viewerName }: DashboardProps) => (
+const applicationAreas = [
+	{
+		description: "dashboard.planningDescription",
+		icon: CalendarDays,
+		title: "navigation.planning",
+		to: "/app/planning",
+	},
+	{
+		description: "dashboard.volunteerDescription",
+		icon: HeartHandshake,
+		title: "navigation.volunteer",
+		to: "/app/volunteers",
+	},
+	{
+		description: "dashboard.kioskDescription",
+		icon: MonitorSmartphone,
+		title: "navigation.kiosk",
+		to: "/app/kiosk",
+	},
+] as const
+
+export const Dashboard = ({ viewerName }: DashboardProps) => (
 	<LocalizationScope name="dashboard">
-		<div className="mx-auto max-w-310 px-6 py-12">
-			<section className="mb-10 flex flex-col items-start justify-between gap-8 md:flex-row md:items-end">
-				<div>
-					<p className="mb-3 text-xs font-extrabold tracking-[0.12em] text-primary uppercase">
-						<Localized str="dashboard.greeting" values={{ name: viewerName ?? "friend" }} />
-					</p>
-					<h1 className="font-serif text-5xl leading-[0.96] font-bold tracking-[-0.055em] md:text-7xl">
-						<Localized str="dashboard.title" />
-					</h1>
-					<p className="mt-5 max-w-162 text-muted-foreground">
-						<Localized str="dashboard.description" />
-					</p>
-				</div>
-				<Badge variant="secondary">
-					<Localized str="dashboard.churches" values={{ count: churches.length }} />
-				</Badge>
-			</section>
-			{isLoading && (
-				<p>
-					<Localized str="dashboard.loadingChurches" />
+		<main className="mx-auto max-w-310 px-6 py-12">
+			<header className="max-w-3xl">
+				<p className="mb-3 text-sm font-semibold text-primary">
+					<Localized str="dashboard.greeting" values={{ name: viewerName ?? "friend" }} />
 				</p>
-			)}
-			{isError && (
-				<Alert variant="destructive">
-					<AlertCircle />
-					<AlertDescription>
-						<Localized str="dashboard.apiUnavailable" /> <code>bun run dev</code>.
-					</AlertDescription>
-				</Alert>
-			)}
-			<LocalizationScope name="dashboard.church-cards">
-				<section className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-4">
-					{churches.map((church) => (
-						<Card
-							className="gap-4 overflow-hidden border-t-3 border-t-primary py-5"
-							key={church.id}
-						>
-							<CardHeader className="px-5">
-								<Avatar className="rounded-xl" size="lg">
-									<AvatarImage alt={`${church.name} profile`} src={church.avatarUrl} />
-									<AvatarFallback className="rounded-xl">
-										<ComputedText value={church.name.slice(0, 1)} />
-									</AvatarFallback>
-								</Avatar>
-								<div className="mt-3">
-									<Localized asChild str="dashboard.church">
-										<p className="mb-2 text-xs font-extrabold tracking-[0.12em] text-primary uppercase" />
-									</Localized>
-									<CardTitle className="font-serif text-2xl">
-										<ComputedText value={church.name} />
+				<h1 className="font-serif text-5xl leading-[0.96] font-bold tracking-[-0.045em] md:text-7xl">
+					<Localized str="dashboard.title" />
+				</h1>
+				<p className="mt-5 max-w-162 text-lg text-muted-foreground">
+					<Localized str="dashboard.description" />
+				</p>
+			</header>
+
+			<section className="mt-10 grid gap-4 md:grid-cols-3">
+				{applicationAreas.map(({ description, icon: Icon, title, to }) => (
+					<Link
+						className="group rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+						key={to}
+						to={to}
+					>
+						<Card className="h-full py-0 transition-[transform,box-shadow,border-color] group-hover:-translate-y-0.5 group-hover:border-primary/40 group-hover:shadow-lg">
+							<CardHeader className="grid h-full grid-cols-[1fr_auto] gap-x-6 gap-y-5 p-6">
+								<div className="flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary">
+									<Icon className="size-5" />
+								</div>
+								<ArrowRight className="self-center text-primary/70 transition-transform group-hover:translate-x-1" />
+								<div className="col-span-2">
+									<CardTitle className="font-serif text-3xl">
+										<Localized str={title} />
 									</CardTitle>
-									<CardDescription className="mt-2 leading-6">
-										<ComputedText value={church.description} />
+									<CardDescription className="mt-2 text-base leading-6">
+										<Localized str={description} />
 									</CardDescription>
 								</div>
 							</CardHeader>
-							<CardContent className="flex flex-col gap-4 px-5">
-								<div className="flex flex-col gap-2">
-									<Separator />
-									{church.campuses.map((campus) => (
-										<span
-											className="flex items-center gap-1 text-sm text-muted-foreground"
-											key={campus.id}
-										>
-											<MapPin className="size-4 shrink-0 text-primary" />
-											<ComputedText value={`${campus.name} · ${campus.location.city}`} />
-										</span>
-									))}
-								</div>
-								<div className="flex flex-col gap-2">
-									<Separator />
-									<div className="flex flex-wrap gap-2">
-										{church.ministries.flatMap((ministry) =>
-											ministry.teams.map((team) => (
-												<Badge key={team.id} variant="secondary">
-													<ComputedText value={`${ministry.name} · ${team.name}`} />
-												</Badge>
-											)),
-										)}
-									</div>
-								</div>
-							</CardContent>
 						</Card>
-					))}
-				</section>
-			</LocalizationScope>
-		</div>
+					</Link>
+				))}
+			</section>
+		</main>
 	</LocalizationScope>
 )

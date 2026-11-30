@@ -261,6 +261,7 @@ def get_campus_events(
             )
             for membership in memberships
             for event in membership.church.campus_events
+            if not event.has_ended
         ],
         key=lambda event: event.starts_at,
     )

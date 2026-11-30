@@ -1,0 +1,4 @@
+[aria-label="Development theme switcher"],
+[aria-label="Development locale switcher"] {
+	display: none !important;
+}

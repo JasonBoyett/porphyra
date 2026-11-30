@@ -1,6 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router"
+import { createFileRoute } from "@tanstack/react-router"
 
-import { ComputedText, Localized, LocalizationScope } from "@/localization"
+import { ChurchEvents } from "@/components/planning/church-events"
+import { Localized, LocalizationScope } from "@/localization"
 
 export const Route = createFileRoute("/_authenticated/app/planning/churches/$churchId/")({
 	component: ChurchEventsRoute,
@@ -10,34 +11,40 @@ function ChurchEventsRoute() {
 	const { churchId } = Route.useParams()
 	const { apiClient } = Route.useRouteContext()
 	const events = apiClient.getCampusEvents.useQuery()
+	const dashboard = apiClient.getDashboard.useQuery()
+	const permissions = apiClient.getChurchPermissions.useQuery({ church_id: churchId })
+	const createEvent = apiClient.createCampusEvent.useMutation()
+	const church = dashboard.data?.churches.find((candidate) => candidate.id === churchId)
 	const churchEvents = (events.data ?? [])
 		.filter((event) => event.churchId === churchId)
 		.sort((left, right) => left.startsAt.localeCompare(right.startsAt))
+	const churchCanManageEvents = permissions.data?.permissions.includes("events.manage") ?? false
+	const manageableCampusIds = new Set(
+		(church?.campuses ?? [])
+			.filter(
+				(campus) =>
+					churchCanManageEvents ||
+					permissions.data?.campuses[campus.id]?.permissions.includes("events.manage"),
+			)
+			.map((campus) => campus.id),
+	)
 
 	return (
 		<LocalizationScope name="planning">
-			<main className="mx-auto max-w-5xl px-6 py-12">
-				<h1 className="font-serif text-3xl font-bold">
-					<Localized str="navigation.planning" />
-				</h1>
-				<div className="mt-6 space-y-3">
-					{churchEvents.map((event) => (
-						<Link
-							className="block rounded-lg border bg-card p-5 transition-colors hover:bg-secondary"
-							key={event.id}
-							params={{ churchId, eventId: event.id }}
-							to="/app/planning/churches/$churchId/events/$eventId"
-						>
-							<p className="font-semibold">
-								<ComputedText value={event.title} />
-							</p>
-							<p className="mt-1 text-sm text-muted-foreground">
-								<ComputedText value={event.startsAt} />
-							</p>
-						</Link>
-					))}
-				</div>
-			</main>
+			{church === undefined ? (
+				<main className="mx-auto max-w-5xl px-6 py-12 text-muted-foreground">
+					<Localized str="planning.loadingChurch" />
+				</main>
+			) : (
+				<ChurchEvents
+					church={church}
+					events={churchEvents}
+					isCreatingEvent={createEvent.isPending}
+					isLoading={events.isLoading}
+					manageableCampusIds={manageableCampusIds}
+					onCreateEvent={createEvent.mutateAsync}
+				/>
+			)}
 		</LocalizationScope>
 	)
 }

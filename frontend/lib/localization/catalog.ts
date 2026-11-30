@@ -97,12 +97,9 @@ export const porphyraCatalog = {
 				"Start with one location now. You can add more campus details as your church grows.",
 			"churchOnboarding.duration": "Duration in minutes (optional)",
 			"churchOnboarding.emptyDescription":
-				"Create your church workspace to begin organizing locations, services, and ministry work.",
-			"churchOnboarding.emptyTitle": "No church workspace yet",
+				"Create your church to begin organizing locations, services, and ministry work.",
+			"churchOnboarding.emptyTitle": "No church yet",
 			"churchOnboarding.friday": "Friday",
-			"churchOnboarding.managementDescription":
-				"Church management is ready for workspace",
-			"churchOnboarding.managementTitle": "Church created",
 			"churchOnboarding.monday": "Monday",
 			"churchOnboarding.multi.addCampus": "Add campus",
 			"churchOnboarding.multi.administrative": "Administrative",
@@ -162,20 +159,55 @@ export const porphyraCatalog = {
 			"churchOnboarding.thursday": "Thursday",
 			"churchOnboarding.timeZone": "IANA time zone",
 			"churchOnboarding.timeZoneDetected": "Device time zone:",
-			"churchOnboarding.title": "Create your church workspace",
+			"churchOnboarding.title": "Create your church",
 			"churchOnboarding.tuesday": "Tuesday",
 			"churchOnboarding.wednesday": "Wednesday",
 			"churchOnboarding.weekday": "Weekday",
 			"churchOnboarding.weeklyService": "Weekly recurring service (optional)",
-			"dashboard.apiUnavailable": "The API is not running yet. Start it with",
+			"churchWorkspace.campusDescription":
+				"The congregations and facilities that make up this church.",
+			"churchWorkspace.campuses": "Campuses",
+			"churchWorkspace.campusTitle": "Your campuses",
+			"churchWorkspace.loading": "Preparing your church…",
+			"churchWorkspace.locations": "Location",
+			"churchWorkspace.ministries": "Ministries",
+			"churchWorkspace.multiEyebrow": "Multi-campus church",
+			"churchWorkspace.multiWelcome":
+				"Your church is ready. Start with the campuses you just created, then build out your ministries and teams.",
+			"churchWorkspace.nextCampus":
+				"Review each campus name, address, and time zone.",
+			"churchWorkspace.nextDescription":
+				"Your church is ready. These are good places to continue.",
+			"churchWorkspace.nextEvent":
+				"Plan your first event or recurring worship service.",
+			"churchWorkspace.nextLocation":
+				"Review your location, address, and time zone.",
+			"churchWorkspace.nextTeam":
+				"Create ministries and teams for the people who serve.",
+			"churchWorkspace.nextTitle": "Continue setting up your church",
+			"churchWorkspace.openPlanning": "Open planning",
+			"churchWorkspace.singleEyebrow": "Single-location church",
+			"churchWorkspace.singleLocationDescription":
+				"The home location for this church and its local schedule.",
+			"churchWorkspace.singleLocationTitle": "Your location",
+			"churchWorkspace.singleWelcome":
+				"Your church is ready. Start with your location, then build out your ministries and teams.",
+			"churchWorkspace.teams": "Teams",
+			"churchWorkspace.unavailableDescription":
+				"Return to your churches and choose one you can access.",
+			"churchWorkspace.unavailableTitle": "Church unavailable",
 			"dashboard.church": "Church",
-			"dashboard.churches": "{count} churches",
 			"dashboard.description":
-				"Choose a church below, or move between Planning, Volunteer, and Kiosk from the web workspace.",
+				"Choose where you want to work. Each area stays focused on the people and tasks in front of you.",
 			"dashboard.friend": "friend",
 			"dashboard.greeting": "Good morning, {name}",
+			"dashboard.kioskDescription":
+				"Create a simple, welcoming check-in experience at your campuses.",
+			"dashboard.planningDescription":
+				"Plan services and coordinate ministry teams across your churches.",
 			"dashboard.title": "Serve your churches with clarity.",
-			"dashboard.loadingChurches": "Loading churches…",
+			"dashboard.volunteerDescription":
+				"Review your schedule, respond to requests, and prepare to serve.",
 			"kiosk.description":
 				"Create welcoming, dependable on-site experiences for your campuses.",
 			"kiosk.open": "Open {title}",
@@ -183,20 +215,45 @@ export const porphyraCatalog = {
 			"kiosk.workspace": "Web workspace",
 			"navigation.applicationAreas": "Application areas",
 			"navigation.kiosk": "Kiosk",
-			"navigation.overview": "Overview",
 			"navigation.planning": "Planning",
 			"navigation.volunteer": "Volunteer",
 			"planning.allMinistries": "All ministries",
 			"planning.confirmed": "Confirmed",
 			"planning.cancelledAssignments": "Cancelled assignments",
+			"planning.campusCount": {
+				singular: "{count} campus",
+				plural: "{count} campuses",
+			},
+			"planning.campus": "Campus",
+			"planning.churchCardDescription": "Plan services, teams, and volunteers.",
+			"planning.churchPickerDescription":
+				"Choose a church to plan upcoming services and coordinate its teams.",
 			"planning.event": "Event",
+			"planning.createEvent": "Create event",
+			"planning.createEventDescription":
+				"Add an upcoming event to a campus schedule. You can plan its teams after creating it.",
+			"planning.creatingEvent": "Creating event…",
+			"planning.endsAtOptional": "Ends (optional)",
+			"planning.eventTitle": "Event title",
 			"planning.eventStartsAt": "Event starts at {time}",
+			"planning.loadingChurch": "Loading church…",
+			"planning.loadingEvents": "Loading upcoming events…",
 			"planning.loadingSchedule": "Loading schedule…",
+			"planning.loadingChurches": "Loading churches…",
 			"planning.ministry": "Ministry",
+			"planning.ministryTeamCount": {
+				singular: "{count} ministry team",
+				plural: "{count} ministry teams",
+			},
 			"planning.myTeams": "My teams",
 			"planning.needsAttention": "Needs attention",
 			"planning.needsVolunteers": "Needs volunteers",
 			"planning.noEvents": "No events are available to plan yet.",
+			"planning.noEventsCreateDescription":
+				"Create the first event to begin planning teams and volunteers.",
+			"planning.noEventsDescription":
+				"There are no upcoming events on this church schedule.",
+			"planning.noUpcomingEvents": "No upcoming events",
 			"planning.noTeams": "No teams match these filters",
 			"planning.noTeamsDescription":
 				"Try a different ministry or schedule view.",
@@ -211,10 +268,17 @@ export const porphyraCatalog = {
 				plural: "{count} planned teams",
 			},
 			"planning.ready": "Ready",
+			"planning.openEvent": "Open event planning",
 			"planning.save": "Save",
 			"planning.saveChanges": "Save changes",
 			"planning.serviceRoles": "Service roles",
 			"planning.show": "Show",
+			"planning.startsAt": "Starts",
+			"planning.upcomingEvents": "Upcoming events",
+			"planning.upcomingEventCount": {
+				singular: "{count} upcoming event",
+				plural: "{count} upcoming events",
+			},
 			"planning.volunteerCount": {
 				singular: "{count} volunteer",
 				plural: "{count} volunteers",
@@ -255,6 +319,8 @@ export const porphyraCatalog = {
 			"planning.addRole": "Add role",
 			"planning.unableToLoad":
 				"Unable to load this schedule. Please try again.",
+			"planning.unableToLoadChurches":
+				"Unable to load your churches. Please try again.",
 			"planning.volunteerDeclined": "{name} declined",
 			"planning.volunteerCancelled": "{name} cancelled their assignment",
 			"planning.volunteerAccepted": "Accepted",

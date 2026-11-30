@@ -97,6 +97,7 @@ def test_seed_data_covers_church_and_campus_onboarding_shapes() -> None:
 	assert grace["primaryCampus"] == "Downtown"
 	assert len(grace["campuses"]) > 1
 	assert len(riverstone["campuses"]) == 1
+	assert len(new_mercies["campuses"]) == 2
 	assert {campus["type"] for campus in grace["campuses"]} == {
 		"PHYSICAL",
 		"ONLINE",
@@ -166,7 +167,7 @@ def test_seed_persists_campus_types_and_primary_campuses_idempotently() -> None:
 				].id == church.primary_campus_id
 
 			services = db.exec(select(RecurringService)).all()
-			assert len(services) == 5
+			assert len(services) == 6
 			assert all(service.weekday == 6 for service in services)
 			assert {
 				service.campus.campus_type.name for service in services
