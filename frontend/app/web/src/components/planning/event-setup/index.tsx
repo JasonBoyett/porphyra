@@ -48,38 +48,31 @@ const detailsFromForm = (form: HTMLFormElement): EventDetailsInput => {
 	}
 }
 
-export const EventSetup = ({
-	church,
-	draft,
-	isPending,
-	onCreate,
-	onPublish,
-	onSaveDetails,
-	onSaveMinistries,
-	onSaveTeams,
-	onStepChange,
-	step,
-}: EventSetupProps) => {
+export const EventSetup = (props: EventSetupProps) => {
+	const { church, isPending, step } = props
+	const draft = props.mode === "edit" ? props.draft : undefined
 	const stepIndex = steps.indexOf(step)
 	const selectedMinistryIds = new Set(draft?.ministries.map((ministry) => ministry.ministryId))
 
 	const submitDetails = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault()
 		const input = detailsFromForm(event.currentTarget)
-		if (draft === undefined) await onCreate(input)
-		else await onSaveDetails(input)
+		if (props.mode === "create") await props.onCreate(input)
+		else await props.onSaveDetails(input)
 	}
 
 	const submitMinistries = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault()
+		if (props.mode !== "edit") return
 		const data = new FormData(event.currentTarget)
-		await onSaveMinistries(data.getAll("ministryId").map(String))
+		await props.onSaveMinistries(data.getAll("ministryId").map(String))
 	}
 
 	const submitTeams = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault()
+		if (props.mode !== "edit") return
 		const data = new FormData(event.currentTarget)
-		await onSaveTeams(
+		await props.onSaveTeams(
 			Object.fromEntries(
 				(draft?.ministries ?? []).map((ministry) => [
 					ministry.ministryId,
@@ -89,8 +82,12 @@ export const EventSetup = ({
 		)
 		const submitter = (event.nativeEvent as SubmitEvent).submitter
 		if (submitter instanceof HTMLButtonElement && submitter.value === "publish") {
-			await onPublish()
+			await props.onPublish()
 		}
+	}
+
+	const changeStep = (nextStep: EventSetupStep) => {
+		if (props.mode === "edit") props.onStepChange(nextStep)
 	}
 
 	return (
@@ -117,7 +114,7 @@ export const EventSetup = ({
 								<button
 									className="flex w-full items-center gap-2 text-left text-sm disabled:cursor-not-allowed disabled:opacity-50"
 									disabled={!isAvailable || isPending}
-									onClick={() => onStepChange(candidate)}
+									onClick={() => changeStep(candidate)}
 									type="button"
 								>
 									<span className="flex size-7 shrink-0 items-center justify-center rounded-full border font-medium">
@@ -249,7 +246,7 @@ export const EventSetup = ({
 						<CardFooter className="justify-between">
 							<Button
 								disabled={isPending}
-								onClick={() => onStepChange("details")}
+								onClick={() => changeStep("details")}
 								type="button"
 								variant="outline"
 							>
@@ -316,7 +313,7 @@ export const EventSetup = ({
 						<CardFooter className="flex-wrap justify-between gap-3">
 							<Button
 								disabled={isPending}
-								onClick={() => onStepChange("ministries")}
+								onClick={() => changeStep("ministries")}
 								type="button"
 								variant="outline"
 							>

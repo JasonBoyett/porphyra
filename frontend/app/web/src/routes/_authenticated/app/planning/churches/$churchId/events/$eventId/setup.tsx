@@ -67,7 +67,7 @@ function DraftEventSetupRoute() {
 				church={manageableChurch}
 				draft={draft}
 				isPending={isPending}
-				onCreate={async () => undefined}
+				mode="edit"
 				onPublish={async () => {
 					await publishEvent.mutateAsync({ event_id: eventId })
 					await navigate({

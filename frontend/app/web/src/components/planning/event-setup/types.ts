@@ -5,15 +5,26 @@ export type EventSetupChurch = ApiOperationResponse<"getDashboard">["churches"][
 export type EventSetupDraft = ApiOperationResponse<"getCampusEventPlanning">
 export type EventDetailsInput = Omit<ApiOperationInput<"createCampusEventDraft">, "churchId">
 
-export type EventSetupProps = {
+type EventSetupBaseProps = {
 	church: EventSetupChurch
-	draft?: EventSetupDraft
 	isPending: boolean
+	step: EventSetupStep
+}
+
+type NewEventSetupProps = EventSetupBaseProps & {
+	mode: "create"
+	step: "details"
 	onCreate: (input: EventDetailsInput) => Promise<void>
+}
+
+type DraftEventSetupProps = EventSetupBaseProps & {
+	mode: "edit"
+	draft: EventSetupDraft
 	onPublish: () => Promise<void>
 	onSaveDetails: (input: EventDetailsInput) => Promise<void>
 	onSaveMinistries: (ministryIds: string[]) => Promise<void>
 	onSaveTeams: (teamIdsByMinistryId: Record<string, string[]>) => Promise<void>
 	onStepChange: (step: EventSetupStep) => void
-	step: EventSetupStep
 }
+
+export type EventSetupProps = NewEventSetupProps | DraftEventSetupProps

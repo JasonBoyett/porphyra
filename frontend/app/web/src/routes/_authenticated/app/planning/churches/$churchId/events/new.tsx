@@ -37,6 +37,7 @@ function NewEventRoute() {
 				<EventSetup
 					church={manageableChurch}
 					isPending={createDraft.isPending}
+					mode="create"
 					onCreate={async (input) => {
 						const draft = await createDraft.mutateAsync({ ...input, churchId })
 						await navigate({
@@ -45,11 +46,6 @@ function NewEventRoute() {
 							to: "/app/planning/churches/$churchId/events/$eventId/setup",
 						})
 					}}
-					onPublish={async () => undefined}
-					onSaveDetails={async () => undefined}
-					onSaveMinistries={async () => undefined}
-					onSaveTeams={async () => undefined}
-					onStepChange={() => undefined}
 					step="details"
 				/>
 			)}
