@@ -17,7 +17,6 @@ from app.db.models import (
     CampusEventTeam,
     Team,
     VolunteerRequest,
-    VolunteerRequestStatus,
 )
 from app.permissions import require_action
 from app.scheduling.roles import RoleAssignment, build_team_role_data
@@ -182,7 +181,7 @@ def update_team_role_requirements(
     reserved_roles = {
         role_name: len(role.scheduled_users)
         + sum(
-            request.status == VolunteerRequestStatus.PENDING
+            request.status == "pending"
             and request.role_name == role_name
             for request in event_team.volunteer_requests
         )
@@ -221,10 +220,10 @@ def update_team_role_requirements(
 
     for request in event_team.volunteer_requests:
         if (
-            request.status == VolunteerRequestStatus.PENDING
+            request.status == "pending"
             and request.role_name not in payload.roles.root
         ):
-            request.status = VolunteerRequestStatus.RESOLVED
+            request.status = "resolved"
             db.add(request)
 
     db.add(event_team)

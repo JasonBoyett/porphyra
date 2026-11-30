@@ -92,11 +92,13 @@ export function planningResponse(eventId: string): ApiOperationResponse<"getCamp
 		description: event.description,
 		startsAt: event.startsAt,
 		endsAt: event.endsAt,
+		status: event.status,
 		isStaffed: teams.length > 0,
 		isFullyStaffed,
 		teamsNeedingConfirmation: teams.filter((team) => !team.confirmedAt).map((team) => team.id),
 		ministries: ministries.map((ministry) => ({
 			id: ministry.id,
+			ministryId: ministry.ministryId,
 			name: mockDatabase.ministries[ministry.ministryId].name,
 			teams: plannedTeams
 				.filter((team) => team.campusEventMinistryId === ministry.id)

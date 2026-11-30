@@ -17,25 +17,29 @@ import { mockOperation as mockOperation9 } from "./operations/redeemInvitation"
 import { mockOperation as mockOperation10 } from "./operations/getDashboard"
 import { mockOperation as mockOperation11 } from "./operations/getCampusEvents"
 import { mockOperation as mockOperation12 } from "./operations/createCampusEvent"
-import { mockOperation as mockOperation13 } from "./operations/getCampusEventTeamVolunteerRequests"
-import { mockOperation as mockOperation14 } from "./operations/getMyVolunteerAssignments"
-import { mockOperation as mockOperation15 } from "./operations/getMyVolunteerRequests"
-import { mockOperation as mockOperation16 } from "./operations/getCampusEventPlanning"
-import { mockOperation as mockOperation17 } from "./operations/createChurchEvent"
-import { mockOperation as mockOperation18 } from "./operations/scheduleCampusEventMinistry"
-import { mockOperation as mockOperation19 } from "./operations/scheduleCampusEventTeam"
-import { mockOperation as mockOperation20 } from "./operations/updateCampusEventTeamRoleRequirements"
-import { mockOperation as mockOperation21 } from "./operations/assignCampusEventVolunteer"
-import { mockOperation as mockOperation22 } from "./operations/createVolunteerReplacement"
-import { mockOperation as mockOperation23 } from "./operations/acceptVolunteerRequest"
-import { mockOperation as mockOperation24 } from "./operations/declineVolunteerRequest"
-import { mockOperation as mockOperation25 } from "./operations/changeCampusEventVolunteerRole"
-import { mockOperation as mockOperation26 } from "./operations/dropCampusEventVolunteer"
-import { mockOperation as mockOperation27 } from "./operations/cancelMyVolunteerAssignment"
-import { mockOperation as mockOperation28 } from "./operations/confirmCampusEventTeam"
-import { mockOperation as mockOperation29 } from "./operations/getCurrentUser"
-import { mockOperation as mockOperation30 } from "./operations/getChurchPermissions"
-import { mockOperation as mockOperation31 } from "./operations/health_health_get"
+import { mockOperation as mockOperation13 } from "./operations/createCampusEventDraft"
+import { mockOperation as mockOperation14 } from "./operations/updateCampusEventDraft"
+import { mockOperation as mockOperation15 } from "./operations/updateCampusEventDraftStructure"
+import { mockOperation as mockOperation16 } from "./operations/publishCampusEvent"
+import { mockOperation as mockOperation17 } from "./operations/getCampusEventTeamVolunteerRequests"
+import { mockOperation as mockOperation18 } from "./operations/getMyVolunteerAssignments"
+import { mockOperation as mockOperation19 } from "./operations/getMyVolunteerRequests"
+import { mockOperation as mockOperation20 } from "./operations/getCampusEventPlanning"
+import { mockOperation as mockOperation21 } from "./operations/createChurchEvent"
+import { mockOperation as mockOperation22 } from "./operations/scheduleCampusEventMinistry"
+import { mockOperation as mockOperation23 } from "./operations/scheduleCampusEventTeam"
+import { mockOperation as mockOperation24 } from "./operations/updateCampusEventTeamRoleRequirements"
+import { mockOperation as mockOperation25 } from "./operations/assignCampusEventVolunteer"
+import { mockOperation as mockOperation26 } from "./operations/createVolunteerReplacement"
+import { mockOperation as mockOperation27 } from "./operations/acceptVolunteerRequest"
+import { mockOperation as mockOperation28 } from "./operations/declineVolunteerRequest"
+import { mockOperation as mockOperation29 } from "./operations/changeCampusEventVolunteerRole"
+import { mockOperation as mockOperation30 } from "./operations/dropCampusEventVolunteer"
+import { mockOperation as mockOperation31 } from "./operations/cancelMyVolunteerAssignment"
+import { mockOperation as mockOperation32 } from "./operations/confirmCampusEventTeam"
+import { mockOperation as mockOperation33 } from "./operations/getCurrentUser"
+import { mockOperation as mockOperation34 } from "./operations/getChurchPermissions"
+import { mockOperation as mockOperation35 } from "./operations/health_health_get"
 
 export const mockApiClientTransport: ApiClientTransport = {
 	getAllChurchMemberships: mockOperation0,
@@ -51,23 +55,27 @@ export const mockApiClientTransport: ApiClientTransport = {
 	getDashboard: mockOperation10,
 	getCampusEvents: mockOperation11,
 	createCampusEvent: mockOperation12,
-	getCampusEventTeamVolunteerRequests: mockOperation13,
-	getMyVolunteerAssignments: mockOperation14,
-	getMyVolunteerRequests: mockOperation15,
-	getCampusEventPlanning: mockOperation16,
-	createChurchEvent: mockOperation17,
-	scheduleCampusEventMinistry: mockOperation18,
-	scheduleCampusEventTeam: mockOperation19,
-	updateCampusEventTeamRoleRequirements: mockOperation20,
-	assignCampusEventVolunteer: mockOperation21,
-	createVolunteerReplacement: mockOperation22,
-	acceptVolunteerRequest: mockOperation23,
-	declineVolunteerRequest: mockOperation24,
-	changeCampusEventVolunteerRole: mockOperation25,
-	dropCampusEventVolunteer: mockOperation26,
-	cancelMyVolunteerAssignment: mockOperation27,
-	confirmCampusEventTeam: mockOperation28,
-	getCurrentUser: mockOperation29,
-	getChurchPermissions: mockOperation30,
-	health_health_get: mockOperation31,
+	createCampusEventDraft: mockOperation13,
+	updateCampusEventDraft: mockOperation14,
+	updateCampusEventDraftStructure: mockOperation15,
+	publishCampusEvent: mockOperation16,
+	getCampusEventTeamVolunteerRequests: mockOperation17,
+	getMyVolunteerAssignments: mockOperation18,
+	getMyVolunteerRequests: mockOperation19,
+	getCampusEventPlanning: mockOperation20,
+	createChurchEvent: mockOperation21,
+	scheduleCampusEventMinistry: mockOperation22,
+	scheduleCampusEventTeam: mockOperation23,
+	updateCampusEventTeamRoleRequirements: mockOperation24,
+	assignCampusEventVolunteer: mockOperation25,
+	createVolunteerReplacement: mockOperation26,
+	acceptVolunteerRequest: mockOperation27,
+	declineVolunteerRequest: mockOperation28,
+	changeCampusEventVolunteerRole: mockOperation29,
+	dropCampusEventVolunteer: mockOperation30,
+	cancelMyVolunteerAssignment: mockOperation31,
+	confirmCampusEventTeam: mockOperation32,
+	getCurrentUser: mockOperation33,
+	getChurchPermissions: mockOperation34,
+	health_health_get: mockOperation35,
 }

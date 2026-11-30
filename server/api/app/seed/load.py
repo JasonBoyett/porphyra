@@ -12,7 +12,6 @@ from app.db.models import (
     CampusEventMinistry,
     CampusEventTeam,
     CampusEventTeamVolunteer,
-    CampusType,
     Church,
     ChurchMembership,
     ChurchRole,
@@ -25,7 +24,6 @@ from app.db.models import (
     TeamMembership,
     User,
     VolunteerRequest,
-    VolunteerRequestStatus,
 )
 from app.db.schemas import RoleTemplateData
 from app.permissions import ALL_PERMISSIONS
@@ -105,7 +103,7 @@ def seed_database(db: Session) -> None:
                 campuses=[
                     Campus(
                         name=campus_data["name"],
-                        campus_type=CampusType[campus_data["type"]],
+                        campus_type=campus_data["type"].lower(),
                         **_campus_location_fields(campus_data),
                     )
                     for campus_data in church_data["campuses"]
@@ -172,12 +170,12 @@ def seed_database(db: Session) -> None:
                 campus = Campus(
                     church_id=church.id,
                     name=campus_data["name"],
-                    campus_type=CampusType[campus_data["type"]],
+                    campus_type=campus_data["type"].lower(),
                     **_campus_location_fields(campus_data),
                 )
                 db.add(campus)
             else:
-                campus.campus_type = CampusType[campus_data["type"]]
+                campus.campus_type = campus_data["type"].lower()
                 for field_name, value in _campus_location_fields(campus_data).items():
                     setattr(campus, field_name, value)
 
@@ -539,8 +537,7 @@ def seed_database(db: Session) -> None:
                                 VolunteerRequest.team_membership_id
                                 == request_membership.id,
                                 VolunteerRequest.role_name == role_name,
-                                VolunteerRequest.status
-                                == VolunteerRequestStatus(request_data["status"]),
+                                VolunteerRequest.status == request_data["status"],
                                 VolunteerRequest.replacing_id == None,  # noqa: E711
                             )
                         else:
@@ -555,7 +552,7 @@ def seed_database(db: Session) -> None:
                                 team_membership_id=request_membership.id,
                                 role_name=role_name,
                                 role_emoji=role_requirements.root[role_name].emoji,
-                                status=VolunteerRequestStatus(request_data["status"]),
+                                status=request_data["status"],
                                 replacing_id=(
                                     requests_by_seed_id[replaces].id
                                     if replaces is not None
@@ -595,11 +592,11 @@ def seed_database(db: Session) -> None:
                         )
                         if (
                             request.id not in replaced_request_ids
-                            and request.status == VolunteerRequestStatus.PENDING
+                            and request.status == "pending"
                             and role is not None
                             and len(role.scheduled_users) >= role.count
                         ):
-                            request.status = VolunteerRequestStatus.RESOLVED
+                            request.status = "resolved"
                             db.add(request)
 
     db.commit()

@@ -38,12 +38,14 @@ def test_planning_response_camel_cases_nested_role_assignments() -> None:
         description="",
         starts_at=datetime.now(timezone.utc),
         ends_at=None,
+        status="published",
         is_staffed=False,
         is_fully_staffed=False,
         teams_needing_confirmation=[],
         ministries=[
             CampusEventMinistryScheduleResponse(
                 id=uuid4(),
+                ministry_id=uuid4(),
                 name="Music",
                 teams=[
                     CampusEventTeamScheduleResponse(

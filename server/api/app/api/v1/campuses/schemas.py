@@ -2,8 +2,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import Field, field_validator
 
-from app.db.models.campus import CampusType
-from app.schemas.base import ApiModel
+from app.schemas import ApiModel, CampusType
 
 
 class CampusLocationResponse(ApiModel):
@@ -29,7 +28,7 @@ class CampusAddressRequest(ApiModel):
 
 class CampusFieldsRequest(ApiModel):
     name: str = Field(min_length=1, max_length=200)
-    campus_type: CampusType = CampusType.PHYSICAL
+    campus_type: CampusType = "physical"
     address: CampusAddressRequest | None = None
     time_zone: str = "America/Chicago"
 

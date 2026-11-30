@@ -6,7 +6,7 @@ from pydantic import Field, RootModel
 
 from app.api.v1.campuses.schemas import CampusLocationResponse
 from app.db.schemas import RoleTemplateData, TeamRoleData
-from app.schemas.base import ApiModel
+from app.schemas import ApiModel, EventStatus, VolunteerRequestStatus
 from app.sync.model import SyncableApiModel, SyncModel
 
 
@@ -17,6 +17,23 @@ class CreateCampusEventRequest(ApiModel):
     description: str = ""
     starts_at: datetime
     ends_at: datetime | None = None
+
+
+class UpdateCampusEventDraftRequest(ApiModel):
+    campus_id: UUID
+    title: str
+    description: str = ""
+    starts_at: datetime
+    ends_at: datetime | None = None
+
+
+class CampusEventDraftMinistryRequest(ApiModel):
+    ministry_id: UUID
+    team_ids: list[UUID] = Field(default_factory=list)
+
+
+class UpdateCampusEventDraftStructureRequest(ApiModel):
+    ministries: list[CampusEventDraftMinistryRequest] = Field(default_factory=list)
 
 
 class CreateChurchEventRequest(ApiModel):
@@ -72,6 +89,7 @@ class EventResponse(ApiModel):
     description: str
     starts_at: datetime
     ends_at: datetime | None
+    status: EventStatus
     is_staffed: bool
     is_fully_staffed: bool
     teams_needing_confirmation: list[UUID]
@@ -188,7 +206,7 @@ class VolunteerRequestResponse(ApiModel, SyncModel[VolunteerRequestIdentity]):
     team_membership_id: UUID
     role_name: str | None
     role_emoji: str | None
-    status: str
+    status: VolunteerRequestStatus
     replacing_id: UUID | None
 
     @classmethod
@@ -251,6 +269,7 @@ class CampusEventTeamScheduleResponse(ApiModel, SyncModel[CampusEventTeamIdentit
 
 class CampusEventMinistryScheduleResponse(ApiModel):
     id: UUID
+    ministry_id: UUID
     name: str
     teams: list[CampusEventTeamScheduleResponse]
 
@@ -271,5 +290,6 @@ class CampusEventListItem(ApiModel):
     title: str
     starts_at: datetime
     ends_at: datetime | None
+    status: EventStatus
     is_staffed: bool
     is_fully_staffed: bool

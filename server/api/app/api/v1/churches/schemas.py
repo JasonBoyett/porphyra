@@ -3,9 +3,11 @@ from uuid import UUID
 
 from pydantic import Field, model_validator
 
-from app.api.v1.campuses.schemas import CampusFieldsRequest, CampusLocationResponse
-from app.db.models.campus import CampusType
-from app.schemas.base import ApiModel
+from app.api.v1.campuses.schemas import (
+    CampusFieldsRequest,
+    CampusLocationResponse,
+)
+from app.schemas import ApiModel, CampusType
 
 
 class CreateRecurringServiceRequest(ApiModel):

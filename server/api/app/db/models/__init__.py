@@ -1,4 +1,4 @@
-from app.db.models.campus import Campus, CampusType
+from app.db.models.campus import Campus
 from app.db.models.campus_event import CampusEvent
 from app.db.models.campus_event_ministry import CampusEventMinistry
 from app.db.models.campus_event_team import CampusEventTeam
@@ -26,11 +26,10 @@ from app.db.models.role_template import (
 from app.db.models.team import Team
 from app.db.models.team_membership import TeamMembership
 from app.db.models.user import User
-from app.db.models.volunteer_request import VolunteerRequest, VolunteerRequestStatus
+from app.db.models.volunteer_request import VolunteerRequest
 
 __all__ = [
     "Campus",
-    "CampusType",
     "CampusEvent",
     "CampusEventMinistry",
     "CampusEventTeam",
@@ -57,5 +56,4 @@ __all__ = [
     "TeamMembership",
     "User",
     "VolunteerRequest",
-    "VolunteerRequestStatus",
 ]

@@ -1,3 +1,4 @@
+from typing import cast
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -26,6 +27,7 @@ from app.db.models import (
     RecurringService,
 )
 from app.permissions import require_action
+from app.schemas import CampusType
 from app.sync.openapi import sync_tags
 
 router = APIRouter()
@@ -40,7 +42,7 @@ def _church_response(church: Church) -> ChurchResponse:
             CampusResponse(
                 id=campus.id,
                 name=campus.name,
-                campus_type=campus.campus_type,
+                campus_type=cast(CampusType, campus.campus_type),
                 location=campus_location_response(campus),
                 recurring_services=[
                     RecurringServiceResponse.from_db_model(service)
@@ -191,7 +193,7 @@ def update_campus(
     return CampusResponse(
         id=campus.id,
         name=campus.name,
-        campus_type=campus.campus_type,
+        campus_type=cast(CampusType, campus.campus_type),
         location=campus_location_response(campus),
         recurring_services=[
             RecurringServiceResponse.from_db_model(service)

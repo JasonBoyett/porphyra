@@ -568,6 +568,220 @@
         ]
       }
     },
+    "/api/v1/events/campus/drafts": {
+      "post": {
+        "summary": "Create Campus Event Draft",
+        "operationId": "createCampusEventDraft",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCampusEventRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampusEventResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "x-sync-tags": [
+          "campus-events",
+          "campus-event-planning"
+        ]
+      }
+    },
+    "/api/v1/events/campus/drafts/{event_id}": {
+      "patch": {
+        "summary": "Update Campus Event Draft",
+        "operationId": "updateCampusEventDraft",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCampusEventDraftRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampusEventResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "campus-events",
+          "campus-event-planning"
+        ]
+      }
+    },
+    "/api/v1/events/campus/drafts/{event_id}/structure": {
+      "put": {
+        "summary": "Update Campus Event Draft Structure",
+        "operationId": "updateCampusEventDraftStructure",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCampusEventDraftStructureRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampusEventResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "campus-events",
+          "campus-event-planning"
+        ]
+      }
+    },
+    "/api/v1/events/campus/{event_id}/publish": {
+      "post": {
+        "summary": "Publish Campus Event",
+        "operationId": "publishCampusEvent",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampusEventResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "campus-events",
+          "campus-event-planning"
+        ]
+      }
+    },
     "/api/v1/events/campus/teams/{event_team_id}/volunteer-requests": {
       "get": {
         "summary": "Get Team Volunteer Requests",
@@ -1776,6 +1990,28 @@
         "type": "object",
         "title": "CampusAddressRequest"
       },
+      "CampusEventDraftMinistryRequest": {
+        "properties": {
+          "ministryId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Ministryid"
+          },
+          "teamIds": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Teamids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ministryId"
+        ],
+        "title": "CampusEventDraftMinistryRequest"
+      },
       "CampusEventListItem": {
         "properties": {
           "id": {
@@ -1825,6 +2061,15 @@
             ],
             "title": "Endsat"
           },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
           "isStaffed": {
             "type": "boolean",
             "title": "Isstaffed"
@@ -1845,6 +2090,7 @@
           "title",
           "startsAt",
           "endsAt",
+          "status",
           "isStaffed",
           "isFullyStaffed"
         ],
@@ -1856,6 +2102,11 @@
             "type": "string",
             "format": "uuid",
             "title": "Id"
+          },
+          "ministryId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Ministryid"
           },
           "name": {
             "type": "string",
@@ -1872,6 +2123,7 @@
         "type": "object",
         "required": [
           "id",
+          "ministryId",
           "name",
           "teams"
         ],
@@ -1913,6 +2165,15 @@
               }
             ],
             "title": "Endsat"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published",
+              "cancelled"
+            ],
+            "title": "Status"
           },
           "isStaffed": {
             "type": "boolean",
@@ -1962,6 +2223,7 @@
           "description",
           "startsAt",
           "endsAt",
+          "status",
           "isStaffed",
           "isFullyStaffed",
           "teamsNeedingConfirmation",
@@ -2010,6 +2272,15 @@
             ],
             "title": "Endsat"
           },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
           "isStaffed": {
             "type": "boolean",
             "title": "Isstaffed"
@@ -2043,6 +2314,7 @@
           "description",
           "startsAt",
           "endsAt",
+          "status",
           "isStaffed",
           "isFullyStaffed",
           "teamsNeedingConfirmation",
@@ -2269,7 +2541,14 @@
             "title": "Name"
           },
           "campusType": {
-            "$ref": "#/components/schemas/CampusType"
+            "type": "string",
+            "enum": [
+              "physical",
+              "online",
+              "administrative",
+              "ministry_center"
+            ],
+            "title": "Campustype"
           },
           "location": {
             "$ref": "#/components/schemas/CampusLocationResponse"
@@ -2291,16 +2570,6 @@
           "recurringServices"
         ],
         "title": "CampusResponse"
-      },
-      "CampusType": {
-        "type": "string",
-        "enum": [
-          "physical",
-          "online",
-          "administrative",
-          "ministry_center"
-        ],
-        "title": "CampusType"
       },
       "ChurchMembership": {
         "properties": {
@@ -2476,7 +2745,14 @@
             "title": "Name"
           },
           "campusType": {
-            "$ref": "#/components/schemas/CampusType",
+            "type": "string",
+            "enum": [
+              "physical",
+              "online",
+              "administrative",
+              "ministry_center"
+            ],
+            "title": "Campustype",
             "default": "physical"
           },
           "address": {
@@ -2996,6 +3272,15 @@
             ],
             "title": "Endsat"
           },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
           "isStaffed": {
             "type": "boolean",
             "title": "Isstaffed"
@@ -3021,6 +3306,7 @@
           "description",
           "startsAt",
           "endsAt",
+          "status",
           "isStaffed",
           "isFullyStaffed",
           "teamsNeedingConfirmation"
@@ -3677,6 +3963,61 @@
         "title": "TeamRoleResponseData",
         "description": "Expose database role snapshots through the API's camel-case response model."
       },
+      "UpdateCampusEventDraftRequest": {
+        "properties": {
+          "campusId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Campusid"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "default": ""
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Startsat"
+          },
+          "endsAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endsat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "campusId",
+          "title",
+          "startsAt"
+        ],
+        "title": "UpdateCampusEventDraftRequest"
+      },
+      "UpdateCampusEventDraftStructureRequest": {
+        "properties": {
+          "ministries": {
+            "items": {
+              "$ref": "#/components/schemas/CampusEventDraftMinistryRequest"
+            },
+            "type": "array",
+            "title": "Ministries"
+          }
+        },
+        "type": "object",
+        "title": "UpdateCampusEventDraftStructureRequest"
+      },
       "UpdateCampusRequest": {
         "properties": {
           "name": {
@@ -3695,12 +4036,19 @@
           "campusType": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/CampusType"
+                "type": "string",
+                "enum": [
+                  "physical",
+                  "online",
+                  "administrative",
+                  "ministry_center"
+                ]
               },
               {
                 "type": "null"
               }
-            ]
+            ],
+            "title": "Campustype"
           },
           "addressLine1": {
             "anyOf": [
@@ -4033,6 +4381,15 @@
           },
           "status": {
             "type": "string",
+            "enum": [
+              "pending",
+              "accepted",
+              "rejected",
+              "cancelled",
+              "dropped",
+              "rejected_resolved",
+              "resolved"
+            ],
             "title": "Status"
           },
           "replacingId": {
@@ -4101,6 +4458,15 @@
           },
           "status": {
             "type": "string",
+            "enum": [
+              "pending",
+              "accepted",
+              "rejected",
+              "cancelled",
+              "dropped",
+              "rejected_resolved",
+              "resolved"
+            ],
             "title": "Status"
           },
           "replacingId": {

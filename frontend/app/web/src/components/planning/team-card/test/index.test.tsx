@@ -61,10 +61,11 @@ describe("planning team roles", () => {
 			description: "",
 			startsAt: "2026-11-15T10:00:00Z",
 			endsAt: null,
+			status: "published",
 			isStaffed: false,
 			isFullyStaffed: false,
 			teamsNeedingConfirmation: [],
-			ministries: [{ id: "ministry", name: "Music", teams: [team] }],
+			ministries: [{ id: "ministry", ministryId: "music", name: "Music", teams: [team] }],
 		}
 
 		const markup = renderToStaticMarkup(
@@ -117,10 +118,11 @@ describe("planning team roles", () => {
 			description: "",
 			startsAt: "2026-11-15T10:00:00Z",
 			endsAt: null,
+			status: "published",
 			isStaffed: false,
 			isFullyStaffed: false,
 			teamsNeedingConfirmation: [],
-			ministries: [{ id: "ministry", name: "Music", teams: [team] }],
+			ministries: [{ id: "ministry", ministryId: "music", name: "Music", teams: [team] }],
 		} satisfies CampusEventPlanning
 
 		const markup = renderToStaticMarkup(

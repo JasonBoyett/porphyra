@@ -12,7 +12,14 @@ export const mockOperation: ApiClientTransport["getMyVolunteerAssignments"] = as
 	const assignments = Object.values(mockDatabase.campusEventTeamVolunteers)
 		.filter((assignment) => {
 			const membership = mockDatabase.teamMemberships[assignment.teamMembershipId]
-			return mockDatabase.churchMemberships[membership?.churchMembershipId]?.userId === viewer.id
+			const eventTeam = mockDatabase.campusEventTeams[assignment.campusEventTeamId]
+			const eventMinistry =
+				eventTeam && mockDatabase.campusEventMinistries[eventTeam.campusEventMinistryId]
+			const event = eventMinistry && mockDatabase.campusEvents[eventMinistry.campusEventId]
+			return (
+				mockDatabase.churchMemberships[membership?.churchMembershipId]?.userId === viewer.id &&
+				event?.status === "published"
+			)
 		})
 		.map((assignment) => {
 			const eventTeam = mockDatabase.campusEventTeams[assignment.campusEventTeamId]

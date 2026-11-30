@@ -1,8 +1,10 @@
+from typing import cast
 from uuid import UUID
 
 from app.api.v1.campuses._responses import campus_location_response
 from app.api.v1.events.schemas import CampusEventResponse, EventResponse
 from app.db.models import CampusEvent, ChurchEvent
+from app.schemas import EventStatus
 
 
 def campus_event_response(
@@ -20,6 +22,7 @@ def campus_event_response(
 		description=event.description,
 		starts_at=event.starts_at,
 		ends_at=event.ends_at,
+		status=cast(EventStatus, event.status),
 		is_staffed=event.is_staffed,
 		is_fully_staffed=event.is_fully_staffed,
 		teams_needing_confirmation=[
@@ -36,6 +39,7 @@ def church_event_response(event: ChurchEvent) -> EventResponse:
 		description=event.description,
 		starts_at=event.starts_at,
 		ends_at=event.ends_at,
+		status=cast(EventStatus, event.status),
 		is_staffed=event.is_staffed,
 		is_fully_staffed=event.is_fully_staffed,
 		teams_needing_confirmation=[

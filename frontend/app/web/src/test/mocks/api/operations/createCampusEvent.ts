@@ -21,6 +21,7 @@ export const mockOperation: ApiClientTransport["createCampusEvent"] = async (inp
 		description: input.description,
 		startsAt: input.startsAt,
 		endsAt: input.endsAt ?? null,
+		status: "published",
 	}
 	const planning = planningResponse(id)
 	return {
@@ -32,6 +33,7 @@ export const mockOperation: ApiClientTransport["createCampusEvent"] = async (inp
 		description: input.description,
 		startsAt: input.startsAt,
 		endsAt: input.endsAt ?? null,
+		status: "published",
 		isStaffed: false,
 		isFullyStaffed: true,
 		teamsNeedingConfirmation: [],

@@ -1,0 +1,341 @@
+import type { FormEvent } from "react"
+import { ArrowLeftIcon, ArrowRightIcon, CheckIcon } from "lucide-react"
+
+import { Button } from "@/components/ui/button"
+import {
+	Card,
+	CardContent,
+	CardDescription,
+	CardFooter,
+	CardHeader,
+	CardTitle,
+} from "@/components/ui/card"
+import { Checkbox } from "@/components/ui/checkbox"
+import {
+	Field,
+	FieldContent,
+	FieldDescription,
+	FieldGroup,
+	FieldLabel,
+	FieldLegend,
+	FieldSet,
+} from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
+import { Progress } from "@/components/ui/progress"
+import { ComputedText, Localized } from "@/localization"
+import type { EventDetailsInput, EventSetupProps, EventSetupStep } from "./types"
+
+const steps: EventSetupStep[] = ["details", "ministries", "teams"]
+const stepLabels = {
+	details: "planning.eventSetupStep.details",
+	ministries: "planning.eventSetupStep.ministries",
+	teams: "planning.eventSetupStep.teams",
+} as const
+
+const localDateTime = (value: string | null | undefined) =>
+	value === null || value === undefined ? "" : new Date(value).toISOString().slice(0, 16)
+
+const detailsFromForm = (form: HTMLFormElement): EventDetailsInput => {
+	const data = new FormData(form)
+	const endsAt = String(data.get("endsAt"))
+	return {
+		campusId: String(data.get("campusId")),
+		description: "",
+		endsAt: endsAt === "" ? null : new Date(endsAt).toISOString(),
+		startsAt: new Date(String(data.get("startsAt"))).toISOString(),
+		title: String(data.get("title")),
+	}
+}
+
+export const EventSetup = ({
+	church,
+	draft,
+	isPending,
+	onCreate,
+	onPublish,
+	onSaveDetails,
+	onSaveMinistries,
+	onSaveTeams,
+	onStepChange,
+	step,
+}: EventSetupProps) => {
+	const stepIndex = steps.indexOf(step)
+	const selectedMinistryIds = new Set(draft?.ministries.map((ministry) => ministry.ministryId))
+
+	const submitDetails = async (event: FormEvent<HTMLFormElement>) => {
+		event.preventDefault()
+		const input = detailsFromForm(event.currentTarget)
+		if (draft === undefined) await onCreate(input)
+		else await onSaveDetails(input)
+	}
+
+	const submitMinistries = async (event: FormEvent<HTMLFormElement>) => {
+		event.preventDefault()
+		const data = new FormData(event.currentTarget)
+		await onSaveMinistries(data.getAll("ministryId").map(String))
+	}
+
+	const submitTeams = async (event: FormEvent<HTMLFormElement>) => {
+		event.preventDefault()
+		const data = new FormData(event.currentTarget)
+		await onSaveTeams(
+			Object.fromEntries(
+				(draft?.ministries ?? []).map((ministry) => [
+					ministry.ministryId,
+					data.getAll(`teams:${ministry.ministryId}`).map(String),
+				]),
+			),
+		)
+		const submitter = (event.nativeEvent as SubmitEvent).submitter
+		if (submitter instanceof HTMLButtonElement && submitter.value === "publish") {
+			await onPublish()
+		}
+	}
+
+	return (
+		<main className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-6 py-12">
+			<header className="flex max-w-2xl flex-col gap-3">
+				<p className="text-muted-foreground text-sm">
+					<ComputedText value={church.name} />
+				</p>
+				<h1 className="font-serif text-3xl font-bold">
+					<Localized str="planning.eventSetupTitle" />
+				</h1>
+				<p className="text-muted-foreground">
+					<Localized str="planning.eventSetupDescription" />
+				</p>
+			</header>
+
+			<nav aria-label="Event setup progress" className="flex flex-col gap-3">
+				<Progress value={((stepIndex + 1) / steps.length) * 100} />
+				<ol className="grid grid-cols-3 gap-3">
+					{steps.map((candidate, index) => {
+						const isAvailable = draft !== undefined || candidate === "details"
+						return (
+							<li key={candidate}>
+								<button
+									className="flex w-full items-center gap-2 text-left text-sm disabled:cursor-not-allowed disabled:opacity-50"
+									disabled={!isAvailable || isPending}
+									onClick={() => onStepChange(candidate)}
+									type="button"
+								>
+									<span className="flex size-7 shrink-0 items-center justify-center rounded-full border font-medium">
+										<ComputedText value={String(index + 1)} />
+									</span>
+									<Localized str={stepLabels[candidate]} />
+								</button>
+							</li>
+						)
+					})}
+				</ol>
+			</nav>
+
+			{step === "details" ? (
+				<Card>
+					<form className="flex flex-col" onSubmit={submitDetails}>
+						<CardHeader>
+							<CardTitle>
+								<Localized str="planning.eventDetails" />
+							</CardTitle>
+							<CardDescription>
+								<Localized str="planning.eventDetailsDescription" />
+							</CardDescription>
+						</CardHeader>
+						<CardContent>
+							<FieldGroup>
+								<Field>
+									<FieldLabel htmlFor="event-title">
+										<Localized str="planning.eventTitle" />
+									</FieldLabel>
+									<Input defaultValue={draft?.title} id="event-title" name="title" required />
+								</Field>
+								<Field>
+									<FieldLabel htmlFor="event-campus">
+										<Localized str="planning.campus" />
+									</FieldLabel>
+									<NativeSelect
+										defaultValue={draft?.campusId}
+										id="event-campus"
+										name="campusId"
+										required
+									>
+										{church.campuses.map((campus) => (
+											<NativeSelectOption key={campus.id} label={campus.name} value={campus.id} />
+										))}
+									</NativeSelect>
+								</Field>
+								<div className="grid gap-4 sm:grid-cols-2">
+									<Field>
+										<FieldLabel htmlFor="event-starts-at">
+											<Localized str="planning.startsAt" />
+										</FieldLabel>
+										<Input
+											defaultValue={localDateTime(draft?.startsAt)}
+											id="event-starts-at"
+											name="startsAt"
+											required
+											type="datetime-local"
+										/>
+									</Field>
+									<Field>
+										<FieldLabel htmlFor="event-ends-at">
+											<Localized str="planning.endsAtOptional" />
+										</FieldLabel>
+										<Input
+											defaultValue={localDateTime(draft?.endsAt)}
+											id="event-ends-at"
+											name="endsAt"
+											type="datetime-local"
+										/>
+									</Field>
+								</div>
+							</FieldGroup>
+						</CardContent>
+						<CardFooter className="justify-end">
+							<Button disabled={isPending} type="submit">
+								<Localized
+									str={draft === undefined ? "planning.saveDraft" : "planning.saveAndContinue"}
+								/>
+								<ArrowRightIcon data-icon="inline-end" />
+							</Button>
+						</CardFooter>
+					</form>
+				</Card>
+			) : null}
+
+			{step === "ministries" && draft !== undefined ? (
+				<Card>
+					<form className="flex flex-col" onSubmit={submitMinistries}>
+						<CardHeader>
+							<CardTitle>
+								<Localized str="planning.chooseMinistries" />
+							</CardTitle>
+							<CardDescription>
+								<Localized str="planning.chooseMinistriesDescription" />
+							</CardDescription>
+						</CardHeader>
+						<CardContent>
+							<FieldSet>
+								<FieldLegend className="sr-only">
+									<Localized str="planning.ministries" />
+								</FieldLegend>
+								<FieldGroup>
+									{church.ministries.map((ministry) => (
+										<Field key={ministry.id} orientation="horizontal">
+											<Checkbox
+												defaultChecked={selectedMinistryIds.has(ministry.id)}
+												id={`ministry-${ministry.id}`}
+												name="ministryId"
+												value={ministry.id}
+											/>
+											<FieldContent>
+												<FieldLabel htmlFor={`ministry-${ministry.id}`}>
+													<ComputedText value={ministry.name} />
+												</FieldLabel>
+												<FieldDescription>
+													<Localized
+														pluralize
+														str="planning.ministryTeamCount"
+														values={{ count: ministry.teams.length }}
+													/>
+												</FieldDescription>
+											</FieldContent>
+										</Field>
+									))}
+								</FieldGroup>
+							</FieldSet>
+						</CardContent>
+						<CardFooter className="justify-between">
+							<Button
+								disabled={isPending}
+								onClick={() => onStepChange("details")}
+								type="button"
+								variant="outline"
+							>
+								<ArrowLeftIcon data-icon="inline-start" />
+								<Localized str="planning.back" />
+							</Button>
+							<Button disabled={isPending} type="submit">
+								<Localized str="planning.saveAndContinue" />
+								<ArrowRightIcon data-icon="inline-end" />
+							</Button>
+						</CardFooter>
+					</form>
+				</Card>
+			) : null}
+
+			{step === "teams" && draft !== undefined ? (
+				<Card>
+					<form className="flex flex-col" onSubmit={submitTeams}>
+						<CardHeader>
+							<CardTitle>
+								<Localized str="planning.chooseTeams" />
+							</CardTitle>
+							<CardDescription>
+								<Localized str="planning.chooseTeamsDescription" />
+							</CardDescription>
+						</CardHeader>
+						<CardContent className="flex flex-col gap-8">
+							{draft.ministries.length === 0 ? (
+								<p className="text-muted-foreground">
+									<Localized str="planning.noMinistriesSelected" />
+								</p>
+							) : (
+								draft.ministries.map((eventMinistry) => {
+									const ministry = church.ministries.find(
+										(candidate) => candidate.id === eventMinistry.ministryId,
+									)
+									if (ministry === undefined) return null
+									const selectedTeamIds = new Set(eventMinistry.teams.map((team) => team.teamId))
+									return (
+										<FieldSet key={ministry.id}>
+											<FieldLegend>
+												<ComputedText value={ministry.name} />
+											</FieldLegend>
+											<FieldGroup>
+												{ministry.teams.map((team) => (
+													<Field key={team.id} orientation="horizontal">
+														<Checkbox
+															defaultChecked={selectedTeamIds.has(team.id)}
+															id={`team-${team.id}`}
+															name={`teams:${ministry.id}`}
+															value={team.id}
+														/>
+														<FieldLabel htmlFor={`team-${team.id}`}>
+															<ComputedText value={team.name} />
+														</FieldLabel>
+													</Field>
+												))}
+											</FieldGroup>
+										</FieldSet>
+									)
+								})
+							)}
+						</CardContent>
+						<CardFooter className="flex-wrap justify-between gap-3">
+							<Button
+								disabled={isPending}
+								onClick={() => onStepChange("ministries")}
+								type="button"
+								variant="outline"
+							>
+								<ArrowLeftIcon data-icon="inline-start" />
+								<Localized str="planning.back" />
+							</Button>
+							<div className="flex gap-3">
+								<Button disabled={isPending} type="submit" variant="outline">
+									<Localized str="planning.saveTeams" />
+								</Button>
+								<Button disabled={isPending} name="intent" type="submit" value="publish">
+									<CheckIcon data-icon="inline-start" />
+									<Localized str="planning.publishEvent" />
+								</Button>
+							</div>
+						</CardFooter>
+					</form>
+				</Card>
+			) : null}
+		</main>
+	)
+}

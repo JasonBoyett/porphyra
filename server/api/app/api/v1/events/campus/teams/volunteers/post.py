@@ -27,7 +27,6 @@ from app.db.models import (
     CampusEventTeamVolunteer,
     TeamMembership,
     VolunteerRequest,
-    VolunteerRequestStatus,
 )
 from app.permissions import Permission, require_action
 from app.scheduling.conflicts import get_schedule_conflicts
@@ -73,6 +72,11 @@ def _get_event_team(
             church_id=event_team.event_ministry.event.church_id,
             campus_id=event_team.event_ministry.event.campus_id,
             team_id=event_team.team_id,
+        )
+    if event_team.event_ministry.event.status != "published":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Volunteers can only be scheduled for published events.",
         )
     return event_team
 
@@ -123,9 +127,9 @@ def _resolve_superseded_requests(
     for request in _terminal_requests(db, event_team.id):
         if (
             request.role_name == role_name
-            and request.status == VolunteerRequestStatus.PENDING
+            and request.status == "pending"
         ):
-            request.status = VolunteerRequestStatus.RESOLVED
+            request.status = "resolved"
             db.add(request)
 
 
@@ -147,7 +151,7 @@ def _validate_role_capacity(
         assignment.role_name == role_name for assignment in event_team.volunteers
     ) + sum(
         request.role_name == role_name
-        and request.status == VolunteerRequestStatus.PENDING
+        and request.status == "pending"
         for request in _terminal_requests(db, event_team.id)
     )
     if reserved >= role.count:
@@ -198,7 +202,7 @@ def _create_request(
         for assignment in event_team.volunteers
     ) or any(
         request.team_membership_id == team_membership.id
-        and request.status == VolunteerRequestStatus.PENDING
+        and request.status == "pending"
         for request in _terminal_requests(db, event_team.id)
     ):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT)
@@ -328,8 +332,8 @@ def create_replacement(
     if request is None or request.campus_event_team_id != event_team.id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
     if request.status not in {
-        VolunteerRequestStatus.REJECTED,
-        VolunteerRequestStatus.CANCELLED,
+        "rejected",
+        "cancelled",
     }:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT)
     if request.role_name != payload.role_name:
@@ -377,7 +381,7 @@ def accept_volunteer_request(
     if (
         request is None
         or request.campus_event_team_id != event_team.id
-        or request.status != VolunteerRequestStatus.PENDING
+        or request.status != "pending"
         or request not in _terminal_requests(db, event_team.id)
     ):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT)
@@ -407,9 +411,9 @@ def accept_volunteer_request(
             user_id=team_membership.church_membership.user_id,
         ).model_dump(mode="json")
     _resolve_superseded_requests(db, event_team, role_name=request.role_name)
-    request.status = VolunteerRequestStatus.ACCEPTED
+    request.status = "accepted"
     for ancestor in ancestors:
-        ancestor.status = VolunteerRequestStatus.REJECTED_RESOLVED
+        ancestor.status = "rejected_resolved"
         db.add(ancestor)
     db.add(event_team)
     db.add(request)
@@ -464,10 +468,10 @@ def decline_volunteer_request(
     if (
         request is None
         or request.campus_event_team_id != event_team.id
-        or request.status != VolunteerRequestStatus.PENDING
+        or request.status != "pending"
     ):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT)
-    request.status = VolunteerRequestStatus.REJECTED
+    request.status = "rejected"
     db.add(request)
     response = publish(
         _request_response(request),
@@ -577,7 +581,7 @@ def _drop_volunteer_assignment(
                 VolunteerRequest.campus_event_team_id == event_team.id,
                 VolunteerRequest.team_membership_id == assignment.team_membership_id,
                 VolunteerRequest.role_name == assignment.role_name,
-                VolunteerRequest.status == VolunteerRequestStatus.ACCEPTED,
+                VolunteerRequest.status == "accepted",
             )
         ).all()
         accepted_request = max(
@@ -586,7 +590,7 @@ def _drop_volunteer_assignment(
             default=None,
         )
         if accepted_request is not None:
-            accepted_request.status = VolunteerRequestStatus.CANCELLED
+            accepted_request.status = "cancelled"
             db.add(accepted_request)
     assignment_response = VolunteerAssignmentResponse(
         sync_recipient_ids=church_member_user_ids(

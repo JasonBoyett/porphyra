@@ -179,6 +179,7 @@ function buildInitialMockDatabase(data: SeedData): MockDatabase {
 				description: eventData.description,
 				startsAt: eventData.startsAt,
 				endsAt: eventData.endsAt,
+				status: "published",
 			}
 			for (const eventMinistryData of eventData.ministries) {
 				const ministry = Object.values(database.ministries).find(

@@ -12,8 +12,13 @@ export const mockOperation: ApiClientTransport["getMyVolunteerRequests"] = async
 	return Object.values(mockDatabase.volunteerRequests)
 		.filter((request) => {
 			const membership = mockDatabase.teamMemberships[request.teamMembershipId]
+			const eventTeam = mockDatabase.campusEventTeams[request.campusEventTeamId]
+			const eventMinistry =
+				eventTeam && mockDatabase.campusEventMinistries[eventTeam.campusEventMinistryId]
+			const event = eventMinistry && mockDatabase.campusEvents[eventMinistry.campusEventId]
 			return (
 				mockDatabase.churchMemberships[membership?.churchMembershipId]?.userId === viewer.id &&
+				event?.status === "published" &&
 				(input?.include_resolved || request.status === "pending")
 			)
 		})

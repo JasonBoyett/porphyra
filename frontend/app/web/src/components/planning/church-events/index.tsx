@@ -13,7 +13,6 @@ import {
 	EmptyTitle,
 } from "@/components/ui/empty"
 import { ComputedText, Localized, useTranslation } from "@/localization"
-import { CreateEventDialog } from "./create-event-dialog"
 import type { CampusEventListItem, ChurchEventsProps } from "./types"
 
 const EventCard = ({ event }: { event: CampusEventListItem }) => {
@@ -35,7 +34,12 @@ const EventCard = ({ event }: { event: CampusEventListItem }) => {
 		<Link
 			className="block"
 			params={{ churchId: event.churchId, eventId: event.id }}
-			to="/app/planning/churches/$churchId/events/$eventId"
+			search={event.status === "draft" ? { step: "details" } : undefined}
+			to={
+				event.status === "draft"
+					? "/app/planning/churches/$churchId/events/$eventId/setup"
+					: "/app/planning/churches/$churchId/events/$eventId"
+			}
 		>
 			<Card className="group gap-0 overflow-hidden py-0 transition-colors hover:border-primary/40 hover:bg-accent/30">
 				<div className="flex min-h-36">
@@ -66,9 +70,19 @@ const EventCard = ({ event }: { event: CampusEventListItem }) => {
 										</span>
 									</CardDescription>
 								</div>
-								<Badge variant={event.isFullyStaffed ? "secondary" : "outline"}>
+								<Badge
+									variant={
+										event.status === "draft" || event.isFullyStaffed ? "secondary" : "outline"
+									}
+								>
 									<Localized
-										str={event.isFullyStaffed ? "planning.ready" : "planning.needsVolunteers"}
+										str={
+											event.status === "draft"
+												? "planning.draft"
+												: event.isFullyStaffed
+													? "planning.ready"
+													: "planning.needsVolunteers"
+										}
 									/>
 								</Badge>
 							</div>
@@ -86,25 +100,18 @@ const EventCard = ({ event }: { event: CampusEventListItem }) => {
 export const ChurchEvents = ({
 	church,
 	events,
-	isCreatingEvent,
 	isLoading,
 	manageableCampusIds,
-	onCreateEvent,
 }: ChurchEventsProps) => {
 	const manageableCampuses = church.campuses.filter((campus) => manageableCampusIds.has(campus.id))
 	const canCreateEvent = manageableCampuses.length > 0
 	const createButton = (
-		<CreateEventDialog
-			campuses={manageableCampuses}
-			churchId={church.id}
-			isPending={isCreatingEvent}
-			onCreateEvent={onCreateEvent}
-		>
-			<Button>
+		<Button asChild>
+			<Link params={{ churchId: church.id }} to="/app/planning/churches/$churchId/events/new">
 				<PlusIcon data-icon="inline-start" />
 				<Localized str="planning.createEvent" />
-			</Button>
-		</CreateEventDialog>
+			</Link>
+		</Button>
 	)
 
 	return (

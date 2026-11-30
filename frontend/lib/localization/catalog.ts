@@ -233,6 +233,31 @@ export const porphyraCatalog = {
 			"planning.createEventDescription":
 				"Add an upcoming event to a campus schedule. You can plan its teams after creating it.",
 			"planning.creatingEvent": "Creating event…",
+			"planning.eventSetupTitle": "Set up an event",
+			"planning.eventSetupDescription":
+				"Save the event first, then choose the ministries and teams participating in it.",
+			"planning.eventSetupStep.details": "Details",
+			"planning.eventSetupStep.ministries": "Ministries",
+			"planning.eventSetupStep.teams": "Teams",
+			"planning.eventDetails": "Event details",
+			"planning.eventDetailsDescription":
+				"Set when and where this event will happen. Saving creates a draft you can finish later.",
+			"planning.saveDraft": "Save draft",
+			"planning.saveAndContinue": "Save and continue",
+			"planning.chooseMinistries": "Choose ministries",
+			"planning.chooseMinistriesDescription":
+				"Select every ministry participating in this event, or continue without one.",
+			"planning.ministries": "Ministries",
+			"planning.chooseTeams": "Choose teams",
+			"planning.chooseTeamsDescription":
+				"Choose the participating teams. You can publish a simple event without teams.",
+			"planning.noMinistriesSelected":
+				"No ministries are selected. You can still publish this event.",
+			"planning.saveTeams": "Save teams",
+			"planning.publishEvent": "Publish event",
+			"planning.back": "Back",
+			"planning.draft": "Draft",
+			"planning.resumeSetup": "Resume event setup",
 			"planning.endsAtOptional": "Ends (optional)",
 			"planning.eventTitle": "Event title",
 			"planning.eventStartsAt": "Event starts at {time}",
