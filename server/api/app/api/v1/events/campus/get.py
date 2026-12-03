@@ -78,6 +78,8 @@ def _request_roster_item(
     request: VolunteerRequest,
 ) -> VolunteerRequestRosterResponse:
     user = request.team_membership.church_membership.user
+    event_team = request.event_team
+    event = event_team.event_ministry.event
     return VolunteerRequestRosterResponse(
         id=request.id,
         campus_event_team_id=request.campus_event_team_id,
@@ -90,6 +92,12 @@ def _request_roster_item(
         name=user.name,
         email=user.email,
         avatar_url=user.avatar_url,
+        church_name=event.church.name,
+        campus_name=event.campus.name,
+        event_title=event.title,
+        event_starts_at=event.starts_at,
+        call_time=event_team.call_time,
+        time_zone=event.time_zone,
     )
 
 
@@ -107,6 +115,7 @@ def _my_volunteer_assignment(
         campus_location=campus_location_response(event.campus),
         event_id=event.id,
         event_title=event.title,
+        time_zone=event.time_zone,
         event_starts_at=event.starts_at,
         ministry_id=event_ministry.ministry_id,
         ministry_name=event_ministry.ministry.name,
@@ -171,6 +180,7 @@ def _planning_response(
         campus_location=campus_location_response(event.campus),
         title=event.title,
         description=event.description,
+        time_zone=event.time_zone,
         starts_at=event.starts_at,
         ends_at=event.ends_at,
         status=cast(EventStatus, event.status),
@@ -258,6 +268,7 @@ def get_campus_events(
                 campus_name=event.campus.name,
                 campus_location=campus_location_response(event.campus),
                 title=event.title,
+                time_zone=event.time_zone,
                 starts_at=event.starts_at,
                 ends_at=event.ends_at,
                 status=cast(EventStatus, event.status),

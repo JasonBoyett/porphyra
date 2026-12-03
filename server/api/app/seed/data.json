@@ -184,8 +184,8 @@
           "title": "Last Sunday's Worship Service",
           "description": "The previous weekly gathering for worship, teaching, and community.",
           "campus": "Downtown",
-          "startsAt": "2026-11-25T21:57:04.579668+00:00",
-          "endsAt": "2026-11-25T23:12:04.579668+00:00",
+          "startsAt": "2026-12-02T21:57:04.579668+00:00",
+          "endsAt": "2026-12-02T23:12:04.579668+00:00",
           "ministries": [],
           "relativeTo": "Sunday Worship Service",
           "relativeWeeks": -1
@@ -194,15 +194,15 @@
           "title": "Sunday Worship Service",
           "description": "A weekly gathering for worship, teaching, and community.",
           "campus": "Downtown",
-          "startsAt": "2026-12-02T21:57:04.579668+00:00",
-          "endsAt": "2026-12-02T23:12:04.579668+00:00",
+          "startsAt": "2026-12-09T21:57:04.579668+00:00",
+          "endsAt": "2026-12-09T23:12:04.579668+00:00",
           "ministries": [
             {
               "name": "Music",
               "teams": [
                 {
                   "name": "Band",
-                  "callTime": "2026-12-02T20:27:04.579668+00:00",
+                  "callTime": "2026-12-09T20:27:04.579668+00:00",
                   "notes": [
                     "Meet in the green room for soundcheck."
                   ],
@@ -248,7 +248,7 @@
                 },
                 {
                   "name": "Choir",
-                  "callTime": "2026-12-02T20:57:04.579668+00:00",
+                  "callTime": "2026-12-09T20:57:04.579668+00:00",
                   "notes": [
                     "Warm up in the choir room before soundcheck."
                   ],
@@ -282,7 +282,7 @@
               "teams": [
                 {
                   "name": "Toddlers",
-                  "callTime": "2026-12-02T21:12:04.579668+00:00",
+                  "callTime": "2026-12-09T21:12:04.579668+00:00",
                   "notes": [
                     "Prepare the toddler room before families arrive."
                   ],

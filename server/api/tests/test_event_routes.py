@@ -31,6 +31,11 @@ def _headers(
     return {"Authorization": f"Bearer {token}"}
 
 
+def _wall_clock(value: str) -> dict[str, str]:
+    instant = datetime.fromisoformat(value).astimezone(UTC).replace(tzinfo=None)
+    return {"local": instant.isoformat()}
+
+
 def test_schedule_a_campus_event_team() -> None:
     starts_at = datetime(2026, 12, 20, 15, tzinfo=UTC).isoformat()
     with TestClient(app) as client:
@@ -47,7 +52,8 @@ def test_schedule_a_campus_event_team() -> None:
                 "churchId": church["id"],
                 "campusId": church["campuses"][0]["id"],
                 "title": "Christmas Gathering",
-                "startsAt": starts_at,
+                "timeZone": "UTC",
+                "startsAt": _wall_clock(starts_at),
             },
         )
         assert event_response.status_code == 201
@@ -66,7 +72,7 @@ def test_schedule_a_campus_event_team() -> None:
             headers=headers,
             json={
                 "teamId": team["id"],
-                "callTime": starts_at,
+                "callTime": _wall_clock(starts_at),
                 "notes": ["Meet in the green room."],
             },
         )
@@ -88,7 +94,8 @@ def test_create_and_publish_campus_event_draft() -> None:
                 "churchId": church["id"],
                 "campusId": church["campuses"][0]["id"],
                 "title": "Draft Christmas Gathering",
-                "startsAt": starts_at,
+                "timeZone": "UTC",
+                "startsAt": _wall_clock(starts_at),
             },
         )
         assert draft_response.status_code == 201
@@ -136,7 +143,7 @@ def test_create_and_publish_campus_event_draft() -> None:
                 "campusId": church["campuses"][0]["id"],
                 "title": "Updated Draft Christmas Gathering",
                 "description": "Updated while still a draft.",
-                "startsAt": starts_at,
+                "startsAt": _wall_clock(starts_at),
                 "endsAt": None,
             },
         )
@@ -155,6 +162,23 @@ def test_create_and_publish_campus_event_draft() -> None:
         assert publish_response.json()["id"] == draft["id"]
         assert publish_response.json()["status"] == "published"
 
+        update_response = client.patch(
+            f"/api/v1/events/campus/{draft['id']}",
+            headers=headers,
+            json={
+                "campusId": church["campuses"][0]["id"],
+                "title": "Edited Published Christmas Gathering",
+                "description": "Updated after publication.",
+                "startsAt": _wall_clock(starts_at),
+                "endsAt": None,
+            },
+        )
+        assert update_response.status_code == 200
+        assert update_response.json()["title"] == (
+            "Edited Published Christmas Gathering"
+        )
+        assert update_response.json()["status"] == "published"
+
 
 def test_draft_visibility_requires_event_management_permission() -> None:
     starts_at = datetime(2026, 12, 22, 15, tzinfo=UTC).isoformat()
@@ -170,7 +194,8 @@ def test_draft_visibility_requires_event_management_permission() -> None:
                 "churchId": church["id"],
                 "campusId": church["campuses"][0]["id"],
                 "title": "Planner-only Draft",
-                "startsAt": starts_at,
+                "timeZone": "UTC",
+                "startsAt": _wall_clock(starts_at),
             },
         )
         assert draft_response.status_code == 201
@@ -198,7 +223,7 @@ def test_draft_visibility_requires_event_management_permission() -> None:
             json={
                 "campusId": church["campuses"][0]["id"],
                 "title": "Unauthorized edit",
-                "startsAt": starts_at,
+                "startsAt": _wall_clock(starts_at),
             },
         )
         assert update_response.status_code == 403
@@ -230,7 +255,8 @@ def test_campus_event_list_keeps_in_flight_events_and_excludes_finished_events()
                 "churchId": church["id"],
                 "campusId": campus["id"],
                 "title": in_flight_title,
-                "startsAt": (now - timedelta(hours=12)).isoformat(),
+                "timeZone": "UTC",
+                "startsAt": _wall_clock((now - timedelta(hours=12)).isoformat()),
             },
         )
         assert response.status_code == 201
@@ -245,8 +271,11 @@ def test_campus_event_list_keeps_in_flight_events_and_excludes_finished_events()
                     "churchId": church["id"],
                     "campusId": campus["id"],
                     "title": title,
-                    "startsAt": (ended_at - timedelta(hours=1)).isoformat(),
-                    "endsAt": ended_at.isoformat(),
+                    "timeZone": "UTC",
+                    "startsAt": _wall_clock(
+                        (ended_at - timedelta(hours=1)).isoformat()
+                    ),
+                    "endsAt": _wall_clock(ended_at.isoformat()),
                 },
             )
             assert response.status_code == 201

@@ -31,6 +31,7 @@ export const mockOperation: ApiClientTransport["getCampusEvents"] = async () => 
 				campusName: planning.campusName,
 				campusLocation: planning.campusLocation,
 				title: event.title,
+				timeZone: event.timeZone,
 				startsAt: event.startsAt,
 				endsAt: event.endsAt,
 				status: event.status,

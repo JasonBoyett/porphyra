@@ -16,10 +16,11 @@ import {
 } from "@/localization"
 import type { TeamCardProps } from "./types"
 
-const formatTime = (value: string) =>
+const formatTime = (value: string, timeZone: string) =>
 	new Intl.DateTimeFormat(undefined, {
 		hour: "numeric",
 		minute: "2-digit",
+		timeZone,
 	}).format(new Date(value))
 
 export const TeamCard = (props: TeamCardProps) => {
@@ -98,10 +99,12 @@ export const TeamCard = (props: TeamCardProps) => {
 						{props.team.callTime === null ? (
 							<Localized
 								str="planning.eventStartsAt"
-								values={{ time: formatTime(props.event.startsAt) }}
+								values={{
+									time: formatTime(props.event.startsAt, props.event.timeZone),
+								}}
 							/>
 						) : (
-							<ComputedText value={formatTime(props.team.callTime)} />
+							<ComputedText value={formatTime(props.team.callTime, props.event.timeZone)} />
 						)}
 					</p>
 				</div>

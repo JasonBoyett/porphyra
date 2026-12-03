@@ -1,4 +1,3 @@
-from datetime import UTC, datetime
 from uuid import UUID
 
 import jwt
@@ -48,7 +47,8 @@ def test_create_campus_event_publishes_exact_church_audience_and_tags(
                 "churchId": church["id"],
                 "campusId": church["campuses"][0]["id"],
                 "title": "Realtime Test Gathering",
-                "startsAt": datetime(2027, 1, 10, 15, tzinfo=UTC).isoformat(),
+                "timeZone": "UTC",
+                "startsAt": {"local": "2027-01-10T15:00:00"},
             },
         )
 

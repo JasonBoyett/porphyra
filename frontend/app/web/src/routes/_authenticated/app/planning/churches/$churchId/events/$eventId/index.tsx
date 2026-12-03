@@ -9,11 +9,12 @@ export const Route = createFileRoute(
 })
 
 function EventPlanningRoute() {
-	const { eventId } = Route.useParams()
+	const { churchId, eventId } = Route.useParams()
 	const navigate = Route.useNavigate()
 
 	return (
 		<PlanningScheduleBoard
+			churchId={churchId}
 			eventId={eventId}
 			onEventChange={(churchId, nextEventId) =>
 				void navigate({

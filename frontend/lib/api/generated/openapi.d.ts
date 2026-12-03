@@ -159,6 +159,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/events/campus/{event_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Campus Event Planning */
+        get: operations["getCampusEventPlanning"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Campus Event */
+        patch: operations["updateCampusEvent"];
+        trace?: never;
+    };
     "/api/v1/events/campus/": {
         parameters: {
             query?: never;
@@ -297,23 +315,6 @@ export interface paths {
          * @description Pending requests for the signed-in volunteer, unless history is requested.
          */
         get: operations["getMyVolunteerRequests"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/events/campus/{event_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Campus Event Planning */
-        get: operations["getCampusEventPlanning"];
         put?: never;
         post?: never;
         delete?: never;
@@ -668,6 +669,8 @@ export interface components {
             campusLocation: components["schemas"]["CampusLocationResponse"];
             /** Title */
             title: string;
+            /** Timezone */
+            timeZone: string;
             /**
              * Startsat
              * Format: date-time
@@ -718,6 +721,8 @@ export interface components {
             title: string;
             /** Description */
             description: string;
+            /** Timezone */
+            timeZone: string;
             /**
              * Startsat
              * Format: date-time
@@ -765,6 +770,8 @@ export interface components {
             title: string;
             /** Description */
             description: string;
+            /** Timezone */
+            timeZone: string;
             /**
              * Startsat
              * Format: date-time
@@ -945,13 +952,10 @@ export interface components {
              * @default
              */
             description: string;
-            /**
-             * Startsat
-             * Format: date-time
-             */
-            startsAt: string;
-            /** Endsat */
-            endsAt?: string | null;
+            /** Timezone */
+            timeZone?: string | null;
+            startsAt: components["schemas"]["WallClockDateTime"];
+            endsAt?: components["schemas"]["WallClockDateTime"] | null;
         };
         /** CreateCampusRequest */
         CreateCampusRequest: {
@@ -986,13 +990,10 @@ export interface components {
              * @default
              */
             description: string;
-            /**
-             * Startsat
-             * Format: date-time
-             */
-            startsAt: string;
-            /** Endsat */
-            endsAt?: string | null;
+            /** Timezone */
+            timeZone: string;
+            startsAt: components["schemas"]["WallClockDateTime"];
+            endsAt?: components["schemas"]["WallClockDateTime"] | null;
         };
         /** CreateChurchRequest */
         CreateChurchRequest: {
@@ -1177,6 +1178,8 @@ export interface components {
             title: string;
             /** Description */
             description: string;
+            /** Timezone */
+            timeZone: string;
             /**
              * Startsat
              * Format: date-time
@@ -1268,6 +1271,8 @@ export interface components {
             eventId: string;
             /** Eventtitle */
             eventTitle: string;
+            /** Timezone */
+            timeZone: string;
             /**
              * Eventstartsat
              * Format: date-time
@@ -1370,8 +1375,7 @@ export interface components {
              * Format: uuid
              */
             teamId: string;
-            /** Calltime */
-            callTime?: string | null;
+            callTime?: components["schemas"]["WallClockDateTime"] | null;
             /** Notes */
             notes?: string[];
         };
@@ -1490,18 +1494,38 @@ export interface components {
              * @default
              */
             description: string;
-            /**
-             * Startsat
-             * Format: date-time
-             */
-            startsAt: string;
-            /** Endsat */
-            endsAt?: string | null;
+            /** Timezone */
+            timeZone?: string | null;
+            /** Timezonechange */
+            timezoneChange?: "preserve_wall_time" | null;
+            startsAt: components["schemas"]["WallClockDateTime"];
+            endsAt?: components["schemas"]["WallClockDateTime"] | null;
         };
         /** UpdateCampusEventDraftStructureRequest */
         UpdateCampusEventDraftStructureRequest: {
             /** Ministries */
             ministries?: components["schemas"]["CampusEventDraftMinistryRequest"][];
+        };
+        /** UpdateCampusEventRequest */
+        UpdateCampusEventRequest: {
+            /**
+             * Campusid
+             * Format: uuid
+             */
+            campusId: string;
+            /** Title */
+            title: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Timezone */
+            timeZone?: string | null;
+            /** Timezonechange */
+            timezoneChange?: "preserve_wall_time" | null;
+            startsAt: components["schemas"]["WallClockDateTime"];
+            endsAt?: components["schemas"]["WallClockDateTime"] | null;
         };
         /** UpdateCampusRequest */
         UpdateCampusRequest: {
@@ -1527,8 +1551,7 @@ export interface components {
         /** UpdateTeamRoleRequirementsRequest */
         UpdateTeamRoleRequirementsRequest: {
             roles: components["schemas"]["RoleTemplateData"];
-            /** Calltime */
-            callTime?: string | null;
+            callTime?: components["schemas"]["WallClockDateTime"] | null;
             /** Affectedvolunteers */
             affectedVolunteers?: components["schemas"]["AffectedVolunteerAction"][];
         };
@@ -1660,6 +1683,34 @@ export interface components {
             email: string;
             /** Avatarurl */
             avatarUrl: string;
+            /** Churchname */
+            churchName: string;
+            /** Campusname */
+            campusName: string | null;
+            /** Eventtitle */
+            eventTitle: string;
+            /**
+             * Eventstartsat
+             * Format: date-time
+             */
+            eventStartsAt: string;
+            /** Calltime */
+            callTime: string | null;
+            /** Timezone */
+            timeZone: string;
+        };
+        /**
+         * WallClockDateTime
+         * @description A local calendar value that has not yet been resolved to an instant.
+         */
+        WallClockDateTime: {
+            /**
+             * Local
+             * Format: date-time
+             */
+            local: string;
+            /** Disambiguation */
+            disambiguation?: ("earlier" | "later") | null;
         };
         /**
          * _RoleInfoForTemplate
@@ -2011,6 +2062,72 @@ export interface operations {
             };
         };
     };
+    getCampusEventPlanning: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampusEventPlanningResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    updateCampusEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCampusEventRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampusEventResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     getCampusEvents: {
         parameters: {
             query?: never;
@@ -2269,37 +2386,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VolunteerRequestRosterResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    getCampusEventPlanning: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                event_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CampusEventPlanningResponse"];
                 };
             };
             /** @description Validation Error */

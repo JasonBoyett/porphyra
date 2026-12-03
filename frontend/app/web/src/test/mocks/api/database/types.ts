@@ -44,6 +44,7 @@ export type MockCampusEvent = {
 	campusId: MockId
 	title: string
 	description: string
+	timeZone: string
 	startsAt: string
 	endsAt: string | null
 	status: ApiOperationResponse<"getCampusEvents">[number]["status"]

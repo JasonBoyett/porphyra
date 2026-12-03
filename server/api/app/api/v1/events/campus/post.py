@@ -6,11 +6,13 @@ from sqlmodel import select
 from app.api.v1.dependencies.church_membership import get_church_membership_or_404
 from app.api.v1.dependencies.database import DatabaseSession
 from app.api.v1.events._responses import campus_event_response
+from app.api.v1.events.date_time import resolve_event_range_or_422
 from app.api.v1.events.schemas import (
     CampusEventResponse,
     CreateCampusEventRequest,
     UpdateCampusEventDraftRequest,
     UpdateCampusEventDraftStructureRequest,
+    UpdateCampusEventRequest,
 )
 from app.auth import CurrentUser
 from app.db.models import (
@@ -63,6 +65,118 @@ def _draft_response(event: CampusEvent, db: DatabaseSession) -> CampusEventRespo
     )
 
 
+def _update_event_details(
+    event: CampusEvent,
+    payload: UpdateCampusEventRequest,
+    db: DatabaseSession,
+    user: CurrentUser,
+    *,
+    draft_visibility: bool,
+) -> CampusEventResponse:
+    campus = db.exec(
+        select(Campus).where(
+            Campus.id == payload.campus_id,
+            Campus.church_id == event.church_id,
+        )
+    ).one_or_none()
+    if campus is None:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT)
+    membership = get_church_membership_or_404(event.church_id, user=user, db=db)
+    require_action(
+        membership,
+        db,
+        action="events.manage",
+        church_id=event.church_id,
+        campus_id=campus.id,
+    )
+
+    campus_changed = campus.id != event.campus_id
+    time_zone = payload.time_zone or (
+        campus.time_zone if campus_changed else event.time_zone
+    )
+    if (
+        campus_changed or time_zone != event.time_zone
+    ) and payload.timezone_change is None:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail={
+                "code": "timezone_change_requires_policy",
+                "message": (
+                    "Choose how the event time should be preserved when changing "
+                    "campus or timezone."
+                ),
+            },
+        )
+    starts_at, ends_at = resolve_event_range_or_422(
+        payload.starts_at,
+        payload.ends_at,
+        time_zone,
+    )
+
+    event.campus_id = campus.id
+    event.campus = campus
+    event.title = payload.title
+    event.description = payload.description
+    event.time_zone = time_zone
+    event.starts_at = starts_at
+    event.ends_at = ends_at
+    db.add(event)
+    db.flush()
+    sync_recipient_ids = (
+        permitted_church_member_user_ids(
+            db,
+            event.church_id,
+            action="events.manage",
+            campus_id=event.campus_id,
+        )
+        if draft_visibility
+        else church_member_user_ids(db, event.church_id)
+    )
+    response = publish(
+        campus_event_response(
+            event,
+            sync_recipient_ids=sync_recipient_ids,
+        ),
+        tags=("campus-events", "campus-event-planning"),
+        session=db,
+    )
+    db.commit()
+    return response
+
+
+@router.patch(
+    "/{event_id}",
+    operation_id="updateCampusEvent",
+    openapi_extra=sync_tags("campus-events", "campus-event-planning"),
+)
+def update_campus_event(
+    event_id: UUID,
+    payload: UpdateCampusEventRequest,
+    db: DatabaseSession,
+    user: CurrentUser,
+) -> CampusEventResponse:
+    event = db.get(CampusEvent, event_id)
+    if event is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
+    membership = get_church_membership_or_404(event.church_id, user=user, db=db)
+    require_action(
+        membership,
+        db,
+        action="events.manage",
+        church_id=event.church_id,
+        campus_id=event.campus_id,
+    )
+    if event.status != "published":
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT)
+    return _update_event_details(
+        event,
+        payload,
+        db,
+        user,
+        draft_visibility=False,
+    )
+
+
 def _create_campus_event(
     payload: CreateCampusEventRequest,
     db: DatabaseSession,
@@ -86,7 +200,22 @@ def _create_campus_event(
     ).one_or_none()
     if campus is None:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT)
-    event = CampusEvent(**payload.model_dump(by_alias=False), status=event_status)
+    time_zone = payload.time_zone or campus.time_zone
+    starts_at, ends_at = resolve_event_range_or_422(
+        payload.starts_at,
+        payload.ends_at,
+        time_zone,
+    )
+    event = CampusEvent(
+        church_id=payload.church_id,
+        campus_id=payload.campus_id,
+        title=payload.title,
+        description=payload.description,
+        time_zone=time_zone,
+        starts_at=starts_at,
+        ends_at=ends_at,
+        status=event_status,
+    )
     db.add(event)
     db.flush()
     db.refresh(event)
@@ -159,37 +288,13 @@ def update_campus_event_draft(
     user: CurrentUser,
 ) -> CampusEventResponse:
     event = _editable_draft(event_id, db, user)
-    campus = db.exec(
-        select(Campus).where(
-            Campus.id == payload.campus_id,
-            Campus.church_id == event.church_id,
-        )
-    ).one_or_none()
-    if campus is None:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT)
-    membership = get_church_membership_or_404(event.church_id, user=user, db=db)
-    require_action(
-        membership,
+    return _update_event_details(
+        event,
+        payload,
         db,
-        action="events.manage",
-        church_id=event.church_id,
-        campus_id=campus.id,
+        user,
+        draft_visibility=True,
     )
-
-    event.campus_id = campus.id
-    event.title = payload.title
-    event.description = payload.description
-    event.starts_at = payload.starts_at
-    event.ends_at = payload.ends_at
-    db.add(event)
-    db.flush()
-    response = publish(
-        _draft_response(event, db),
-        tags=("campus-events", "campus-event-planning"),
-        session=db,
-    )
-    db.commit()
-    return response
 
 
 @router.put(

@@ -17,10 +17,5 @@ export const VolunteerScheduleHeader = ({}: VolunteerScheduleHeaderProps) => (
 				</Localized>
 			</LocalizationScope>
 		</div>
-		<Button type="button" variant="secondary">
-			<LocalizationScope name="volunteers.availability-action">
-				<Localized str="volunteers.availability" />
-			</LocalizationScope>
-		</Button>
 	</header>
 )

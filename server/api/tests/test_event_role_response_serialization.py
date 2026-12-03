@@ -34,6 +34,7 @@ def test_planning_response_camel_cases_nested_role_assignments() -> None:
             country_code="US",
             time_zone="America/Chicago",
         ),
+        time_zone="America/Chicago",
         title="Service",
         description="",
         starts_at=datetime.now(timezone.utc),

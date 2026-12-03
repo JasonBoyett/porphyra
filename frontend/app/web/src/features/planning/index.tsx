@@ -1,63 +1,70 @@
-import { useMemo, useState } from "react"
+import { useState } from "react"
+import { toast } from "sonner"
 
 import { apiClient, type CampusEventPlanningWithActions } from "@/api/client"
+import { EditEventDialog } from "@/components/planning/edit-event-dialog"
 import { PlanningScheduleBoard as PlanningScheduleBoardView } from "@/components/planning/planning-schedule-board"
 import type { ScheduleFilter } from "@/components/planning/planning-schedule-board/types"
 import { SchedulingDialog } from "@/components/planning/scheduling-dialog"
-import { Localized, LocalizationScope } from "@/localization"
+import { Localized, LocalizationScope, useSimpleLocalizedString } from "@/localization"
 
 export const PlanningScheduleBoard = (props: {
+	churchId: string
 	eventId: string
 	onEventChange: (churchId: string, eventId: string) => void
 }) => {
 	const [ministry, setMinistry] = useState("All ministries")
 	const [filter, setFilter] = useState<ScheduleFilter>("all")
+	const [isEditingEvent, setIsEditingEvent] = useState(false)
 	const [roleToSchedule, setRoleToSchedule] = useState<{
 		replacementRequestId?: string
 		roleName: string
 		teamId: string
 	} | null>(null)
 	const events = apiClient.getCampusEvents.useQuery()
+	const dashboard = apiClient.getDashboard.useQuery()
+	const permissions = apiClient.getChurchPermissions.useQuery({ church_id: props.churchId })
+	const updateEvent = apiClient.updateCampusEvent.useMutation()
+	const unableToSaveEvent = useSimpleLocalizedString("planning.unableToSaveEvent")
 
 	const planning =
 		apiClient.getCampusEventPlanning.useResourceQuery<CampusEventPlanningWithActions>({
 			event_id: props.eventId,
 		})
 	const event = planning.data
-	const teams = useMemo(
-		() =>
-			event?.ministries.flatMap((eventMinistry) =>
-				eventMinistry.teams.map((team) => ({
-					ministry: eventMinistry.name,
-					team,
-				})),
-			) ?? [],
-		[event?.ministries],
+	const church = dashboard.data?.churches.find((candidate) => candidate.id === props.churchId)
+	const canManageChurchEvents = permissions.data?.permissions.includes("events.manage") ?? false
+	const manageableCampuses = (church?.campuses ?? []).filter(
+		(campus) =>
+			canManageChurchEvents ||
+			permissions.data?.campuses[campus.id]?.permissions.includes("events.manage"),
 	)
-	const visibleTeams = useMemo(
-		() =>
-			teams.filter(
-				({ ministry: teamMinistry, team }) =>
-					(ministry === "All ministries" || teamMinistry === ministry) &&
-					(filter === "all" ||
-						(filter === "attention" && team.confirmedAt === null) ||
-						(filter === "confirmed" && team.confirmedAt !== null) ||
-						(filter === "my-teams" && team.volunteers.length > 0)),
-			),
-		[filter, ministry, teams],
+	const canEditEvent =
+		event !== undefined && manageableCampuses.some((campus) => campus.id === event.campusId)
+	const teams =
+		event?.ministries.flatMap((eventMinistry) =>
+			eventMinistry.teams.map((team) => ({
+				ministry: eventMinistry.name,
+				team,
+			})),
+		) ?? []
+	const visibleTeams = teams.filter(
+		({ ministry: teamMinistry, team }) =>
+			(ministry === "All ministries" || teamMinistry === ministry) &&
+			(filter === "all" ||
+				(filter === "attention" && team.confirmedAt === null) ||
+				(filter === "confirmed" && team.confirmedAt !== null) ||
+				(filter === "my-teams" && team.volunteers.length > 0)),
 	)
-	const teamsByMinistry = useMemo(
-		() =>
-			event?.ministries
-				.map((eventMinistry) => ({
-					name: eventMinistry.name,
-					teams: visibleTeams.filter(
-						({ ministry: teamMinistry }) => teamMinistry === eventMinistry.name,
-					),
-				}))
-				.filter((group) => group.teams.length > 0) ?? [],
-		[event?.ministries, visibleTeams],
-	)
+	const teamsByMinistry =
+		event?.ministries
+			.map((eventMinistry) => ({
+				name: eventMinistry.name,
+				teams: visibleTeams.filter(
+					({ ministry: teamMinistry }) => teamMinistry === eventMinistry.name,
+				),
+			}))
+			.filter((group) => group.teams.length > 0) ?? []
 	const teamToSchedule = teams.find(({ team }) => team.id === roleToSchedule?.teamId)
 	const selectEvent = (eventId: string) => {
 		const selectedEvent = events.data?.find((event) => event.id === eventId)
@@ -97,11 +104,13 @@ export const PlanningScheduleBoard = (props: {
 	return (
 		<>
 			<PlanningScheduleBoardView
+				canEdit={canEditEvent}
 				event={event}
 				events={events.data ?? []}
 				filter={filter}
 				ministry={ministry}
 				onFilterChange={setFilter}
+				onEdit={() => setIsEditingEvent(true)}
 				onMinistryChange={setMinistry}
 				onSchedule={(teamId, roleName, replacementRequestId) =>
 					setRoleToSchedule({ replacementRequestId, roleName, teamId })
@@ -111,6 +120,23 @@ export const PlanningScheduleBoard = (props: {
 				teamsByMinistry={teamsByMinistry}
 				visibleTeamCount={visibleTeams.length}
 			/>
+			{isEditingEvent && canEditEvent ? (
+				<EditEventDialog
+					campuses={manageableCampuses}
+					event={event}
+					isPending={updateEvent.isPending}
+					key={event.id}
+					onClose={() => setIsEditingEvent(false)}
+					onSave={async (input) => {
+						try {
+							await updateEvent.mutateAsync({ ...input, event_id: event.id })
+							setIsEditingEvent(false)
+						} catch {
+							toast.error(unableToSaveEvent)
+						}
+					}}
+				/>
+			) : null}
 			{roleToSchedule !== null && teamToSchedule !== undefined ? (
 				<SchedulingDialog
 					event={event}

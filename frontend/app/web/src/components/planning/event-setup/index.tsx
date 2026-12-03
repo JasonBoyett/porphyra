@@ -23,8 +23,15 @@ import {
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Progress } from "@/components/ui/progress"
+import { dateTimeLocalValue } from "@/lib/date-time"
 import { ComputedText, Localized } from "@/localization"
-import type { EventDetailsInput, EventSetupProps, EventSetupStep } from "./types"
+import type {
+	EventDetailsInput,
+	EventSetupChurch,
+	EventSetupDraft,
+	EventSetupProps,
+	EventSetupStep,
+} from "./types"
 
 const steps: EventSetupStep[] = ["details", "ministries", "teams"]
 const stepLabels = {
@@ -33,17 +40,27 @@ const stepLabels = {
 	teams: "planning.eventSetupStep.teams",
 } as const
 
-const localDateTime = (value: string | null | undefined) =>
-	value === null || value === undefined ? "" : new Date(value).toISOString().slice(0, 16)
-
-const detailsFromForm = (form: HTMLFormElement): EventDetailsInput => {
+const detailsFromForm = (
+	form: HTMLFormElement,
+	church: EventSetupChurch,
+	draft: EventSetupDraft | undefined,
+): EventDetailsInput => {
 	const data = new FormData(form)
 	const endsAt = String(data.get("endsAt"))
+	const campusId = String(data.get("campusId"))
+	const campus = church.campuses.find((candidate) => candidate.id === campusId)
+	if (campus === undefined) throw new Error("The selected campus is unavailable.")
+	const campusChanged = draft !== undefined && draft.campusId !== campusId
+	const timeZone = draft !== undefined && !campusChanged ? draft.timeZone : campus.location.timeZone
+
 	return {
-		campusId: String(data.get("campusId")),
+		campusId,
 		description: "",
-		endsAt: endsAt === "" ? null : new Date(endsAt).toISOString(),
-		startsAt: new Date(String(data.get("startsAt"))).toISOString(),
+		endsAt: endsAt === "" ? null : { local: endsAt },
+		startsAt: { local: String(data.get("startsAt")) },
+		timeZone,
+		timezoneChange:
+			draft !== undefined && draft.timeZone !== timeZone ? "preserve_wall_time" : undefined,
 		title: String(data.get("title")),
 	}
 }
@@ -51,12 +68,13 @@ const detailsFromForm = (form: HTMLFormElement): EventDetailsInput => {
 export const EventSetup = (props: EventSetupProps) => {
 	const { church, isPending, step } = props
 	const draft = props.mode === "edit" ? props.draft : undefined
+	const eventTimeZone = draft?.timeZone ?? church.campuses[0]?.location.timeZone ?? "UTC"
 	const stepIndex = steps.indexOf(step)
 	const selectedMinistryIds = new Set(draft?.ministries.map((ministry) => ministry.ministryId))
 
 	const submitDetails = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault()
-		const input = detailsFromForm(event.currentTarget)
+		const input = detailsFromForm(event.currentTarget, church, draft)
 		if (props.mode === "create") await props.onCreate(input)
 		else await props.onSaveDetails(input)
 	}
@@ -168,7 +186,7 @@ export const EventSetup = (props: EventSetupProps) => {
 											<Localized str="planning.startsAt" />
 										</FieldLabel>
 										<Input
-											defaultValue={localDateTime(draft?.startsAt)}
+											defaultValue={dateTimeLocalValue(draft?.startsAt, eventTimeZone)}
 											id="event-starts-at"
 											name="startsAt"
 											required
@@ -180,7 +198,7 @@ export const EventSetup = (props: EventSetupProps) => {
 											<Localized str="planning.endsAtOptional" />
 										</FieldLabel>
 										<Input
-											defaultValue={localDateTime(draft?.endsAt)}
+											defaultValue={dateTimeLocalValue(draft?.endsAt, eventTimeZone)}
 											id="event-ends-at"
 											name="endsAt"
 											type="datetime-local"
@@ -191,9 +209,7 @@ export const EventSetup = (props: EventSetupProps) => {
 						</CardContent>
 						<CardFooter className="justify-end">
 							<Button disabled={isPending} type="submit">
-								<Localized
-									str={draft === undefined ? "planning.saveDraft" : "planning.saveAndContinue"}
-								/>
+								<Localized str={"planning.saveAndContinue"} />
 								<ArrowRightIcon data-icon="inline-end" />
 							</Button>
 						</CardFooter>

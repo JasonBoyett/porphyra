@@ -2,6 +2,7 @@
 import { act } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
+import { formatDateTimeDisplay } from "@/lib/date-time"
 import { asViewer, type RenderedApplication } from "@/test/helpers"
 import { mockDatabase } from "@/test/mocks/api/database"
 
@@ -19,14 +20,32 @@ const waitFor = async (assertion: () => void) => {
 	throw lastError
 }
 
-const requestViewerEmail = () => {
+const pendingRequestContext = () => {
 	const request = Object.values(mockDatabase.volunteerRequests).find(
 		(candidate) => candidate.status === "pending",
 	)
 	if (request === undefined) throw new Error("Expected a seeded pending volunteer request.")
 	const membership = mockDatabase.teamMemberships[request.teamMembershipId]
-	return mockDatabase.users[mockDatabase.churchMemberships[membership.churchMembershipId].userId]
-		.email
+	const eventTeam = mockDatabase.campusEventTeams[request.campusEventTeamId]
+	const eventMinistry = mockDatabase.campusEventMinistries[eventTeam.campusEventMinistryId]
+	const event = mockDatabase.campusEvents[eventMinistry.campusEventId]
+	const campus = mockDatabase.campuses[event.campusId]
+	const church = mockDatabase.churches[event.churchId]
+	const user =
+		mockDatabase.users[mockDatabase.churchMemberships[membership.churchMembershipId].userId]
+	const responseTime = formatDateTimeDisplay({
+		deviceTimeZone: event.timeZone,
+		eventTimeZone: event.timeZone,
+		includeDate: false,
+		instant: eventTeam.callTime ?? event.startsAt,
+		locale: "en",
+	}).primary
+	return {
+		email: user.email,
+		eventTitle: event.title,
+		location: `${church.name}, ${campus.name}`,
+		responseTime,
+	}
 }
 
 describe("VolunteerSchedule", () => {
@@ -42,7 +61,8 @@ describe("VolunteerSchedule", () => {
 	it("shows viewer-specific requests, accepts one, and refreshes the viewer's assignments", async () => {
 		originalPath = `${window.location.pathname}${window.location.search}`
 		window.history.replaceState({}, "", "/app/volunteers")
-		rendered = await asViewer(requestViewerEmail())
+		const requestContext = pendingRequestContext()
+		rendered = await asViewer(requestContext.email)
 
 		await waitFor(() => {
 			expect(rendered?.container.textContent).toContain("Upcoming schedule")
@@ -59,12 +79,15 @@ describe("VolunteerSchedule", () => {
 		})
 
 		await waitFor(() => {
-			expect(rendered?.container.textContent).toContain("Response needed")
 			expect(rendered?.container.textContent).toContain("Accept")
+			expect(rendered?.container.textContent).toContain(requestContext.eventTitle)
+			expect(rendered?.container.textContent).toContain(requestContext.location)
+			expect(rendered?.container.textContent).toContain(`Call time: ${requestContext.responseTime}`)
+			expect(rendered?.container.querySelector("time[aria-label]")).not.toBeNull()
 		})
 
 		const accept = [...rendered.container.querySelectorAll<HTMLButtonElement>("button")].find(
-			(button) => button.textContent?.trim() === "Accepted",
+			(button) => button.textContent?.trim() === "Accept",
 		)
 		expect(accept).toBeDefined()
 		await act(async () => accept?.click())

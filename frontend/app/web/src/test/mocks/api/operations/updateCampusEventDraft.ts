@@ -4,6 +4,7 @@
  */
 
 import type { ApiClientTransport } from "@/api/client-types"
+import { resolveMockWallClock } from "../date-time"
 import { mockDatabase } from "../database"
 import { planningResponse } from "./getCampusEventPlanning"
 
@@ -14,13 +15,18 @@ export const mockOperation: ApiClientTransport["updateCampusEventDraft"] = async
 	const campus = mockDatabase.campuses[input.campusId]
 	if (!campus || campus.churchId !== event.churchId)
 		throw new Error("Mock campus does not belong to the church.")
+	const campusChanged = campus.id !== event.campusId
+	const timeZone = input.timeZone ?? (campusChanged ? campus.location.timeZone : event.timeZone)
+	if ((campusChanged || timeZone !== event.timeZone) && input.timezoneChange === undefined)
+		throw new Error("Mock campus and timezone changes require an explicit policy.")
 
 	Object.assign(event, {
 		campusId: input.campusId,
 		title: input.title,
 		description: input.description,
-		startsAt: input.startsAt,
-		endsAt: input.endsAt ?? null,
+		timeZone,
+		startsAt: resolveMockWallClock(input.startsAt, timeZone),
+		endsAt: input.endsAt ? resolveMockWallClock(input.endsAt, timeZone) : null,
 	})
 	const planning = planningResponse(event.id)
 	return {
@@ -30,6 +36,7 @@ export const mockOperation: ApiClientTransport["updateCampusEventDraft"] = async
 		campusLocation: planning.campusLocation,
 		title: event.title,
 		description: event.description,
+		timeZone: event.timeZone,
 		startsAt: event.startsAt,
 		endsAt: event.endsAt,
 		status: event.status,

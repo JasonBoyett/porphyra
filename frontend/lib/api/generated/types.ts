@@ -134,6 +134,8 @@ export type UpdateCampusEventDraftRequest =
 	components["schemas"]["UpdateCampusEventDraftRequest"];
 export type UpdateCampusEventDraftStructureRequest =
 	components["schemas"]["UpdateCampusEventDraftStructureRequest"];
+export type UpdateCampusEventRequest =
+	components["schemas"]["UpdateCampusEventRequest"];
 export type UpdateCampusRequest = components["schemas"]["UpdateCampusRequest"];
 export type UpdateTeamRoleRequirementsRequest =
 	components["schemas"]["UpdateTeamRoleRequirementsRequest"];
@@ -147,6 +149,7 @@ export type VolunteerRequestResponse =
 	components["schemas"]["VolunteerRequestResponse"];
 export type VolunteerRequestRosterResponse =
 	components["schemas"]["VolunteerRequestRosterResponse"];
+export type WallClockDateTime = components["schemas"]["WallClockDateTime"];
 export type _RoleInfoForTemplate =
 	components["schemas"]["_RoleInfoForTemplate"];
 

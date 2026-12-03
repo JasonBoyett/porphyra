@@ -2,6 +2,7 @@ import { useState } from "react"
 import { CalendarDays, Clock3, Ellipsis, MapPin } from "lucide-react"
 import { toast } from "sonner"
 
+import { DatedCard } from "@/components/dated-card"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import {
@@ -39,21 +40,7 @@ const AssignmentCard = ({ assignment }: AssignmentCardProps) => {
 
 	return (
 		<LocalizationScope name="volunteers.assignment-card">
-			<Card className="grid grid-cols-[7.25rem_minmax(0,1fr)] gap-0 overflow-hidden py-0 max-sm:grid-cols-1">
-				<div
-					aria-label={assignment.dateLabel}
-					className="flex flex-col items-center justify-center bg-muted p-5 max-sm:flex-row max-sm:justify-start max-sm:gap-2 max-sm:px-5 max-sm:py-3"
-				>
-					<span className="text-xs font-bold tracking-wider text-primary uppercase">
-						<ComputedText value={assignment.dayOfWeek} />
-					</span>
-					<strong className="my-1 font-serif text-4xl leading-none max-sm:my-0 max-sm:text-xl">
-						<ComputedText value={assignment.day} />
-					</strong>
-					<small className="text-xs font-bold tracking-wider text-muted-foreground uppercase">
-						<ComputedText value={assignment.month} />
-					</small>
-				</div>
+			<DatedCard dateTime={assignment.eventStartsAt} timeZone={assignment.timeZone}>
 				<CardContent className="min-w-0 p-5">
 					<div className="flex items-start justify-between gap-4 max-sm:flex-col">
 						<div className="min-w-0">
@@ -148,7 +135,7 @@ const AssignmentCard = ({ assignment }: AssignmentCardProps) => {
 						)}
 					</div>
 				</CardContent>
-			</Card>
+			</DatedCard>
 		</LocalizationScope>
 	)
 }

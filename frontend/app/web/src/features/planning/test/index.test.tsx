@@ -140,6 +140,96 @@ describe("PlanningScheduleBoard", () => {
 		})
 	})
 
+	it("lets an authorized planner edit an event from its actions menu", async () => {
+		originalPath = `${window.location.pathname}${window.location.search}`
+		window.history.replaceState({}, "", "/app")
+		rendered = await renderApplication()
+		restoreApiClient = replaceGlobalClientWith(rendered.apiClient)
+		const event = Object.values(mockDatabase.campusEvents).find(
+			(candidate) => candidate.title === "Sunday Worship Service",
+		)
+		expect(event).toBeDefined()
+		await act(async () => {
+			window.history.pushState(
+				{},
+				"",
+				`/app/planning/churches/${event?.churchId}/events/${event?.id}`,
+			)
+			window.dispatchEvent(new PopStateEvent("popstate"))
+		})
+
+		await waitFor(() => {
+			expect(rendered?.container.textContent).toContain("Sunday Worship Service")
+		})
+		const actionsButton = Array.from(
+			rendered.container.querySelectorAll<HTMLButtonElement>("button"),
+		).find((button) => button.textContent?.includes("Event actions"))
+		expect(actionsButton).toBeDefined()
+		await act(async () => {
+			actionsButton?.dispatchEvent(
+				new MouseEvent("pointerdown", { bubbles: true, button: 0, ctrlKey: false }),
+			)
+		})
+		await waitFor(() => {
+			expect(document.body.textContent).toContain("Edit event")
+		})
+
+		const editItem = Array.from(
+			document.body.querySelectorAll<HTMLElement>('[role="menuitem"]'),
+		).find((item) => item.textContent?.includes("Edit event"))
+		expect(editItem).toBeDefined()
+		await act(async () => editItem?.click())
+
+		await waitFor(() => {
+			expect(document.body.textContent).toContain("Update the event details and service time.")
+		})
+		const titleInput = document.body.querySelector<HTMLInputElement>('input[name="title"]')
+		expect(titleInput).not.toBeNull()
+		titleInput!.value = "Edited Sunday Worship Service"
+		const saveButton = Array.from(document.body.querySelectorAll<HTMLButtonElement>("button")).find(
+			(button) => button.textContent?.includes("Save changes"),
+		)
+		await act(async () => saveButton?.click())
+
+		await waitFor(() => {
+			expect(mockDatabase.campusEvents[event!.id].title).toBe("Edited Sunday Worship Service")
+		})
+	})
+
+	it("hides event actions from members without event management permission", async () => {
+		originalPath = `${window.location.pathname}${window.location.search}`
+		window.history.replaceState({}, "", "/app")
+		const initialEvent = Object.values(mockDatabase.campusEvents).find(
+			(candidate) => candidate.title === "Sunday Worship Service",
+		)
+		const initialMembership = Object.values(mockDatabase.churchMemberships).find(
+			(candidate) =>
+				candidate.churchId === initialEvent?.churchId &&
+				mockDatabase.users[candidate.userId].email !== "dev@a244.tech",
+		)
+		expect(initialMembership).toBeDefined()
+		const viewerEmail = mockDatabase.users[initialMembership!.userId].email
+		rendered = await asViewer(viewerEmail)
+		restoreApiClient = replaceGlobalClientWith(rendered.apiClient)
+		const event = Object.values(mockDatabase.campusEvents).find(
+			(candidate) => candidate.title === "Sunday Worship Service",
+		)
+		expect(event).toBeDefined()
+		await act(async () => {
+			window.history.pushState(
+				{},
+				"",
+				`/app/planning/churches/${event?.churchId}/events/${event?.id}`,
+			)
+			window.dispatchEvent(new PopStateEvent("popstate"))
+		})
+
+		await waitFor(() => {
+			expect(rendered?.container.textContent).toContain("Sunday Worship Service")
+		})
+		expect(rendered.container.textContent).not.toContain("Event actions")
+	})
+
 	it("shows the church name, human-readable upcoming events, and event creation action", async () => {
 		const church = findMockChurchByName("Grace Harbor Church")
 		expect(church).toBeDefined()
@@ -216,12 +306,12 @@ describe("PlanningScheduleBoard", () => {
 			startsAtInput!.value = "2027-12-24T18:00"
 			startsAtInput!.dispatchEvent(new Event("input", { bubbles: true }))
 		})
-		const saveDraft = Array.from(
+		const continueDetails = Array.from(
 			rendered.container.querySelectorAll<HTMLButtonElement>("button"),
-		).find((button) => button.textContent?.includes("Save draft"))
-		expect(saveDraft).toBeDefined()
-		expect(saveDraft?.form?.checkValidity()).toBe(true)
-		await act(async () => saveDraft?.form?.requestSubmit(saveDraft))
+		).find((button) => button.textContent?.includes("Save and continue"))
+		expect(continueDetails).toBeDefined()
+		expect(continueDetails?.form?.checkValidity()).toBe(true)
+		await act(async () => continueDetails?.form?.requestSubmit(continueDetails))
 
 		await waitFor(() => {
 			expect(rendered?.container.textContent).toContain("Choose ministries")

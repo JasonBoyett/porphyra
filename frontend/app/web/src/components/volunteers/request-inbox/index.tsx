@@ -3,9 +3,12 @@ import { Check, X } from "lucide-react"
 import { toast } from "sonner"
 
 import type { VolunteerRequestWithActions } from "@/api/client"
+import { DateTimeDisplay } from "@/components/date-time-display"
+import { DatedCard } from "@/components/dated-card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { datePartInTimeZone } from "@/lib/date-time"
 import {
 	ComputedText,
 	Localized,
@@ -40,69 +43,88 @@ export const RequestInbox = ({ requests }: RequestInboxProps) => {
 
 	return (
 		<div className="grid gap-4">
-			{pendingRequests.map((request) => (
-				<LocalizationScope key={request.id} name="volunteers.request-card">
-					<Card className="porphyra-card">
-						<CardHeader className="flex flex-row items-start justify-between gap-4">
-							<div>
-								<CardTitle>
+			{pendingRequests.map((request) => {
+				const callTime = request.callTime ?? request.eventStartsAt
+				const callTimeIsOnEventDate =
+					datePartInTimeZone(new Date(callTime), request.timeZone) ===
+					datePartInTimeZone(new Date(request.eventStartsAt), request.timeZone)
+
+				return (
+					<LocalizationScope key={request.id} name="volunteers.request-card">
+						<DatedCard
+							className="porphyra-card"
+							dateTime={request.eventStartsAt}
+							timeZone={request.timeZone}
+						>
+							<CardHeader className="flex flex-row items-start justify-between gap-4 pt-6 max-md:flex-col">
+								<div>
+									<CardTitle>
+										<ComputedText value={request.eventTitle} />
+									</CardTitle>
+									<CardDescription>
+										{request.campusName === null ? (
+											<ComputedText value={request.churchName} />
+										) : (
+											<Localized
+												str="volunteers.requestLocation"
+												values={{
+													churchName: request.churchName,
+													campusName: request.campusName,
+												}}
+											/>
+										)}
+									</CardDescription>
+								</div>
+								<Badge
+									className="items-start gap-1 bg-accent/20 text-accent-foreground hover:bg-accent/20"
+									variant="secondary"
+								>
+									<span>
+										<Localized str="volunteers.callTimeLabel" />{" "}
+									</span>
+									<DateTimeDisplay
+										event={{ startsAt: request.eventStartsAt, timeZone: request.timeZone }}
+										includeDate={!callTimeIsOnEventDate}
+										value={request.callTime}
+									/>
+								</Badge>
+							</CardHeader>
+							<CardContent className="flex flex-wrap items-center justify-between gap-4 pt-4 pb-6">
+								<div className="text-base font-medium">
 									{request.roleName === null ? (
 										<Localized str="volunteers.volunteerRequest" />
 									) : (
-										<ComputedText value={request.roleName} />
+										<ComputedText value={`${request.roleEmoji ?? ""} ${request.roleName}`.trim()} />
 									)}
-								</CardTitle>
-								<CardDescription>
-									<LocalizationScope name="volunteers.request-description">
-										<Localized str="volunteers.respondToServiceRequest" />
-									</LocalizationScope>
-								</CardDescription>
-							</div>
-							<Badge
-								className="bg-accent/20 text-accent-foreground hover:bg-accent/20"
-								variant="secondary"
-							>
-								<LocalizationScope name="volunteers.request-response-needed">
-									<Localized str="volunteers.responseNeeded" />
-								</LocalizationScope>
-							</Badge>
-						</CardHeader>
-						<CardContent className="flex flex-wrap items-center justify-between gap-4">
-							<p className="m-0 text-sm text-muted-foreground">
-								<ComputedText value={request.roleEmoji ?? "✨"} />{" "}
-								{request.roleName === null ? (
-									<Localized str="volunteers.openRole" />
-								) : (
-									<ComputedText value={request.roleName} />
-								)}
-							</p>
-							<div className="flex gap-2">
-								<Button
-									disabled={respondedRequestIds.includes(request.id)}
-									onClick={() => respond(request, "decline")}
-									size="sm"
-									variant="outline"
-								>
-									<X data-icon="inline-start" />
-									<LocalizationScope name="volunteers.request-decline">
-										<Localized str="volunteers.decline" />
-									</LocalizationScope>
-								</Button>
-								<Button
-									disabled={respondedRequestIds.includes(request.id)}
-									onClick={() => respond(request, "accept")}
-									size="sm"
-								>
-									<Check data-icon="inline-start" />
-									<LocalizationScope name="volunteers.request-accept">
-										<Localized str="planning.volunteerAccepted" />
-									</LocalizationScope>
-								</Button>
-							</div>
-						</CardContent>
-					</Card>
-				</LocalizationScope>
-			))}
+								</div>
+								<div className="flex gap-2">
+									<Button
+										disabled={respondedRequestIds.includes(request.id)}
+										onClick={() => respond(request, "decline")}
+										size="sm"
+										variant="outline"
+									>
+										<X data-icon="inline-start" />
+										<LocalizationScope name="volunteers.request-decline">
+											<Localized str="volunteers.decline" />
+										</LocalizationScope>
+									</Button>
+									<Button
+										disabled={respondedRequestIds.includes(request.id)}
+										onClick={() => respond(request, "accept")}
+										size="sm"
+									>
+										<Check data-icon="inline-start" />
+										<LocalizationScope name="volunteers.request-accept">
+											<Localized str="volunteers.accept" />
+										</LocalizationScope>
+									</Button>
+								</div>
+							</CardContent>
+						</DatedCard>
+					</LocalizationScope>
+				)
+			})}
 		</div>
 	)
 }

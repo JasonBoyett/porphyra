@@ -20,6 +20,7 @@ export const mockOperation: ApiClientTransport["publishCampusEvent"] = async (in
 		campusLocation: planning.campusLocation,
 		title: event.title,
 		description: event.description,
+		timeZone: event.timeZone,
 		startsAt: event.startsAt,
 		endsAt: event.endsAt,
 		status: event.status,

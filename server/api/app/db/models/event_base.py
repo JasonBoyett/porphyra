@@ -4,13 +4,14 @@ from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import JSON, DateTime
+from sqlalchemy import JSON
 
 from app.db.field import typed_field
 from app.db.literal_enum import sql_enum_from_literal_list
 from app.db.models.base_model import DatabaseModel
 from app.db.schemas import TeamRoleData
-from app.schemas import EventStatus
+from app.db.utc_datetime import UTCDateTime
+from app.schemas import EventStatus, TimeZoneName
 
 
 class _EventTeamBase(DatabaseModel):
@@ -19,7 +20,7 @@ class _EventTeamBase(DatabaseModel):
 	team_id: UUID = typed_field(foreign_key="team.id")
 	call_time: datetime | None = typed_field(
 		default=None,
-		sa_type=DateTime(timezone=True),
+		sa_type=UTCDateTime(),
 		nullable=True,
 	)
 	notes: list[str] = typed_field(default_factory=list, sa_type=JSON, nullable=False)
@@ -30,7 +31,7 @@ class _EventTeamBase(DatabaseModel):
 	)
 	confirmed_at: datetime | None = typed_field(
 		default=None,
-		sa_type=DateTime(timezone=True),
+		sa_type=UTCDateTime(),
 		nullable=True,
 	)
 	confirmed_by_team_membership_id: UUID | None = typed_field(
@@ -58,10 +59,11 @@ class _EventBase(DatabaseModel):
 	church_id: UUID = typed_field(foreign_key="church.id")
 	title: str
 	description: str = typed_field(default="")
-	starts_at: datetime = typed_field(sa_type=DateTime(timezone=True))
+	time_zone: TimeZoneName
+	starts_at: datetime = typed_field(sa_type=UTCDateTime())
 	ends_at: datetime | None = typed_field(
 		default=None,
-		sa_type=DateTime(timezone=True),
+		sa_type=UTCDateTime(),
 		nullable=True,
 	)
 	status: EventStatus = typed_field(

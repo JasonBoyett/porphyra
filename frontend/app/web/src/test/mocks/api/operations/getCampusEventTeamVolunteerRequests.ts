@@ -16,6 +16,7 @@ export const mockOperation: ApiClientTransport["getCampusEventTeamVolunteerReque
 		mockDatabase.campusEvents[
 			mockDatabase.campusEventMinistries[eventTeam.campusEventMinistryId].campusEventId
 		]
+	const campus = mockDatabase.campuses[event.campusId]
 	requireChurchAccess(event.churchId)
 	return Object.values(mockDatabase.volunteerRequests)
 		.filter(
@@ -39,6 +40,12 @@ export const mockOperation: ApiClientTransport["getCampusEventTeamVolunteerReque
 				name: user.name,
 				email: user.email,
 				avatarUrl: "",
+				churchName: mockDatabase.churches[event.churchId].name,
+				campusName: campus.name,
+				eventTitle: event.title,
+				eventStartsAt: event.startsAt,
+				callTime: eventTeam.callTime,
+				timeZone: campus.location.timeZone,
 			}
 		})
 }

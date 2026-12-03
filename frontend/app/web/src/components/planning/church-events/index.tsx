@@ -3,7 +3,8 @@ import { CalendarDaysIcon, ClockIcon, MapPinIcon, PlusIcon } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { DatedCard } from "@/components/dated-card"
 import {
 	Empty,
 	EmptyContent,
@@ -18,15 +19,14 @@ import type { CampusEventListItem, ChurchEventsProps } from "./types"
 const EventCard = ({ event }: { event: CampusEventListItem }) => {
 	const { activeLocale } = useTranslation()
 	const startsAt = new Date(event.startsAt)
-	const timeZone = event.campusLocation.timeZone
-	const month = new Intl.DateTimeFormat(activeLocale, { month: "short", timeZone }).format(startsAt)
-	const day = new Intl.DateTimeFormat(activeLocale, { day: "numeric", timeZone }).format(startsAt)
+	const timeZone = event.timeZone
 	const dateAndTime = new Intl.DateTimeFormat(activeLocale, {
 		day: "numeric",
 		hour: "numeric",
 		minute: "2-digit",
 		month: "long",
 		timeZone,
+		timeZoneName: "short",
 		weekday: "long",
 	}).format(startsAt)
 
@@ -41,58 +41,49 @@ const EventCard = ({ event }: { event: CampusEventListItem }) => {
 					: "/app/planning/churches/$churchId/events/$eventId"
 			}
 		>
-			<Card className="group gap-0 overflow-hidden py-0 transition-colors hover:border-primary/40 hover:bg-accent/30">
-				<div className="flex min-h-36">
-					<div className="flex w-24 shrink-0 flex-col items-center justify-center border-r bg-primary/8 sm:w-28">
-						<span className="font-medium text-primary text-sm">
-							<ComputedText value={month} />
-						</span>
-						<span className="font-serif text-4xl font-bold leading-none">
-							<ComputedText value={day} />
-						</span>
-					</div>
-
-					<div className="flex min-w-0 flex-1 flex-col justify-center">
-						<CardHeader className="gap-3 py-5">
-							<div className="flex flex-wrap items-start justify-between gap-3">
-								<div className="flex min-w-0 flex-col gap-1.5">
-									<CardTitle className="font-serif text-xl">
-										<ComputedText value={event.title} />
-									</CardTitle>
-									<CardDescription className="flex flex-col gap-1.5">
-										<span className="flex items-center gap-2">
-											<ClockIcon aria-hidden="true" />
-											<ComputedText value={dateAndTime} />
-										</span>
-										<span className="flex items-center gap-2">
-											<MapPinIcon aria-hidden="true" />
-											<ComputedText value={event.campusName} />
-										</span>
-									</CardDescription>
-								</div>
-								<Badge
-									variant={
-										event.status === "draft" || event.isFullyStaffed ? "secondary" : "outline"
-									}
-								>
-									<Localized
-										str={
-											event.status === "draft"
-												? "planning.draft"
-												: event.isFullyStaffed
-													? "planning.ready"
-													: "planning.needsVolunteers"
-										}
-									/>
-								</Badge>
+			<DatedCard
+				className="group transition-colors hover:border-primary/40 hover:bg-accent/30"
+				dateTime={event.startsAt}
+				timeZone={event.timeZone}
+			>
+				<div className="flex min-h-36 flex-col justify-center">
+					<CardHeader className="gap-3 py-5">
+						<div className="flex flex-wrap items-start justify-between gap-3">
+							<div className="flex min-w-0 flex-col gap-1.5">
+								<CardTitle className="font-serif text-xl">
+									<ComputedText value={event.title} />
+								</CardTitle>
+								<CardDescription className="flex flex-col gap-1.5">
+									<span className="flex items-center gap-2">
+										<ClockIcon aria-hidden="true" />
+										<ComputedText value={dateAndTime} />
+									</span>
+									<span className="flex items-center gap-2">
+										<MapPinIcon aria-hidden="true" />
+										<ComputedText value={event.campusName} />
+									</span>
+								</CardDescription>
 							</div>
-						</CardHeader>
-						<CardContent className="sr-only">
-							<Localized str="planning.openEvent" />
-						</CardContent>
-					</div>
+							<Badge
+								variant={event.status === "draft" || event.isFullyStaffed ? "secondary" : "outline"}
+							>
+								<Localized
+									str={
+										event.status === "draft"
+											? "planning.draft"
+											: event.isFullyStaffed
+												? "planning.ready"
+												: "planning.needsVolunteers"
+									}
+								/>
+							</Badge>
+						</div>
+					</CardHeader>
+					<CardContent className="sr-only">
+						<Localized str="planning.openEvent" />
+					</CardContent>
 				</div>
-			</Card>
+			</DatedCard>
 		</Link>
 	)
 }

@@ -4,6 +4,7 @@
  */
 
 import type { ApiClientTransport } from "@/api/client-types"
+import { resolveMockWallClock } from "../date-time"
 import { requireChurchAccess } from "./getCampusEventPlanning"
 
 export const mockOperation: ApiClientTransport["createChurchEvent"] = async (input) => {
@@ -15,8 +16,9 @@ export const mockOperation: ApiClientTransport["createChurchEvent"] = async (inp
 		churchId: input.churchId,
 		title: input.title,
 		description: input.description,
-		startsAt: input.startsAt,
-		endsAt: input.endsAt ?? null,
+		timeZone: input.timeZone,
+		startsAt: resolveMockWallClock(input.startsAt, input.timeZone),
+		endsAt: input.endsAt ? resolveMockWallClock(input.endsAt, input.timeZone) : null,
 		status: "published",
 		isStaffed: false,
 		isFullyStaffed: true,

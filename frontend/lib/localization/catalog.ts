@@ -71,6 +71,7 @@ export const porphyraCatalog = {
 			"auth.continue": "Continue to Porphyra",
 			"auth.createAccount": "Need an account? Create one",
 			"common.all": "All",
+			"common.deviceLocalTime": "{time} on this device",
 			"common.close": "Close",
 			"common.hello": "hello",
 			"common.inspectStrings": "Inspect strings",
@@ -242,6 +243,10 @@ export const porphyraCatalog = {
 			"planning.eventDetails": "Event details",
 			"planning.eventDetailsDescription":
 				"Set when and where this event will happen. Saving creates a draft you can finish later.",
+			"planning.editEvent": "Edit event",
+			"planning.editEventDescription":
+				"Update the event details and service time.",
+			"planning.eventActions": "Event actions",
 			"planning.saveDraft": "Save draft",
 			"planning.saveAndContinue": "Save and continue",
 			"planning.chooseMinistries": "Choose ministries",
@@ -311,9 +316,13 @@ export const porphyraCatalog = {
 			"planning.applyChanges": "Apply changes",
 			"planning.cancel": "Cancel",
 			"planning.callDate": "Call date",
+			"planning.arrivalTime": "Volunteer arrival time",
 			"planning.callTimeChangeDescription":
 				"Changing this asks every scheduled volunteer to confirm again.",
 			"planning.callTime": "Call time",
+			"planning.eventStartTime": "Event start",
+			"planning.eventStartArrivalDescription":
+				"Volunteers will be asked to arrive when the event starts.",
 			"planning.changeRole": "Change role",
 			"planning.chooseVolunteer": "Choose a volunteer for {role}.",
 			"planning.confirmVolunteerChanges": "Confirm volunteer changes",
@@ -344,6 +353,8 @@ export const porphyraCatalog = {
 			"planning.addRole": "Add role",
 			"planning.unableToLoad":
 				"Unable to load this schedule. Please try again.",
+			"planning.unableToSaveEvent":
+				"Unable to save this event. Please try again.",
 			"planning.unableToLoadChurches":
 				"Unable to load your churches. Please try again.",
 			"planning.volunteerDeclined": "{name} declined",
@@ -358,7 +369,9 @@ export const porphyraCatalog = {
 			"volunteers.allMyMinistries": "All my ministries",
 			"volunteers.campus": "Campus",
 			"volunteers.callTime": "Call time",
+			"volunteers.callTimeLabel": "Call time:",
 			"volunteers.availability": "Availability",
+			"volunteers.accept": "Accept",
 			"volunteers.decline": "Decline",
 			"volunteers.mySchedule": "My schedule",
 			"volunteers.eventStartsAt": "Event starts at",
@@ -389,7 +402,8 @@ export const porphyraCatalog = {
 			"volunteers.assignment": "assignment",
 			"volunteers.assignments": "assignments",
 			"volunteers.volunteerRequest": "Volunteer request",
-			"volunteers.respondToServiceRequest": "Respond to this service request.",
+			"volunteers.requestLocation": "{churchName}, {campusName}",
+			"volunteers.requestCallTime": "Call time: {time}",
 			"volunteers.responseNeeded": "Response needed",
 			"welcome.eyebrow": "Church planning by Acts 2:44 Technology",
 			"welcome.title": "Tools that help your church focus on ministry.",

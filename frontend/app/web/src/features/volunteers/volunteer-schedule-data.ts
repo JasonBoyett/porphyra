@@ -24,7 +24,7 @@ const toVolunteerAssignment = (
 	assignment: MyVolunteerAssignmentResponse & Partial<VolunteerAssignmentWithActions>,
 ): VolunteerAssignment => {
 	const eventStartsAt = new Date(assignment.eventStartsAt)
-	const timeZone = assignment.campusLocation.timeZone
+	const timeZone = assignment.timeZone
 	const address = campusAddress(assignment)
 	return {
 		id: assignment.id,
@@ -34,10 +34,7 @@ const toVolunteerAssignment = (
 		roleName: assignment.roleName ?? undefined,
 		eventName: assignment.eventTitle,
 		eventStartsAt: assignment.eventStartsAt,
-		dateLabel: formatDatePart(eventStartsAt, timeZone, { dateStyle: "full" }),
-		dayOfWeek: formatDatePart(eventStartsAt, timeZone, { weekday: "short" }),
-		month: formatDatePart(eventStartsAt, timeZone, { month: "short" }),
-		day: formatDatePart(eventStartsAt, timeZone, { day: "numeric" }),
+		timeZone,
 		location: assignment.campusName,
 		mapUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`,
 		callTime:

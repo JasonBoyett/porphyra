@@ -177,6 +177,7 @@ function buildInitialMockDatabase(data: SeedData): MockDatabase {
 				campusId: campus.id,
 				title: eventData.title,
 				description: eventData.description,
+				timeZone: campus.location.timeZone,
 				startsAt: eventData.startsAt,
 				endsAt: eventData.endsAt,
 				status: "published",

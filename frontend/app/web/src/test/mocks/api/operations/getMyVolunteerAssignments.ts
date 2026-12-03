@@ -42,6 +42,7 @@ export const mockOperation: ApiClientTransport["getMyVolunteerAssignments"] = as
 				},
 				eventId: event.id,
 				eventTitle: event.title,
+				timeZone: event.timeZone,
 				eventStartsAt: event.startsAt,
 				ministryId: ministry.id,
 				ministryName: ministry.name,

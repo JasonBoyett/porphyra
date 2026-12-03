@@ -3,7 +3,8 @@ import type { ApiOperationInput, ApiOperationResponse } from "@porphyra/frontend
 export type EventSetupStep = "details" | "ministries" | "teams"
 export type EventSetupChurch = ApiOperationResponse<"getDashboard">["churches"][number]
 export type EventSetupDraft = ApiOperationResponse<"getCampusEventPlanning">
-export type EventDetailsInput = Omit<ApiOperationInput<"createCampusEventDraft">, "churchId">
+export type EventDetailsInput = Omit<ApiOperationInput<"createCampusEventDraft">, "churchId"> &
+	Pick<ApiOperationInput<"updateCampusEventDraft">, "timezoneChange">
 
 type EventSetupBaseProps = {
 	church: EventSetupChurch

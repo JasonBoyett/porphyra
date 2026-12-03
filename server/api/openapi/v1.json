@@ -493,6 +493,121 @@
         ]
       }
     },
+    "/api/v1/events/campus/{event_id}": {
+      "patch": {
+        "summary": "Update Campus Event",
+        "operationId": "updateCampusEvent",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCampusEventRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampusEventResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "campus-events",
+          "campus-event-planning"
+        ]
+      },
+      "get": {
+        "summary": "Get Campus Event Planning",
+        "operationId": "getCampusEventPlanning",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampusEventPlanningResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "campus-events",
+          "campus-event-planning"
+        ],
+        "x-sync-resource-views": [
+          {
+            "tag": "campus-event-teams",
+            "path": "$.ministries[].teams[]",
+            "identity": [
+              "id"
+            ]
+          }
+        ]
+      }
+    },
     "/api/v1/events/campus/": {
       "get": {
         "summary": "Get Campus Events",
@@ -968,64 +1083,6 @@
             "identity": [
               "id",
               "campusEventTeamId"
-            ]
-          }
-        ]
-      }
-    },
-    "/api/v1/events/campus/{event_id}": {
-      "get": {
-        "summary": "Get Campus Event Planning",
-        "operationId": "getCampusEventPlanning",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "event_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Event Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CampusEventPlanningResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "x-sync-tags": [
-          "campus-events",
-          "campus-event-planning"
-        ],
-        "x-sync-resource-views": [
-          {
-            "tag": "campus-event-teams",
-            "path": "$.ministries[].teams[]",
-            "identity": [
-              "id"
             ]
           }
         ]
@@ -2044,6 +2101,10 @@
             "type": "string",
             "title": "Title"
           },
+          "timeZone": {
+            "type": "string",
+            "title": "Timezone"
+          },
           "startsAt": {
             "type": "string",
             "format": "date-time",
@@ -2088,6 +2149,7 @@
           "campusName",
           "campusLocation",
           "title",
+          "timeZone",
           "startsAt",
           "endsAt",
           "status",
@@ -2148,6 +2210,10 @@
           "description": {
             "type": "string",
             "title": "Description"
+          },
+          "timeZone": {
+            "type": "string",
+            "title": "Timezone"
           },
           "startsAt": {
             "type": "string",
@@ -2221,6 +2287,7 @@
           "churchId",
           "title",
           "description",
+          "timeZone",
           "startsAt",
           "endsAt",
           "status",
@@ -2254,6 +2321,10 @@
           "description": {
             "type": "string",
             "title": "Description"
+          },
+          "timeZone": {
+            "type": "string",
+            "title": "Timezone"
           },
           "startsAt": {
             "type": "string",
@@ -2312,6 +2383,7 @@
           "churchId",
           "title",
           "description",
+          "timeZone",
           "startsAt",
           "endsAt",
           "status",
@@ -2709,22 +2781,29 @@
             "title": "Description",
             "default": ""
           },
-          "startsAt": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Startsat"
-          },
-          "endsAt": {
+          "timeZone": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "date-time"
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Endsat"
+            "title": "Timezone"
+          },
+          "startsAt": {
+            "$ref": "#/components/schemas/WallClockDateTime"
+          },
+          "endsAt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WallClockDateTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -2800,28 +2879,29 @@
             "title": "Description",
             "default": ""
           },
-          "startsAt": {
+          "timeZone": {
             "type": "string",
-            "format": "date-time",
-            "title": "Startsat"
+            "title": "Timezone"
+          },
+          "startsAt": {
+            "$ref": "#/components/schemas/WallClockDateTime"
           },
           "endsAt": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "date-time"
+                "$ref": "#/components/schemas/WallClockDateTime"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Endsat"
+            ]
           }
         },
         "type": "object",
         "required": [
           "churchId",
           "title",
+          "timeZone",
           "startsAt"
         ],
         "title": "CreateChurchEventRequest"
@@ -3255,6 +3335,10 @@
             "type": "string",
             "title": "Description"
           },
+          "timeZone": {
+            "type": "string",
+            "title": "Timezone"
+          },
           "startsAt": {
             "type": "string",
             "format": "date-time",
@@ -3304,6 +3388,7 @@
           "churchId",
           "title",
           "description",
+          "timeZone",
           "startsAt",
           "endsAt",
           "status",
@@ -3467,6 +3552,10 @@
             "type": "string",
             "title": "Eventtitle"
           },
+          "timeZone": {
+            "type": "string",
+            "title": "Timezone"
+          },
           "eventStartsAt": {
             "type": "string",
             "format": "date-time",
@@ -3541,6 +3630,7 @@
           "campusLocation",
           "eventId",
           "eventTitle",
+          "timeZone",
           "eventStartsAt",
           "ministryId",
           "ministryName",
@@ -3690,14 +3780,12 @@
           "callTime": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "date-time"
+                "$ref": "#/components/schemas/WallClockDateTime"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Calltime"
+            ]
           },
           "notes": {
             "items": {
@@ -3979,22 +4067,41 @@
             "title": "Description",
             "default": ""
           },
-          "startsAt": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Startsat"
-          },
-          "endsAt": {
+          "timeZone": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "date-time"
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Endsat"
+            "title": "Timezone"
+          },
+          "timezoneChange": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "preserve_wall_time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezonechange"
+          },
+          "startsAt": {
+            "$ref": "#/components/schemas/WallClockDateTime"
+          },
+          "endsAt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WallClockDateTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -4017,6 +4124,67 @@
         },
         "type": "object",
         "title": "UpdateCampusEventDraftStructureRequest"
+      },
+      "UpdateCampusEventRequest": {
+        "properties": {
+          "campusId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Campusid"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "default": ""
+          },
+          "timeZone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone"
+          },
+          "timezoneChange": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "preserve_wall_time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezonechange"
+          },
+          "startsAt": {
+            "$ref": "#/components/schemas/WallClockDateTime"
+          },
+          "endsAt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WallClockDateTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "campusId",
+          "title",
+          "startsAt"
+        ],
+        "title": "UpdateCampusEventRequest"
       },
       "UpdateCampusRequest": {
         "properties": {
@@ -4146,14 +4314,12 @@
           "callTime": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "date-time"
+                "$ref": "#/components/schemas/WallClockDateTime"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Calltime"
+            ]
           },
           "affectedVolunteers": {
             "items": {
@@ -4497,6 +4663,46 @@
           "avatarUrl": {
             "type": "string",
             "title": "Avatarurl"
+          },
+          "churchName": {
+            "type": "string",
+            "title": "Churchname"
+          },
+          "campusName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Campusname"
+          },
+          "eventTitle": {
+            "type": "string",
+            "title": "Eventtitle"
+          },
+          "eventStartsAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Eventstartsat"
+          },
+          "callTime": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calltime"
+          },
+          "timeZone": {
+            "type": "string",
+            "title": "Timezone"
           }
         },
         "type": "object",
@@ -4511,9 +4717,45 @@
           "userId",
           "name",
           "email",
-          "avatarUrl"
+          "avatarUrl",
+          "churchName",
+          "campusName",
+          "eventTitle",
+          "eventStartsAt",
+          "callTime",
+          "timeZone"
         ],
         "title": "VolunteerRequestRosterResponse"
+      },
+      "WallClockDateTime": {
+        "properties": {
+          "local": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Local"
+          },
+          "disambiguation": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "earlier",
+                  "later"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disambiguation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "local"
+        ],
+        "title": "WallClockDateTime",
+        "description": "A local calendar value that has not yet been resolved to an instant."
       },
       "_RoleInfoForTemplate": {
         "properties": {

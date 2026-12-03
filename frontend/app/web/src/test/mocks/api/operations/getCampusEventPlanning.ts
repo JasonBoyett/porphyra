@@ -90,6 +90,7 @@ export function planningResponse(eventId: string): ApiOperationResponse<"getCamp
 		campusLocation: campusLocation(campus),
 		title: event.title,
 		description: event.description,
+		timeZone: event.timeZone,
 		startsAt: event.startsAt,
 		endsAt: event.endsAt,
 		status: event.status,
@@ -151,6 +152,12 @@ export function planningResponse(eventId: string): ApiOperationResponse<"getCamp
 								campusEventTeamId: team.id,
 								status: r.status,
 								replacingId: r.replacingId,
+								churchName: church.name,
+								campusName: campus.name,
+								eventTitle: event.title,
+								eventStartsAt: event.startsAt,
+								callTime: team.callTime,
+								timeZone: event.timeZone,
 							})),
 						eligibleVolunteers: Object.values(mockDatabase.teamMemberships)
 							.filter(

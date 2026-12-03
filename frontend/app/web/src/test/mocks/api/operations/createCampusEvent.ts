@@ -4,6 +4,7 @@
  */
 
 import type { ApiClientTransport } from "@/api/client-types"
+import { resolveMockWallClock } from "../date-time"
 import { mockDatabase } from "../database"
 import { planningResponse, requireChurchAccess } from "./getCampusEventPlanning"
 
@@ -12,6 +13,9 @@ export const mockOperation: ApiClientTransport["createCampusEvent"] = async (inp
 	const campus = mockDatabase.campuses[input.campusId]
 	if (!campus || campus.churchId !== input.churchId)
 		throw new Error("Mock campus does not belong to the church.")
+	const timeZone = input.timeZone ?? campus.location.timeZone
+	const startsAt = resolveMockWallClock(input.startsAt, timeZone)
+	const endsAt = input.endsAt ? resolveMockWallClock(input.endsAt, timeZone) : null
 	const id = `campus-event:${crypto.randomUUID()}`
 	mockDatabase.campusEvents[id] = {
 		id,
@@ -19,8 +23,9 @@ export const mockOperation: ApiClientTransport["createCampusEvent"] = async (inp
 		campusId: input.campusId,
 		title: input.title,
 		description: input.description,
-		startsAt: input.startsAt,
-		endsAt: input.endsAt ?? null,
+		timeZone,
+		startsAt,
+		endsAt,
 		status: "published",
 	}
 	const planning = planningResponse(id)
@@ -31,8 +36,9 @@ export const mockOperation: ApiClientTransport["createCampusEvent"] = async (inp
 		campusLocation: planning.campusLocation,
 		title: input.title,
 		description: input.description,
-		startsAt: input.startsAt,
-		endsAt: input.endsAt ?? null,
+		timeZone,
+		startsAt,
+		endsAt,
 		status: "published",
 		isStaffed: false,
 		isFullyStaffed: true,

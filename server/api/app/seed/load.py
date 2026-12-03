@@ -422,6 +422,7 @@ def seed_database(db: Session) -> None:
                     campus_id=campus.id,
                     title=event_data["title"],
                     description=event_data["description"],
+                    time_zone=campus.time_zone,
                     starts_at=datetime.fromisoformat(event_data["startsAt"]),
                     ends_at=datetime.fromisoformat(event_data["endsAt"]),
                 )
@@ -429,6 +430,7 @@ def seed_database(db: Session) -> None:
                 db.flush()
             else:
                 event.description = event_data["description"]
+                event.time_zone = campus.time_zone
                 event.starts_at = datetime.fromisoformat(event_data["startsAt"])
                 event.ends_at = datetime.fromisoformat(event_data["endsAt"])
 

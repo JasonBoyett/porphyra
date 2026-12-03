@@ -13,11 +13,13 @@ export type TeamGroup = {
 }
 
 export type PlanningScheduleBoardProps = {
+	canEdit: boolean
 	event: CampusEventPlanning
 	events: readonly { id: string; title: string }[]
 	filter: ScheduleFilter
 	ministry: string
 	onFilterChange: (filter: ScheduleFilter) => void
+	onEdit: () => void
 	onMinistryChange: (ministry: string) => void
 	onSchedule: (teamId: string, roleName: string, replacementRequestId?: string) => void
 	onSelectedEventChange: (eventId: string) => void

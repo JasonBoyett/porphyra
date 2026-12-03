@@ -15,6 +15,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { EmojiPicker, EmojiPickerContent, EmojiPickerSearch } from "@/components/ui/emoji-picker"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { datePartInTimeZone, timePartInTimeZone } from "@/lib/date-time"
 import { ComputedText, Localized } from "@/localization"
 import type { EditTeamDialogProps } from "./types"
 
@@ -27,31 +29,23 @@ type RoleDraft = {
 }
 type VolunteerAction = { assignmentId: string; action: "drop" | "reassign"; roleName: string }
 
-const localDatePart = (date: Date) => {
-	const pad = (part: number) => String(part).padStart(2, "0")
-	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
-}
-
-const localTimePart = (value: string | null) => {
-	if (value === null) return ""
-	const date = new Date(value)
-	const pad = (part: number) => String(part).padStart(2, "0")
-	return `${pad(date.getHours())}:${pad(date.getMinutes())}`
-}
-
 const createRoleDraft = (role: Omit<RoleDraft, "id">): RoleDraft => ({
 	...role,
 	id: crypto.randomUUID(),
 })
 
 const createInitialDraft = (props: EditTeamDialogProps) => {
-	const serviceDate = localDatePart(new Date(props.event.startsAt))
+	const timeZone = props.event.timeZone
+	const serviceDate = datePartInTimeZone(new Date(props.event.startsAt), timeZone)
 	const callDate =
-		props.team.callTime === null ? serviceDate : localDatePart(new Date(props.team.callTime))
+		props.team.callTime === null
+			? serviceDate
+			: datePartInTimeZone(new Date(props.team.callTime), timeZone)
 
 	return {
+		arrivalMode: props.team.callTime === null ? ("event-start" as const) : ("call-time" as const),
 		callDate,
-		callTime: localTimePart(props.team.callTime),
+		callTime: timePartInTimeZone(props.team.callTime ?? props.event.startsAt, timeZone),
 		roles: Object.entries(props.team.roles).map(([name, role]) =>
 			createRoleDraft({
 				count: role.count,
@@ -66,6 +60,9 @@ const createInitialDraft = (props: EditTeamDialogProps) => {
 
 export const EditTeamDialog = (props: EditTeamDialogProps) => {
 	const [initialDraft] = useState(() => createInitialDraft(props))
+	const [arrivalMode, setArrivalMode] = useState<"call-time" | "event-start">(
+		initialDraft.arrivalMode,
+	)
 	const [callTime, setCallTime] = useState(initialDraft.callTime)
 	const [callDate, setCallDate] = useState(initialDraft.callDate)
 	const [usesDifferentCallDate, setUsesDifferentCallDate] = useState(
@@ -118,10 +115,10 @@ export const EditTeamDialog = (props: EditTeamDialogProps) => {
 					roleName: item.action === "reassign" ? item.roleName : null,
 				})),
 				callTime: callTimeChanged
-					? callTime === ""
+					? arrivalMode === "event-start"
 						? null
-						: new Date(`${callDate}T${callTime}`).toISOString()
-					: props.team.callTime,
+						: { local: `${callDate}T${callTime}` }
+					: undefined,
 				roles: Object.fromEntries(
 					roles.map((role) => [role.name.trim(), { count: role.count, emoji: role.emoji || null }]),
 				),
@@ -237,47 +234,83 @@ export const EditTeamDialog = (props: EditTeamDialogProps) => {
 				) : (
 					<div className="grid gap-5">
 						<div className="grid gap-2">
-							<Label htmlFor="team-call-time">
-								<Localized str="planning.callTime" />
+							<Label>
+								<Localized str="planning.arrivalTime" />
 							</Label>
-							<Input
-								id="team-call-time"
-								onChange={(event) => {
-									setCallTime(event.target.value)
+							<ToggleGroup
+								aria-label="Volunteer arrival time"
+								className="grid w-full grid-cols-2"
+								onValueChange={(value) => {
+									if (value !== "call-time" && value !== "event-start") return
+									setArrivalMode(value)
 									setCallTimeChanged(true)
 								}}
-								type="time"
-								value={callTime}
-							/>
-							<label className="flex items-center gap-2 text-sm">
-								<input
-									checked={usesDifferentCallDate}
-									onChange={(event) => {
-										const usesDifferentDate = event.target.checked
-										setUsesDifferentCallDate(usesDifferentDate)
-										if (!usesDifferentDate)
-											setCallDate(localDatePart(new Date(props.event.startsAt)))
-										setCallTimeChanged(true)
-									}}
-									type="checkbox"
-								/>
-								<Localized str="planning.useDifferentDay" />
-							</label>
-							{usesDifferentCallDate && (
+								type="single"
+								value={arrivalMode}
+								variant="outline"
+							>
+								<ToggleGroupItem className="w-full" value="call-time">
+									<Localized str="planning.callTime" />
+								</ToggleGroupItem>
+								<ToggleGroupItem className="w-full" value="event-start">
+									<Localized str="planning.eventStartTime" />
+								</ToggleGroupItem>
+							</ToggleGroup>
+							{arrivalMode === "call-time" ? (
 								<div className="grid gap-2">
-									<Label htmlFor="team-call-date">
-										<Localized str="planning.callDate" />
+									<Label htmlFor="team-call-time">
+										<Localized str="planning.callTime" />
 									</Label>
 									<Input
-										id="team-call-date"
+										id="team-call-time"
 										onChange={(event) => {
-											setCallDate(event.target.value)
+											setCallTime(event.target.value)
 											setCallTimeChanged(true)
 										}}
-										type="date"
-										value={callDate}
+										required
+										type="time"
+										value={callTime}
 									/>
+									<label className="flex items-center gap-2 text-sm">
+										<input
+											checked={usesDifferentCallDate}
+											onChange={(event) => {
+												const usesDifferentDate = event.target.checked
+												setUsesDifferentCallDate(usesDifferentDate)
+												if (!usesDifferentDate)
+													setCallDate(
+														datePartInTimeZone(
+															new Date(props.event.startsAt),
+															props.event.timeZone,
+														),
+													)
+												setCallTimeChanged(true)
+											}}
+											type="checkbox"
+										/>
+										<Localized str="planning.useDifferentDay" />
+									</label>
+									{usesDifferentCallDate && (
+										<div className="grid gap-2">
+											<Label htmlFor="team-call-date">
+												<Localized str="planning.callDate" />
+											</Label>
+											<Input
+												id="team-call-date"
+												onChange={(event) => {
+													setCallDate(event.target.value)
+													setCallTimeChanged(true)
+												}}
+												type="date"
+												value={callDate}
+											/>
+										</div>
+									)}
 								</div>
+							) : (
+								<p className="text-sm text-muted-foreground">
+									<Localized str="planning.eventStartArrivalDescription" />
+								</p>
 							)}
 							<p className="text-xs text-muted-foreground">
 								<Localized str="planning.callTimeChangeDescription" />
