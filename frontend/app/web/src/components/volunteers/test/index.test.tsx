@@ -4,7 +4,9 @@ import { createRoot, type Root } from "react-dom/client"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { ScheduleFilters } from "../schedule-filters"
+import { RequestInbox } from "../request-inbox"
 import { UpcomingAssignments } from "../upcoming-assignments"
+import type { VolunteerRequestWithActions } from "@/api/client"
 import { TranslationProvider } from "@/localization"
 import { assertNoLocalizationLeaks } from "@/test/helpers"
 import { porphyraCatalog } from "@porphyra/frontend/localization"
@@ -76,9 +78,6 @@ describe("volunteer schedule components", () => {
 					{
 						campusId: "downtown",
 						callTime: "9:30 AM",
-						dateLabel: "Sunday, November 15, 2026",
-						day: "15",
-						dayOfWeek: "Sun",
 						eventName: "Sunday Worship Service",
 						eventStartsAt: "2026-11-15T16:00:00Z",
 						eventStartTime: "10:00 AM",
@@ -86,16 +85,58 @@ describe("volunteer schedule components", () => {
 						location: "Downtown",
 						mapUrl: "https://example.com/map",
 						ministry: "Music",
-						month: "Nov",
 						note: "Bring your music stand.",
 						roleName: "Keys",
 						team: "Band",
+						timeZone: "America/Chicago",
 					},
 				]}
 			/>,
 		)
 
 		expect(rendered.textContent).toContain("Sunday Worship Service")
+		expect(rendered.textContent).toContain("Nov")
+		expect(rendered.textContent).toContain("15")
 		expect(rendered.textContent).toContain("Bring your music stand.")
+	})
+
+	it("shows a call-time date only when it differs from the event date", () => {
+		const request = {
+			accept: vi.fn(),
+			avatarUrl: "",
+			callTime: "2026-12-03T18:30:00Z",
+			campusEventTeamId: "event-team-1",
+			campusName: "Downtown",
+			churchName: "Grace Harbor Church",
+			decline: vi.fn(),
+			email: "volunteer@example.com",
+			eventStartsAt: "2026-12-03T20:00:00Z",
+			eventTitle: "Youth Nite",
+			id: "request-1",
+			name: "Volunteer",
+			replacingId: null,
+			roleEmoji: "🎸",
+			roleName: "Electric Guitar",
+			status: "pending",
+			teamMembershipId: "membership-1",
+			timeZone: "UTC",
+			userId: "user-1",
+		} as VolunteerRequestWithActions
+		const rendered = render(
+			<RequestInbox
+				requests={[
+					request,
+					{
+						...request,
+						callTime: "2026-12-02T23:30:00Z",
+						id: "request-2",
+					},
+				]}
+			/>,
+		)
+		const badges = rendered.querySelectorAll('[data-slot="badge"]')
+
+		expect(badges[0].textContent).not.toContain("Dec 3")
+		expect(badges[1].textContent).toContain("Dec 2")
 	})
 })

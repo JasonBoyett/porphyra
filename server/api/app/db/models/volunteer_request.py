@@ -1,4 +1,3 @@
-from enum import StrEnum
 from typing import TYPE_CHECKING
 from uuid import UUID
 
@@ -6,52 +5,14 @@ from sqlalchemy import UniqueConstraint
 from sqlmodel import Session, select
 
 from app.db.field import typed_field
+from app.db.literal_enum import sql_enum_from_literal_list
 from app.db.models.base_model import DatabaseModel
 from app.db.relationships import typed_relationship
+from app.schemas import VolunteerRequestStatus
 
 if TYPE_CHECKING:
 	from app.db.models.campus_event_team import CampusEventTeam
 	from app.db.models.team_membership import TeamMembership
-
-
-class VolunteerRequestStatus(StrEnum):
-	"""The lifecycle state of a volunteer invitation or assignment request."""
-
-	def __new__(cls, value: str, description: str):
-		member = str.__new__(cls, value)
-		member._value_ = value
-		member.__doc__ = description
-		return member
-
-	PENDING = (
-		"pending",
-		"The volunteer has not yet accepted or declined the invitation.",
-	)
-	ACCEPTED = (
-		"accepted",
-		"The volunteer accepted the invitation and has an active assignment.",
-	)
-	REJECTED = (
-		"rejected",
-		"The volunteer declined an invitation; a planner may find a replacement.",
-	)
-	CANCELLED = (
-		"cancelled",
-		"The volunteer withdrew from an accepted assignment; a planner may "
-		"find a replacement.",
-	)
-	DROPPED = (
-		"dropped",
-		"A church administrator removed the volunteer from an assignment.",
-	)
-	REJECTED_RESOLVED = (
-		"rejected_resolved",
-		"A declined invitation was replaced and no longer requires planner action.",
-	)
-	RESOLVED = (
-		"resolved",
-		"The request no longer needs action, usually because its role was filled.",
-	)
 
 
 class VolunteerRequest(DatabaseModel, table=True):
@@ -63,7 +24,14 @@ class VolunteerRequest(DatabaseModel, table=True):
 	team_membership_id: UUID = typed_field(foreign_key="teammembership.id")
 	role_name: str | None = typed_field(default=None, nullable=True)
 	role_emoji: str | None = typed_field(default=None, nullable=True)
-	status: VolunteerRequestStatus = typed_field(default=VolunteerRequestStatus.PENDING)
+	status: VolunteerRequestStatus = typed_field(
+		default="pending",
+		sa_type=sql_enum_from_literal_list(
+			VolunteerRequestStatus,
+			name="volunteer_request_status_values",
+		),
+		nullable=False,
+	)
 	replacing_id: UUID | None = typed_field(
 		default=None,
 		foreign_key="volunteerrequest.id",
@@ -105,8 +73,8 @@ class VolunteerRequest(DatabaseModel, table=True):
 					"Replacement requests must belong to the same team and role."
 				)
 			if parent.status not in {
-				VolunteerRequestStatus.REJECTED,
-				VolunteerRequestStatus.CANCELLED,
+				"rejected",
+				"cancelled",
 			}:
 				raise ValueError("Only declined or cancelled requests can be replaced.")
 			seen.add(parent.id)

@@ -4,6 +4,7 @@
  */
 
 import type { ApiClientTransport } from "@/api/client-types"
+import { resolveMockWallClock } from "../date-time"
 import { mockDatabase } from "../database"
 import { requireChurchAccess, scheduledTeamResponse } from "./getCampusEventPlanning"
 
@@ -17,10 +18,16 @@ export const mockOperation: ApiClientTransport["updateCampusEventTeamRoleRequire
 			mockDatabase.campusEventMinistries[eventTeam.campusEventMinistryId].campusEventId
 		]
 	requireChurchAccess(event.churchId)
+	const resolvedCallTime =
+		input.callTime === undefined
+			? undefined
+			: input.callTime === null
+				? null
+				: resolveMockWallClock(input.callTime, event.timeZone)
 	const assignments = Object.values(mockDatabase.campusEventTeamVolunteers).filter(
 		(item) => item.campusEventTeamId === eventTeam.id,
 	)
-	const changedCallTime = input.callTime !== undefined && input.callTime !== eventTeam.callTime
+	const changedCallTime = resolvedCallTime !== undefined && resolvedCallTime !== eventTeam.callTime
 	const actions = new Map(
 		(input.affectedVolunteers ?? []).map((action) => [action.assignmentId, action]),
 	)
@@ -61,7 +68,7 @@ export const mockOperation: ApiClientTransport["updateCampusEventTeamRoleRequire
 			{ emoji: role.emoji ?? "", count: role.count },
 		]),
 	)
-	if (input.callTime !== undefined) eventTeam.callTime = input.callTime
+	if (resolvedCallTime !== undefined) eventTeam.callTime = resolvedCallTime
 	if (changedCallTime) {
 		;(eventTeam as typeof eventTeam & { confirmedAt?: string | null }).confirmedAt = null
 	}

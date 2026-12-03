@@ -159,6 +159,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/events/campus/{event_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Campus Event Planning */
+        get: operations["getCampusEventPlanning"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Campus Event */
+        patch: operations["updateCampusEvent"];
+        trace?: never;
+    };
     "/api/v1/events/campus/": {
         parameters: {
             query?: never;
@@ -171,6 +189,74 @@ export interface paths {
         put?: never;
         /** Create Campus Event */
         post: operations["createCampusEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/campus/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Campus Event Draft */
+        post: operations["createCampusEventDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/campus/drafts/{event_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Campus Event Draft */
+        patch: operations["updateCampusEventDraft"];
+        trace?: never;
+    };
+    "/api/v1/events/campus/drafts/{event_id}/structure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Campus Event Draft Structure */
+        put: operations["updateCampusEventDraftStructure"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/campus/{event_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish Campus Event */
+        post: operations["publishCampusEvent"];
         delete?: never;
         options?: never;
         head?: never;
@@ -229,23 +315,6 @@ export interface paths {
          * @description Pending requests for the signed-in volunteer, unless history is requested.
          */
         get: operations["getMyVolunteerRequests"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/events/campus/{event_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Campus Event Planning */
-        get: operations["getCampusEventPlanning"];
         put?: never;
         post?: never;
         delete?: never;
@@ -566,6 +635,16 @@ export interface components {
             /** Countrycode */
             countryCode?: string | null;
         };
+        /** CampusEventDraftMinistryRequest */
+        CampusEventDraftMinistryRequest: {
+            /**
+             * Ministryid
+             * Format: uuid
+             */
+            ministryId: string;
+            /** Teamids */
+            teamIds?: string[];
+        };
         /** CampusEventListItem */
         CampusEventListItem: {
             /**
@@ -590,6 +669,8 @@ export interface components {
             campusLocation: components["schemas"]["CampusLocationResponse"];
             /** Title */
             title: string;
+            /** Timezone */
+            timeZone: string;
             /**
              * Startsat
              * Format: date-time
@@ -597,6 +678,11 @@ export interface components {
             startsAt: string;
             /** Endsat */
             endsAt: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "published" | "cancelled";
             /** Isstaffed */
             isStaffed: boolean;
             /** Isfullystaffed */
@@ -609,6 +695,11 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * Ministryid
+             * Format: uuid
+             */
+            ministryId: string;
             /** Name */
             name: string;
             /** Teams */
@@ -630,6 +721,8 @@ export interface components {
             title: string;
             /** Description */
             description: string;
+            /** Timezone */
+            timeZone: string;
             /**
              * Startsat
              * Format: date-time
@@ -637,6 +730,11 @@ export interface components {
             startsAt: string;
             /** Endsat */
             endsAt: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "published" | "cancelled";
             /** Isstaffed */
             isStaffed: boolean;
             /** Isfullystaffed */
@@ -672,6 +770,8 @@ export interface components {
             title: string;
             /** Description */
             description: string;
+            /** Timezone */
+            timeZone: string;
             /**
              * Startsat
              * Format: date-time
@@ -679,6 +779,11 @@ export interface components {
             startsAt: string;
             /** Endsat */
             endsAt: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "published" | "cancelled";
             /** Isstaffed */
             isStaffed: boolean;
             /** Isfullystaffed */
@@ -760,16 +865,15 @@ export interface components {
             id: string;
             /** Name */
             name: string;
-            campusType: components["schemas"]["CampusType"];
+            /**
+             * Campustype
+             * @enum {string}
+             */
+            campusType: "physical" | "online" | "administrative" | "ministry_center";
             location: components["schemas"]["CampusLocationResponse"];
             /** Recurringservices */
             recurringServices: components["schemas"]["RecurringServiceResponse"][];
         };
-        /**
-         * CampusType
-         * @enum {string}
-         */
-        CampusType: "physical" | "online" | "administrative" | "ministry_center";
         /** ChurchMembership */
         ChurchMembership: {
             /**
@@ -848,20 +952,21 @@ export interface components {
              * @default
              */
             description: string;
-            /**
-             * Startsat
-             * Format: date-time
-             */
-            startsAt: string;
-            /** Endsat */
-            endsAt?: string | null;
+            /** Timezone */
+            timeZone?: string | null;
+            startsAt: components["schemas"]["WallClockDateTime"];
+            endsAt?: components["schemas"]["WallClockDateTime"] | null;
         };
         /** CreateCampusRequest */
         CreateCampusRequest: {
             /** Name */
             name: string;
-            /** @default physical */
-            campusType: components["schemas"]["CampusType"];
+            /**
+             * Campustype
+             * @default physical
+             * @enum {string}
+             */
+            campusType: "physical" | "online" | "administrative" | "ministry_center";
             address?: components["schemas"]["CampusAddressRequest"] | null;
             /**
              * Timezone
@@ -885,13 +990,10 @@ export interface components {
              * @default
              */
             description: string;
-            /**
-             * Startsat
-             * Format: date-time
-             */
-            startsAt: string;
-            /** Endsat */
-            endsAt?: string | null;
+            /** Timezone */
+            timeZone: string;
+            startsAt: components["schemas"]["WallClockDateTime"];
+            endsAt?: components["schemas"]["WallClockDateTime"] | null;
         };
         /** CreateChurchRequest */
         CreateChurchRequest: {
@@ -1076,6 +1178,8 @@ export interface components {
             title: string;
             /** Description */
             description: string;
+            /** Timezone */
+            timeZone: string;
             /**
              * Startsat
              * Format: date-time
@@ -1083,6 +1187,11 @@ export interface components {
             startsAt: string;
             /** Endsat */
             endsAt: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "published" | "cancelled";
             /** Isstaffed */
             isStaffed: boolean;
             /** Isfullystaffed */
@@ -1162,6 +1271,8 @@ export interface components {
             eventId: string;
             /** Eventtitle */
             eventTitle: string;
+            /** Timezone */
+            timeZone: string;
             /**
              * Eventstartsat
              * Format: date-time
@@ -1264,8 +1375,7 @@ export interface components {
              * Format: uuid
              */
             teamId: string;
-            /** Calltime */
-            callTime?: string | null;
+            callTime?: components["schemas"]["WallClockDateTime"] | null;
             /** Notes */
             notes?: string[];
         };
@@ -1370,11 +1480,59 @@ export interface components {
         TeamRoleResponseData: {
             [key: string]: components["schemas"]["TeamRoleResponse"];
         };
+        /** UpdateCampusEventDraftRequest */
+        UpdateCampusEventDraftRequest: {
+            /**
+             * Campusid
+             * Format: uuid
+             */
+            campusId: string;
+            /** Title */
+            title: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Timezone */
+            timeZone?: string | null;
+            /** Timezonechange */
+            timezoneChange?: "preserve_wall_time" | null;
+            startsAt: components["schemas"]["WallClockDateTime"];
+            endsAt?: components["schemas"]["WallClockDateTime"] | null;
+        };
+        /** UpdateCampusEventDraftStructureRequest */
+        UpdateCampusEventDraftStructureRequest: {
+            /** Ministries */
+            ministries?: components["schemas"]["CampusEventDraftMinistryRequest"][];
+        };
+        /** UpdateCampusEventRequest */
+        UpdateCampusEventRequest: {
+            /**
+             * Campusid
+             * Format: uuid
+             */
+            campusId: string;
+            /** Title */
+            title: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Timezone */
+            timeZone?: string | null;
+            /** Timezonechange */
+            timezoneChange?: "preserve_wall_time" | null;
+            startsAt: components["schemas"]["WallClockDateTime"];
+            endsAt?: components["schemas"]["WallClockDateTime"] | null;
+        };
         /** UpdateCampusRequest */
         UpdateCampusRequest: {
             /** Name */
             name?: string | null;
-            campusType?: components["schemas"]["CampusType"] | null;
+            /** Campustype */
+            campusType?: ("physical" | "online" | "administrative" | "ministry_center") | null;
             /** Addressline1 */
             addressLine1?: string | null;
             /** Addressline2 */
@@ -1393,8 +1551,7 @@ export interface components {
         /** UpdateTeamRoleRequirementsRequest */
         UpdateTeamRoleRequirementsRequest: {
             roles: components["schemas"]["RoleTemplateData"];
-            /** Calltime */
-            callTime?: string | null;
+            callTime?: components["schemas"]["WallClockDateTime"] | null;
             /** Affectedvolunteers */
             affectedVolunteers?: components["schemas"]["AffectedVolunteerAction"][];
         };
@@ -1479,8 +1636,11 @@ export interface components {
             roleName: string | null;
             /** Roleemoji */
             roleEmoji: string | null;
-            /** Status */
-            status: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "accepted" | "rejected" | "cancelled" | "dropped" | "rejected_resolved" | "resolved";
             /** Replacingid */
             replacingId: string | null;
         };
@@ -1505,8 +1665,11 @@ export interface components {
             roleName: string | null;
             /** Roleemoji */
             roleEmoji: string | null;
-            /** Status */
-            status: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "accepted" | "rejected" | "cancelled" | "dropped" | "rejected_resolved" | "resolved";
             /** Replacingid */
             replacingId: string | null;
             /**
@@ -1520,6 +1683,34 @@ export interface components {
             email: string;
             /** Avatarurl */
             avatarUrl: string;
+            /** Churchname */
+            churchName: string;
+            /** Campusname */
+            campusName: string | null;
+            /** Eventtitle */
+            eventTitle: string;
+            /**
+             * Eventstartsat
+             * Format: date-time
+             */
+            eventStartsAt: string;
+            /** Calltime */
+            callTime: string | null;
+            /** Timezone */
+            timeZone: string;
+        };
+        /**
+         * WallClockDateTime
+         * @description A local calendar value that has not yet been resolved to an instant.
+         */
+        WallClockDateTime: {
+            /**
+             * Local
+             * Format: date-time
+             */
+            local: string;
+            /** Disambiguation */
+            disambiguation?: ("earlier" | "later") | null;
         };
         /**
          * _RoleInfoForTemplate
@@ -1871,6 +2062,72 @@ export interface operations {
             };
         };
     };
+    getCampusEventPlanning: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampusEventPlanningResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    updateCampusEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCampusEventRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampusEventResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     getCampusEvents: {
         parameters: {
             query?: never;
@@ -1906,6 +2163,140 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampusEventResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    createCampusEventDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCampusEventRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampusEventResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    updateCampusEventDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCampusEventDraftRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampusEventResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    updateCampusEventDraftStructure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCampusEventDraftStructureRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampusEventResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    publishCampusEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1995,37 +2386,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VolunteerRequestRosterResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    getCampusEventPlanning: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                event_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CampusEventPlanningResponse"];
                 };
             };
             /** @description Validation Error */

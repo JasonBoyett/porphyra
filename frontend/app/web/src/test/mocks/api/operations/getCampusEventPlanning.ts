@@ -90,13 +90,16 @@ export function planningResponse(eventId: string): ApiOperationResponse<"getCamp
 		campusLocation: campusLocation(campus),
 		title: event.title,
 		description: event.description,
+		timeZone: event.timeZone,
 		startsAt: event.startsAt,
 		endsAt: event.endsAt,
+		status: event.status,
 		isStaffed: teams.length > 0,
 		isFullyStaffed,
 		teamsNeedingConfirmation: teams.filter((team) => !team.confirmedAt).map((team) => team.id),
 		ministries: ministries.map((ministry) => ({
 			id: ministry.id,
+			ministryId: ministry.ministryId,
 			name: mockDatabase.ministries[ministry.ministryId].name,
 			teams: plannedTeams
 				.filter((team) => team.campusEventMinistryId === ministry.id)
@@ -149,6 +152,12 @@ export function planningResponse(eventId: string): ApiOperationResponse<"getCamp
 								campusEventTeamId: team.id,
 								status: r.status,
 								replacingId: r.replacingId,
+								churchName: church.name,
+								campusName: campus.name,
+								eventTitle: event.title,
+								eventStartsAt: event.startsAt,
+								callTime: team.callTime,
+								timeZone: event.timeZone,
 							})),
 						eligibleVolunteers: Object.values(mockDatabase.teamMemberships)
 							.filter(

@@ -7,7 +7,14 @@ import { apiClient } from "@/api/client"
 import { asViewer, renderApplication, type RenderedApplication } from "@/test/helpers"
 import { findMockChurchByName, mockDatabase } from "@/test/mocks/api/database"
 
-Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+Object.assign(globalThis, {
+	IS_REACT_ACT_ENVIRONMENT: true,
+	ResizeObserver: class {
+		disconnect() {}
+		observe() {}
+		unobserve() {}
+	},
+})
 
 const waitFor = async (assertion: () => void) => {
 	let lastError: unknown
@@ -133,6 +140,96 @@ describe("PlanningScheduleBoard", () => {
 		})
 	})
 
+	it("lets an authorized planner edit an event from its actions menu", async () => {
+		originalPath = `${window.location.pathname}${window.location.search}`
+		window.history.replaceState({}, "", "/app")
+		rendered = await renderApplication()
+		restoreApiClient = replaceGlobalClientWith(rendered.apiClient)
+		const event = Object.values(mockDatabase.campusEvents).find(
+			(candidate) => candidate.title === "Sunday Worship Service",
+		)
+		expect(event).toBeDefined()
+		await act(async () => {
+			window.history.pushState(
+				{},
+				"",
+				`/app/planning/churches/${event?.churchId}/events/${event?.id}`,
+			)
+			window.dispatchEvent(new PopStateEvent("popstate"))
+		})
+
+		await waitFor(() => {
+			expect(rendered?.container.textContent).toContain("Sunday Worship Service")
+		})
+		const actionsButton = Array.from(
+			rendered.container.querySelectorAll<HTMLButtonElement>("button"),
+		).find((button) => button.textContent?.includes("Event actions"))
+		expect(actionsButton).toBeDefined()
+		await act(async () => {
+			actionsButton?.dispatchEvent(
+				new MouseEvent("pointerdown", { bubbles: true, button: 0, ctrlKey: false }),
+			)
+		})
+		await waitFor(() => {
+			expect(document.body.textContent).toContain("Edit event")
+		})
+
+		const editItem = Array.from(
+			document.body.querySelectorAll<HTMLElement>('[role="menuitem"]'),
+		).find((item) => item.textContent?.includes("Edit event"))
+		expect(editItem).toBeDefined()
+		await act(async () => editItem?.click())
+
+		await waitFor(() => {
+			expect(document.body.textContent).toContain("Update the event details and service time.")
+		})
+		const titleInput = document.body.querySelector<HTMLInputElement>('input[name="title"]')
+		expect(titleInput).not.toBeNull()
+		titleInput!.value = "Edited Sunday Worship Service"
+		const saveButton = Array.from(document.body.querySelectorAll<HTMLButtonElement>("button")).find(
+			(button) => button.textContent?.includes("Save changes"),
+		)
+		await act(async () => saveButton?.click())
+
+		await waitFor(() => {
+			expect(mockDatabase.campusEvents[event!.id].title).toBe("Edited Sunday Worship Service")
+		})
+	})
+
+	it("hides event actions from members without event management permission", async () => {
+		originalPath = `${window.location.pathname}${window.location.search}`
+		window.history.replaceState({}, "", "/app")
+		const initialEvent = Object.values(mockDatabase.campusEvents).find(
+			(candidate) => candidate.title === "Sunday Worship Service",
+		)
+		const initialMembership = Object.values(mockDatabase.churchMemberships).find(
+			(candidate) =>
+				candidate.churchId === initialEvent?.churchId &&
+				mockDatabase.users[candidate.userId].email !== "dev@a244.tech",
+		)
+		expect(initialMembership).toBeDefined()
+		const viewerEmail = mockDatabase.users[initialMembership!.userId].email
+		rendered = await asViewer(viewerEmail)
+		restoreApiClient = replaceGlobalClientWith(rendered.apiClient)
+		const event = Object.values(mockDatabase.campusEvents).find(
+			(candidate) => candidate.title === "Sunday Worship Service",
+		)
+		expect(event).toBeDefined()
+		await act(async () => {
+			window.history.pushState(
+				{},
+				"",
+				`/app/planning/churches/${event?.churchId}/events/${event?.id}`,
+			)
+			window.dispatchEvent(new PopStateEvent("popstate"))
+		})
+
+		await waitFor(() => {
+			expect(rendered?.container.textContent).toContain("Sunday Worship Service")
+		})
+		expect(rendered.container.textContent).not.toContain("Event actions")
+	})
+
 	it("shows the church name, human-readable upcoming events, and event creation action", async () => {
 		const church = findMockChurchByName("Grace Harbor Church")
 		expect(church).toBeDefined()
@@ -149,8 +246,8 @@ describe("PlanningScheduleBoard", () => {
 		expect(rendered.container.textContent).not.toContain("Last Sunday's Worship Service")
 		expect(rendered.container.textContent).not.toContain("2026-12-02T21:57")
 		expect(
-			Array.from(rendered.container.querySelectorAll("button")).some((button) =>
-				button.textContent?.includes("Create event"),
+			Array.from(rendered.container.querySelectorAll("a")).some((link) =>
+				link.textContent?.includes("Create event"),
 			),
 		).toBe(true)
 	})
@@ -173,10 +270,119 @@ describe("PlanningScheduleBoard", () => {
 			expect(rendered?.container.textContent).toContain("Create the first event")
 		})
 		expect(
-			Array.from(rendered.container.querySelectorAll("button")).filter((button) =>
-				button.textContent?.includes("Create event"),
+			Array.from(rendered.container.querySelectorAll("a")).filter((link) =>
+				link.textContent?.includes("Create event"),
 			),
 		).toHaveLength(2)
+	})
+
+	it("persists and resumes a multi-step event draft before publishing it", async () => {
+		const church = findMockChurchByName("Grace Harbor Church")
+		expect(church).toBeDefined()
+		originalPath = `${window.location.pathname}${window.location.search}`
+		window.history.replaceState({}, "", `/app/planning/churches/${church?.id}`)
+		rendered = await renderApplication()
+
+		await waitFor(() => {
+			expect(rendered?.container.textContent).toContain("Create event")
+		})
+		const createLink = Array.from(rendered.container.querySelectorAll<HTMLAnchorElement>("a")).find(
+			(link) => link.textContent?.includes("Create event"),
+		)
+		expect(createLink).toBeDefined()
+		await act(async () => createLink?.click())
+
+		await waitFor(() => {
+			expect(rendered?.container.textContent).toContain("Set up an event")
+		})
+		const titleInput = rendered.container.querySelector<HTMLInputElement>('input[name="title"]')
+		const startsAtInput =
+			rendered.container.querySelector<HTMLInputElement>('input[name="startsAt"]')
+		expect(titleInput).not.toBeNull()
+		expect(startsAtInput).not.toBeNull()
+		await act(async () => {
+			titleInput!.value = "Christmas Eve Gathering"
+			titleInput!.dispatchEvent(new Event("input", { bubbles: true }))
+			startsAtInput!.value = "2027-12-24T18:00"
+			startsAtInput!.dispatchEvent(new Event("input", { bubbles: true }))
+		})
+		const continueDetails = Array.from(
+			rendered.container.querySelectorAll<HTMLButtonElement>("button"),
+		).find((button) => button.textContent?.includes("Save and continue"))
+		expect(continueDetails).toBeDefined()
+		expect(continueDetails?.form?.checkValidity()).toBe(true)
+		await act(async () => continueDetails?.form?.requestSubmit(continueDetails))
+
+		await waitFor(() => {
+			expect(rendered?.container.textContent).toContain("Choose ministries")
+		})
+		const ministryCheckbox =
+			rendered.container.querySelector<HTMLButtonElement>('[data-slot="checkbox"]')
+		expect(ministryCheckbox).not.toBeNull()
+		await act(async () => ministryCheckbox?.click())
+		const continueButton = Array.from(
+			rendered.container.querySelectorAll<HTMLButtonElement>("button"),
+		).find((button) => button.textContent?.includes("Save and continue"))
+		await act(async () => continueButton?.form?.requestSubmit(continueButton))
+
+		await waitFor(() => {
+			expect(rendered?.container.textContent).toContain("Choose teams")
+		})
+		const teamCheckbox =
+			rendered.container.querySelector<HTMLButtonElement>('[data-slot="checkbox"]')
+		expect(teamCheckbox).not.toBeNull()
+		await act(async () => teamCheckbox?.click())
+		const saveTeams = Array.from(
+			rendered.container.querySelectorAll<HTMLButtonElement>("button"),
+		).find((button) => button.textContent?.includes("Save teams"))
+		await act(async () => saveTeams?.form?.requestSubmit(saveTeams))
+
+		const draft = Object.values(mockDatabase.campusEvents).find(
+			(event) => event.title === "Christmas Eve Gathering",
+		)
+		expect(draft?.status).toBe("draft")
+		expect(
+			Object.values(mockDatabase.campusEventTeams).some((team) => {
+				const ministry = mockDatabase.campusEventMinistries[team.campusEventMinistryId]
+				return ministry?.campusEventId === draft?.id
+			}),
+		).toBe(true)
+
+		await act(async () => {
+			window.history.pushState({}, "", `/app/planning/churches/${church?.id}`)
+			window.dispatchEvent(new PopStateEvent("popstate"))
+		})
+		await waitFor(() => {
+			expect(rendered?.container.textContent).toContain("Christmas Eve Gathering")
+			expect(rendered?.container.textContent).toContain("Draft")
+		})
+		const resumeLink = Array.from(rendered.container.querySelectorAll<HTMLAnchorElement>("a")).find(
+			(link) => link.textContent?.includes("Christmas Eve Gathering"),
+		)
+		expect(resumeLink).not.toBeNull()
+		await act(async () => resumeLink?.click())
+		await waitFor(() => {
+			expect(
+				rendered?.container.querySelector<HTMLInputElement>('input[name="title"]')?.value,
+			).toBe("Christmas Eve Gathering")
+		})
+
+		const teamsStep = Array.from(
+			rendered.container.querySelectorAll<HTMLButtonElement>("button"),
+		).find((button) => button.textContent?.trim().endsWith("Teams"))
+		await act(async () => teamsStep?.click())
+		await waitFor(() => {
+			expect(
+				rendered?.container.querySelector('[data-slot="checkbox"][data-state="checked"]'),
+			).not.toBeNull()
+		})
+		const publish = Array.from(
+			rendered.container.querySelectorAll<HTMLButtonElement>("button"),
+		).find((button) => button.textContent?.includes("Publish event"))
+		await act(async () => publish?.form?.requestSubmit(publish))
+		await waitFor(() => {
+			expect(mockDatabase.campusEvents[draft!.id].status).toBe("published")
+		})
 	})
 
 	it("hides event creation when the viewer lacks events.manage", async () => {

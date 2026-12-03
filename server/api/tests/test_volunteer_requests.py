@@ -1,3 +1,5 @@
+from zoneinfo import ZoneInfo
+
 import pytest
 from fastapi import HTTPException
 from sqlmodel import Session, SQLModel, select
@@ -29,6 +31,7 @@ from app.db.models import (
 	VolunteerRequest,
 )
 from app.db.schemas import RoleTemplateData
+from app.schemas import WallClockDateTime
 from app.seed.load import seed_database
 from app.sync.contracts import SyncTarget
 from app.sync.registry import socket_registry
@@ -126,7 +129,11 @@ def test_changing_call_time_refreshes_accepted_volunteer_schedules(monkeypatch) 
 				team.id,
 				UpdateTeamRoleRequirementsRequest(
 					roles=roles,
-					call_time=team.call_time.replace(hour=5),  # type: ignore[union-attr]
+					call_time=WallClockDateTime(
+						local=team.call_time.astimezone(  # type: ignore[union-attr]
+							ZoneInfo(team.event_ministry.event.time_zone)
+						).replace(tzinfo=None, hour=5)
+					),
 					affected_volunteers=[
 						AffectedVolunteerAction(
 							action="reassign",

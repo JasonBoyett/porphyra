@@ -13,7 +13,6 @@ function ChurchEventsRoute() {
 	const events = apiClient.getCampusEvents.useQuery()
 	const dashboard = apiClient.getDashboard.useQuery()
 	const permissions = apiClient.getChurchPermissions.useQuery({ church_id: churchId })
-	const createEvent = apiClient.createCampusEvent.useMutation()
 	const church = dashboard.data?.churches.find((candidate) => candidate.id === churchId)
 	const churchEvents = (events.data ?? [])
 		.filter((event) => event.churchId === churchId)
@@ -39,10 +38,8 @@ function ChurchEventsRoute() {
 				<ChurchEvents
 					church={church}
 					events={churchEvents}
-					isCreatingEvent={createEvent.isPending}
 					isLoading={events.isLoading}
 					manageableCampusIds={manageableCampusIds}
-					onCreateEvent={createEvent.mutateAsync}
 				/>
 			)}
 		</LocalizationScope>

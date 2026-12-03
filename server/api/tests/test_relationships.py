@@ -96,6 +96,7 @@ def test_campus_event_requires_every_planned_team_to_confirm() -> None:
                 church_id=church.id,
                 campus_id=campus.id,
                 title="Sunday Gathering",
+                time_zone="America/Chicago",
                 starts_at=starts_at,
             )
             db.add(event)

@@ -56,6 +56,8 @@ export type AssignVolunteerRequest =
 	components["schemas"]["AssignVolunteerRequest"];
 export type CampusAddressRequest =
 	components["schemas"]["CampusAddressRequest"];
+export type CampusEventDraftMinistryRequest =
+	components["schemas"]["CampusEventDraftMinistryRequest"];
 export type CampusEventListItem = components["schemas"]["CampusEventListItem"];
 export type CampusEventMinistryScheduleResponse =
 	components["schemas"]["CampusEventMinistryScheduleResponse"];
@@ -69,7 +71,6 @@ export type CampusLocationResponse =
 export type CampusPermissionSnapshot =
 	components["schemas"]["CampusPermissionSnapshot"];
 export type CampusResponse = components["schemas"]["CampusResponse"];
-export type CampusType = components["schemas"]["CampusType"];
 export type ChurchMembership = components["schemas"]["ChurchMembership"];
 export type ChurchPermissionSnapshot =
 	components["schemas"]["ChurchPermissionSnapshot"];
@@ -129,6 +130,12 @@ export type TeamPermissionSnapshot =
 export type TeamRoleResponse = components["schemas"]["TeamRoleResponse"];
 export type TeamRoleResponseData =
 	components["schemas"]["TeamRoleResponseData"];
+export type UpdateCampusEventDraftRequest =
+	components["schemas"]["UpdateCampusEventDraftRequest"];
+export type UpdateCampusEventDraftStructureRequest =
+	components["schemas"]["UpdateCampusEventDraftStructureRequest"];
+export type UpdateCampusEventRequest =
+	components["schemas"]["UpdateCampusEventRequest"];
 export type UpdateCampusRequest = components["schemas"]["UpdateCampusRequest"];
 export type UpdateTeamRoleRequirementsRequest =
 	components["schemas"]["UpdateTeamRoleRequirementsRequest"];
@@ -142,6 +149,7 @@ export type VolunteerRequestResponse =
 	components["schemas"]["VolunteerRequestResponse"];
 export type VolunteerRequestRosterResponse =
 	components["schemas"]["VolunteerRequestRosterResponse"];
+export type WallClockDateTime = components["schemas"]["WallClockDateTime"];
 export type _RoleInfoForTemplate =
 	components["schemas"]["_RoleInfoForTemplate"];
 

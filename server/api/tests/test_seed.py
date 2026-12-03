@@ -1,3 +1,4 @@
+from typing import get_args
 from zoneinfo import ZoneInfo
 
 from sqlmodel import Session, SQLModel, select
@@ -12,9 +13,9 @@ from app.db.models import (
 	RecurringService,
 	User,
 	VolunteerRequest,
-	VolunteerRequestStatus,
 )
 from app.permissions import action_is_permitted
+from app.schemas import CampusType
 from app.seed.load import load_seed_data, seed_database
 
 
@@ -75,7 +76,7 @@ def test_seeded_sunday_service_leaves_development_user_available_idempotently() 
 				}
 				for role_name, role in team.role_data.root.items():
 					pending_count = sum(
-						request.status == VolunteerRequestStatus.PENDING
+						request.status == "pending"
 						and request.role_name == role_name
 						and request.id not in replaced_request_ids
 						for request in requests
@@ -148,14 +149,9 @@ def test_seed_persists_campus_types_and_primary_campuses_idempotently() -> None:
 			campuses = db.exec(select(Campus)).all()
 			campuses_by_name = {campus.name: campus for campus in campuses}
 
-			assert {
-				campus.campus_type.name for campus in campuses
-			} == {
-				"PHYSICAL",
-				"ONLINE",
-				"ADMINISTRATIVE",
-				"MINISTRY_CENTER",
-			}
+			assert {campus.campus_type for campus in campuses} == set(
+				get_args(CampusType)
+			)
 			for church in churches:
 				assert church.primary_campus_id is not None
 				assert campuses_by_name[
@@ -169,9 +165,10 @@ def test_seed_persists_campus_types_and_primary_campuses_idempotently() -> None:
 			services = db.exec(select(RecurringService)).all()
 			assert len(services) == 6
 			assert all(service.weekday == 6 for service in services)
-			assert {
-				service.campus.campus_type.name for service in services
-			} <= {"PHYSICAL", "ONLINE"}
+			assert {service.campus.campus_type for service in services} <= {
+				"physical",
+				"online",
+			}
 	finally:
 		SQLModel.metadata.drop_all(engine)
 		engine.dispose()

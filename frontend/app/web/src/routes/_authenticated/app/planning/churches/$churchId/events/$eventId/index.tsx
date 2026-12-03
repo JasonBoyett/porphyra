@@ -3,17 +3,18 @@ import { createFileRoute } from "@tanstack/react-router"
 import { PlanningScheduleBoard } from "@/features/planning"
 
 export const Route = createFileRoute(
-	"/_authenticated/app/planning/churches/$churchId/events/$eventId",
+	"/_authenticated/app/planning/churches/$churchId/events/$eventId/",
 )({
 	component: EventPlanningRoute,
 })
 
 function EventPlanningRoute() {
-	const { eventId } = Route.useParams()
+	const { churchId, eventId } = Route.useParams()
 	const navigate = Route.useNavigate()
 
 	return (
 		<PlanningScheduleBoard
+			churchId={churchId}
 			eventId={eventId}
 			onEventChange={(churchId, nextEventId) =>
 				void navigate({

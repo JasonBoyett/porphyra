@@ -17,10 +17,11 @@ import {
 import { ComputedText, Localized, LocalizationScope } from "@/localization"
 import type { SchedulingDialogProps } from "./types"
 
-const formatTime = (value: string) =>
+const formatTime = (value: string, timeZone: string) =>
 	new Intl.DateTimeFormat(undefined, {
 		hour: "numeric",
 		minute: "2-digit",
+		timeZone,
 	}).format(new Date(value))
 
 const initials = (name: string) =>
@@ -81,11 +82,13 @@ export const SchedulingDialog = (props: SchedulingDialogProps) => {
 							<LocalizationScope name="planning.scheduling-dialog-event-start-time">
 								<Localized
 									str="planning.eventStartsAt"
-									values={{ time: formatTime(props.event.startsAt) }}
+									values={{
+										time: formatTime(props.event.startsAt, props.event.timeZone),
+									}}
 								/>
 							</LocalizationScope>
 						) : (
-							<ComputedText value={formatTime(props.team.callTime)} />
+							<ComputedText value={formatTime(props.team.callTime, props.event.timeZone)} />
 						)}
 					</DialogDescription>
 				</DialogHeader>

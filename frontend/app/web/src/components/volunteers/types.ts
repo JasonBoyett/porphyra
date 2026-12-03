@@ -11,10 +11,7 @@ export type VolunteerAssignment = {
 	roleName?: string
 	eventName: string
 	eventStartsAt: string
-	dateLabel: string
-	dayOfWeek: string
-	month: string
-	day: string
+	timeZone: string
 	location: string
 	mapUrl: string
 	callTime?: string

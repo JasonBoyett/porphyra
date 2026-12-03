@@ -1,12 +1,18 @@
 from datetime import datetime
-from typing import ClassVar, Self
+from typing import ClassVar, Literal, Self
 from uuid import UUID
 
-from pydantic import Field, RootModel
+from pydantic import AwareDatetime, Field, RootModel
 
 from app.api.v1.campuses.schemas import CampusLocationResponse
 from app.db.schemas import RoleTemplateData, TeamRoleData
-from app.schemas.base import ApiModel
+from app.schemas import (
+    ApiModel,
+    EventStatus,
+    TimeZoneName,
+    VolunteerRequestStatus,
+    WallClockDateTime,
+)
 from app.sync.model import SyncableApiModel, SyncModel
 
 
@@ -15,16 +21,41 @@ class CreateCampusEventRequest(ApiModel):
     campus_id: UUID
     title: str
     description: str = ""
-    starts_at: datetime
-    ends_at: datetime | None = None
+    time_zone: TimeZoneName | None = None
+    starts_at: WallClockDateTime
+    ends_at: WallClockDateTime | None = None
+
+
+class UpdateCampusEventRequest(ApiModel):
+    campus_id: UUID
+    title: str
+    description: str = ""
+    time_zone: TimeZoneName | None = None
+    timezone_change: Literal["preserve_wall_time"] | None = None
+    starts_at: WallClockDateTime
+    ends_at: WallClockDateTime | None = None
+
+
+class UpdateCampusEventDraftRequest(UpdateCampusEventRequest):
+    pass
+
+
+class CampusEventDraftMinistryRequest(ApiModel):
+    ministry_id: UUID
+    team_ids: list[UUID] = Field(default_factory=list)
+
+
+class UpdateCampusEventDraftStructureRequest(ApiModel):
+    ministries: list[CampusEventDraftMinistryRequest] = Field(default_factory=list)
 
 
 class CreateChurchEventRequest(ApiModel):
     church_id: UUID
     title: str
     description: str = ""
-    starts_at: datetime
-    ends_at: datetime | None = None
+    time_zone: TimeZoneName
+    starts_at: WallClockDateTime
+    ends_at: WallClockDateTime | None = None
 
 
 class ScheduleMinistryRequest(ApiModel):
@@ -33,7 +64,7 @@ class ScheduleMinistryRequest(ApiModel):
 
 class ScheduleTeamRequest(ApiModel):
     team_id: UUID
-    call_time: datetime | None = None
+    call_time: WallClockDateTime | None = None
     notes: list[str] = Field(default_factory=list)
 
 
@@ -45,7 +76,7 @@ class AffectedVolunteerAction(ApiModel):
 
 class UpdateTeamRoleRequirementsRequest(ApiModel):
     roles: RoleTemplateData
-    call_time: datetime | None = None
+    call_time: WallClockDateTime | None = None
     affected_volunteers: list[AffectedVolunteerAction] = Field(default_factory=list)
 
 
@@ -70,8 +101,10 @@ class EventResponse(ApiModel):
     church_id: UUID
     title: str
     description: str
-    starts_at: datetime
-    ends_at: datetime | None
+    time_zone: TimeZoneName
+    starts_at: AwareDatetime
+    ends_at: AwareDatetime | None
+    status: EventStatus
     is_staffed: bool
     is_fully_staffed: bool
     teams_needing_confirmation: list[UUID]
@@ -150,14 +183,15 @@ class MyVolunteerAssignmentResponse(ApiModel, SyncModel[VolunteerAssignmentIdent
     campus_location: CampusLocationResponse
     event_id: UUID
     event_title: str
-    event_starts_at: datetime
+    time_zone: TimeZoneName
+    event_starts_at: AwareDatetime
     ministry_id: UUID
     ministry_name: str
     team_id: UUID
     team_name: str
     role_name: str | None
     role_emoji: str | None
-    call_time: datetime | None
+    call_time: AwareDatetime | None
     notes: list[str]
 
     @classmethod
@@ -188,7 +222,7 @@ class VolunteerRequestResponse(ApiModel, SyncModel[VolunteerRequestIdentity]):
     team_membership_id: UUID
     role_name: str | None
     role_emoji: str | None
-    status: str
+    status: VolunteerRequestStatus
     replacing_id: UUID | None
 
     @classmethod
@@ -207,6 +241,12 @@ class VolunteerRequestRosterResponse(VolunteerRequestResponse):
     name: str
     email: str
     avatar_url: str
+    church_name: str
+    campus_name: str | None
+    event_title: str
+    event_starts_at: AwareDatetime
+    call_time: AwareDatetime | None
+    time_zone: TimeZoneName
 
 
 class ScheduledVolunteerResponse(ApiModel):
@@ -230,7 +270,7 @@ class CampusEventTeamScheduleResponse(ApiModel, SyncModel[CampusEventTeamIdentit
     id: UUID
     team_id: UUID
     name: str
-    call_time: datetime | None
+    call_time: AwareDatetime | None
     notes: list[str]
     confirmed_at: datetime | None
     is_fully_staffed: bool
@@ -251,6 +291,7 @@ class CampusEventTeamScheduleResponse(ApiModel, SyncModel[CampusEventTeamIdentit
 
 class CampusEventMinistryScheduleResponse(ApiModel):
     id: UUID
+    ministry_id: UUID
     name: str
     teams: list[CampusEventTeamScheduleResponse]
 
@@ -269,7 +310,9 @@ class CampusEventListItem(ApiModel):
     campus_name: str
     campus_location: CampusLocationResponse
     title: str
-    starts_at: datetime
-    ends_at: datetime | None
+    time_zone: TimeZoneName
+    starts_at: AwareDatetime
+    ends_at: AwareDatetime | None
+    status: EventStatus
     is_staffed: bool
     is_fully_staffed: bool

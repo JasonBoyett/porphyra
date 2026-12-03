@@ -1,3 +1,5 @@
+import type { ApiOperationResponse } from "@porphyra/frontend/api/types"
+
 export type MockId = string
 
 export type MockUser = {
@@ -42,8 +44,10 @@ export type MockCampusEvent = {
 	campusId: MockId
 	title: string
 	description: string
+	timeZone: string
 	startsAt: string
 	endsAt: string | null
+	status: ApiOperationResponse<"getCampusEvents">[number]["status"]
 }
 export type MockCampusEventMinistry = {
 	id: MockId

@@ -1,3 +1,4 @@
+from typing import cast
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, status
@@ -28,9 +29,10 @@ from app.db.models import (
     ChurchMembership,
     TeamMembership,
     VolunteerRequest,
-    VolunteerRequestStatus,
 )
+from app.permissions import action_is_permitted, require_action
 from app.scheduling.conflicts import get_schedule_conflicts
+from app.schemas import EventStatus
 from app.sync.audience import church_member_user_ids
 from app.sync.openapi import sync_tags
 
@@ -76,6 +78,8 @@ def _request_roster_item(
     request: VolunteerRequest,
 ) -> VolunteerRequestRosterResponse:
     user = request.team_membership.church_membership.user
+    event_team = request.event_team
+    event = event_team.event_ministry.event
     return VolunteerRequestRosterResponse(
         id=request.id,
         campus_event_team_id=request.campus_event_team_id,
@@ -88,6 +92,12 @@ def _request_roster_item(
         name=user.name,
         email=user.email,
         avatar_url=user.avatar_url,
+        church_name=event.church.name,
+        campus_name=event.campus.name,
+        event_title=event.title,
+        event_starts_at=event.starts_at,
+        call_time=event_team.call_time,
+        time_zone=event.time_zone,
     )
 
 
@@ -105,6 +115,7 @@ def _my_volunteer_assignment(
         campus_location=campus_location_response(event.campus),
         event_id=event.id,
         event_title=event.title,
+        time_zone=event.time_zone,
         event_starts_at=event.starts_at,
         ministry_id=event_ministry.ministry_id,
         ministry_name=event_ministry.ministry.name,
@@ -142,7 +153,7 @@ def _role_response(event_team, db: DatabaseSession) -> TeamRoleResponseData:
             )
     for request in terminal_requests:
         if (
-            request.status == VolunteerRequestStatus.PENDING
+            request.status == "pending"
             and request.role_name is not None
         ):
             pending_counts[request.role_name] = (
@@ -169,8 +180,10 @@ def _planning_response(
         campus_location=campus_location_response(event.campus),
         title=event.title,
         description=event.description,
+        time_zone=event.time_zone,
         starts_at=event.starts_at,
         ends_at=event.ends_at,
+        status=cast(EventStatus, event.status),
         is_staffed=event.is_staffed,
         is_fully_staffed=event.is_fully_staffed,
         teams_needing_confirmation=[
@@ -179,6 +192,7 @@ def _planning_response(
         ministries=[
             CampusEventMinistryScheduleResponse(
                 id=event_ministry.id,
+                ministry_id=event_ministry.ministry_id,
                 name=event_ministry.ministry.name,
                 teams=[
                     CampusEventTeamScheduleResponse(
@@ -199,8 +213,8 @@ def _planning_response(
                             for request in _terminal_requests(event_team.id, db)
                             if request.status
                             not in {
-                                VolunteerRequestStatus.RESOLVED,
-                                VolunteerRequestStatus.REJECTED_RESOLVED,
+                                "resolved",
+                                "rejected_resolved",
                             }
                         ],
                         eligible_volunteers=[
@@ -219,7 +233,7 @@ def _planning_response(
                             )
                             and not any(
                                 request.team_membership_id == team_membership.id
-                                and request.status == VolunteerRequestStatus.PENDING
+                                and request.status == "pending"
                                 for request in _terminal_requests(event_team.id, db)
                             )
                         ],
@@ -254,14 +268,27 @@ def get_campus_events(
                 campus_name=event.campus.name,
                 campus_location=campus_location_response(event.campus),
                 title=event.title,
+                time_zone=event.time_zone,
                 starts_at=event.starts_at,
                 ends_at=event.ends_at,
+                status=cast(EventStatus, event.status),
                 is_staffed=event.is_staffed,
                 is_fully_staffed=event.is_fully_staffed,
             )
             for membership in memberships
             for event in membership.church.campus_events
             if not event.has_ended
+            and (
+                event.status == "published"
+                or event.status == "draft"
+                and action_is_permitted(
+                    membership,
+                    db,
+                    action="events.manage",
+                    church_id=event.church_id,
+                    campus_id=event.campus_id,
+                )
+            )
         ],
         key=lambda event: event.starts_at,
     )
@@ -283,6 +310,14 @@ def get_campus_event_planning(
     ).one_or_none()
     if membership is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
+    if event.status == "draft":
+        require_action(
+            membership,
+            db,
+            action="events.manage",
+            church_id=event.church_id,
+            campus_id=event.campus_id,
+        )
     return _planning_response(db, event)
 
 
@@ -335,8 +370,8 @@ def get_team_volunteer_requests(
             for request in requests
             if request.status
             not in {
-                VolunteerRequestStatus.REJECTED_RESOLVED,
-                VolunteerRequestStatus.RESOLVED,
+                "rejected_resolved",
+                "resolved",
             }
         ]
     return [_request_roster_item(request) for request in requests]
@@ -372,6 +407,7 @@ def get_my_volunteer_assignments(
         assignment
         for assignment in assignments
         if assignment.team_membership.church_membership.user_id == user.id
+        and assignment.event_team.event_ministry.event.status == "published"
     ]
     return MyVolunteerAssignmentsResponse(
         user_id=user.id,
@@ -407,7 +443,8 @@ def get_my_volunteer_requests(
         _request_roster_item(request)
         for request in requests
         if request.team_membership.church_membership.user_id == user.id
-        and (include_resolved or request.status == VolunteerRequestStatus.PENDING)
+        and request.event_team.event_ministry.event.status == "published"
+        and (include_resolved or request.status == "pending")
     ]
 
 

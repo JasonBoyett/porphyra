@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException, status
 from app.api.v1.dependencies.church_membership import get_church_membership_or_404
 from app.api.v1.dependencies.database import DatabaseSession
 from app.api.v1.events.campus.sync import update_team_role_requirements_action
+from app.api.v1.events.date_time import resolve_wall_clock_or_422
 from app.api.v1.events.schemas import (
     ScheduledTeamResponse,
     ScheduleTeamRequest,
@@ -17,7 +18,6 @@ from app.db.models import (
     CampusEventTeam,
     Team,
     VolunteerRequest,
-    VolunteerRequestStatus,
 )
 from app.permissions import require_action
 from app.scheduling.roles import RoleAssignment, build_team_role_data
@@ -60,10 +60,18 @@ def schedule_team(
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT)
     if any(planned_team.team_id == team.id for planned_team in event_ministry.teams):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT)
+    call_time = (
+        None
+        if payload.call_time is None
+        else resolve_wall_clock_or_422(
+            payload.call_time,
+            event_ministry.event.time_zone,
+        )
+    )
     event_team = CampusEventTeam(
         campus_event_ministry_id=event_ministry.id,
         team_id=team.id,
-        call_time=payload.call_time,
+        call_time=call_time,
         notes=payload.notes,
     )
     db.add(event_team)
@@ -116,11 +124,14 @@ def update_team_role_requirements(
         team_id=event_team.team_id,
     )
 
-    call_time = (
-        payload.call_time
-        if "call_time" in payload.model_fields_set
-        else event_team.call_time
-    )
+    event = event_team.event_ministry.event
+    call_time = event_team.call_time
+    if "call_time" in payload.model_fields_set:
+        call_time = (
+            None
+            if payload.call_time is None
+            else resolve_wall_clock_or_422(payload.call_time, event.time_zone)
+        )
     call_time_changed = event_team.call_time != call_time
     actions = {action.assignment_id: action for action in payload.affected_volunteers}
     affected_assignments = [
@@ -182,7 +193,7 @@ def update_team_role_requirements(
     reserved_roles = {
         role_name: len(role.scheduled_users)
         + sum(
-            request.status == VolunteerRequestStatus.PENDING
+            request.status == "pending"
             and request.role_name == role_name
             for request in event_team.volunteer_requests
         )
@@ -221,10 +232,10 @@ def update_team_role_requirements(
 
     for request in event_team.volunteer_requests:
         if (
-            request.status == VolunteerRequestStatus.PENDING
+            request.status == "pending"
             and request.role_name not in payload.roles.root
         ):
-            request.status = VolunteerRequestStatus.RESOLVED
+            request.status = "resolved"
             db.add(request)
 
     db.add(event_team)

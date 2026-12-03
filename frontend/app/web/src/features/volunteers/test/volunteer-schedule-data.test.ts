@@ -20,6 +20,7 @@ const assignment = {
 	},
 	eventId: "event",
 	eventTitle: "Sunday Worship",
+	timeZone: "America/Chicago",
 	eventStartsAt: "2026-11-15T16:00:00Z",
 	ministryId: "ministry",
 	ministryName: "Music",
@@ -32,7 +33,7 @@ const assignment = {
 } satisfies MyVolunteerAssignmentResponse
 
 describe("toVolunteerScheduleData", () => {
-	it("uses the campus timezone and builds a maps destination from its address", () => {
+	it("uses the event timezone and builds a maps destination from the campus address", () => {
 		const schedule = toVolunteerScheduleData([assignment])
 
 		expect(schedule.assignments[0]).toMatchObject({

@@ -71,6 +71,7 @@ export const porphyraCatalog = {
 			"auth.continue": "Continue to Porphyra",
 			"auth.createAccount": "Need an account? Create one",
 			"common.all": "All",
+			"common.deviceLocalTime": "{time} on this device",
 			"common.close": "Close",
 			"common.hello": "hello",
 			"common.inspectStrings": "Inspect strings",
@@ -233,6 +234,35 @@ export const porphyraCatalog = {
 			"planning.createEventDescription":
 				"Add an upcoming event to a campus schedule. You can plan its teams after creating it.",
 			"planning.creatingEvent": "Creating event…",
+			"planning.eventSetupTitle": "Set up an event",
+			"planning.eventSetupDescription":
+				"Save the event first, then choose the ministries and teams participating in it.",
+			"planning.eventSetupStep.details": "Details",
+			"planning.eventSetupStep.ministries": "Ministries",
+			"planning.eventSetupStep.teams": "Teams",
+			"planning.eventDetails": "Event details",
+			"planning.eventDetailsDescription":
+				"Set when and where this event will happen. Saving creates a draft you can finish later.",
+			"planning.editEvent": "Edit event",
+			"planning.editEventDescription":
+				"Update the event details and service time.",
+			"planning.eventActions": "Event actions",
+			"planning.saveDraft": "Save draft",
+			"planning.saveAndContinue": "Save and continue",
+			"planning.chooseMinistries": "Choose ministries",
+			"planning.chooseMinistriesDescription":
+				"Select every ministry participating in this event, or continue without one.",
+			"planning.ministries": "Ministries",
+			"planning.chooseTeams": "Choose teams",
+			"planning.chooseTeamsDescription":
+				"Choose the participating teams. You can publish a simple event without teams.",
+			"planning.noMinistriesSelected":
+				"No ministries are selected. You can still publish this event.",
+			"planning.saveTeams": "Save teams",
+			"planning.publishEvent": "Publish event",
+			"planning.back": "Back",
+			"planning.draft": "Draft",
+			"planning.resumeSetup": "Resume event setup",
 			"planning.endsAtOptional": "Ends (optional)",
 			"planning.eventTitle": "Event title",
 			"planning.eventStartsAt": "Event starts at {time}",
@@ -286,9 +316,13 @@ export const porphyraCatalog = {
 			"planning.applyChanges": "Apply changes",
 			"planning.cancel": "Cancel",
 			"planning.callDate": "Call date",
+			"planning.arrivalTime": "Volunteer arrival time",
 			"planning.callTimeChangeDescription":
 				"Changing this asks every scheduled volunteer to confirm again.",
 			"planning.callTime": "Call time",
+			"planning.eventStartTime": "Event start",
+			"planning.eventStartArrivalDescription":
+				"Volunteers will be asked to arrive when the event starts.",
 			"planning.changeRole": "Change role",
 			"planning.chooseVolunteer": "Choose a volunteer for {role}.",
 			"planning.confirmVolunteerChanges": "Confirm volunteer changes",
@@ -319,6 +353,8 @@ export const porphyraCatalog = {
 			"planning.addRole": "Add role",
 			"planning.unableToLoad":
 				"Unable to load this schedule. Please try again.",
+			"planning.unableToSaveEvent":
+				"Unable to save this event. Please try again.",
 			"planning.unableToLoadChurches":
 				"Unable to load your churches. Please try again.",
 			"planning.volunteerDeclined": "{name} declined",
@@ -333,7 +369,9 @@ export const porphyraCatalog = {
 			"volunteers.allMyMinistries": "All my ministries",
 			"volunteers.campus": "Campus",
 			"volunteers.callTime": "Call time",
+			"volunteers.callTimeLabel": "Call time:",
 			"volunteers.availability": "Availability",
+			"volunteers.accept": "Accept",
 			"volunteers.decline": "Decline",
 			"volunteers.mySchedule": "My schedule",
 			"volunteers.eventStartsAt": "Event starts at",
@@ -364,7 +402,8 @@ export const porphyraCatalog = {
 			"volunteers.assignment": "assignment",
 			"volunteers.assignments": "assignments",
 			"volunteers.volunteerRequest": "Volunteer request",
-			"volunteers.respondToServiceRequest": "Respond to this service request.",
+			"volunteers.requestLocation": "{churchName}, {campusName}",
+			"volunteers.requestCallTime": "Call time: {time}",
 			"volunteers.responseNeeded": "Response needed",
 			"welcome.eyebrow": "Church planning by Acts 2:44 Technology",
 			"welcome.title": "Tools that help your church focus on ministry.",
