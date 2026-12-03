@@ -149,7 +149,7 @@ export const TeamCard = (props: TeamCardProps) => {
 											? `${roleName}: ${accepted} accepted and ${pending} pending of ${role.count}`
 											: `Schedule a volunteer for ${roleName}`
 									}
-									className="flex items-center justify-between rounded-md bg-secondary/60 px-3 py-2 text-left text-sm transition-colors enabled:cursor-pointer enabled:hover:bg-secondary enabled:focus-visible:outline-none enabled:focus-visible:ring-3 enabled:focus-visible:ring-ring/50 disabled:cursor-default"
+									className="flex items-center justify-between rounded-md bg-secondary/60 px-3 py-2 text-start text-sm transition-colors enabled:cursor-pointer enabled:hover:bg-secondary enabled:focus-visible:outline-none enabled:focus-visible:ring-3 enabled:focus-visible:ring-ring/50 disabled:cursor-default"
 									disabled={isFull}
 									key={roleName}
 									onClick={() => props.onSchedule(roleName)}
@@ -196,7 +196,7 @@ export const TeamCard = (props: TeamCardProps) => {
 										<LocalizationScope name="planning.replacement-request" key={request.id}>
 											<Button
 												aria-label={`Find a replacement for ${request.name} as ${request.roleName}`}
-												className="h-auto w-64 shrink-0 justify-start border-rejected/50 bg-rejected/10 p-3 text-left text-rejected hover:border-rejected hover:bg-rejected/15"
+												className="h-auto w-64 shrink-0 justify-start border-rejected/50 bg-rejected/10 p-3 text-start text-rejected hover:border-rejected hover:bg-rejected/15"
 												disabled={request.roleName === null}
 												onClick={() => {
 													if (request.roleName !== null) {

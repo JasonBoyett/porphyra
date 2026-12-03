@@ -130,7 +130,7 @@ export const EventSetup = (props: EventSetupProps) => {
 						return (
 							<li key={candidate}>
 								<button
-									className="flex w-full items-center gap-2 text-left text-sm disabled:cursor-not-allowed disabled:opacity-50"
+									className="flex w-full items-center gap-2 text-start text-sm disabled:cursor-not-allowed disabled:opacity-50"
 									disabled={!isAvailable || isPending}
 									onClick={() => changeStep(candidate)}
 									type="button"

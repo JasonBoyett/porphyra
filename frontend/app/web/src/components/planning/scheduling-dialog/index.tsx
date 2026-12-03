@@ -167,7 +167,7 @@ const VolunteerChoice = (props: {
 }) => (
 	<Button
 		aria-label={`Send ${props.volunteer.name} a request`}
-		className="h-auto justify-start whitespace-normal border-border bg-card p-3 text-left text-foreground hover:border-primary hover:bg-card"
+		className="h-auto justify-start whitespace-normal border-border bg-card p-3 text-start text-foreground hover:border-primary hover:bg-card"
 		disabled={props.isSending}
 		onClick={props.onClick}
 		variant="outline"
