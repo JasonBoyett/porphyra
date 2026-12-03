@@ -141,7 +141,7 @@ function EmojiPickerFooter({ className, ...props }: React.ComponentProps<"div">)
 							<span className="text-secondary-foreground truncate text-xs">{emoji.label}</span>
 						</>
 					) : (
-						<span className="text-muted-foreground ml-1.5 flex h-7 items-center truncate text-xs">
+						<span className="text-muted-foreground ms-1.5 flex h-7 items-center truncate text-xs">
 							Select an emoji…
 						</span>
 					)

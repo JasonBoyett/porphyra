@@ -35,7 +35,7 @@ export const DatedCard = ({
 		>
 			<time
 				aria-label={dateLabel}
-				className="flex flex-col items-center justify-center border-r bg-primary/8 p-5 max-sm:flex-row max-sm:justify-start max-sm:gap-2 max-sm:border-r-0 max-sm:border-b max-sm:px-5 max-sm:py-3"
+				className="flex flex-col items-center justify-center border-e bg-primary/8 p-5 max-sm:flex-row max-sm:justify-start max-sm:gap-2 max-sm:border-e-0 max-sm:border-b max-sm:px-5 max-sm:py-3"
 				dateTime={date.toISOString()}
 			>
 				<span className="font-medium text-primary text-sm">

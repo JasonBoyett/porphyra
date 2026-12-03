@@ -70,7 +70,7 @@ export const RosterVolunteer = (props: RosterVolunteerProps) => {
 	}
 
 	return (
-		<div className="porphyra-roster-item relative flex w-64 shrink-0 items-center gap-3 pr-9 text-secondary-foreground">
+		<div className="porphyra-roster-item relative flex w-64 shrink-0 items-center gap-3 pe-9 text-secondary-foreground">
 			<Avatar className="size-10">
 				<AvatarImage alt={`${props.name} profile`} src={props.avatarUrl} />
 				<AvatarFallback>
@@ -121,7 +121,7 @@ export const RosterVolunteer = (props: RosterVolunteerProps) => {
 						<DropdownMenuTrigger asChild>
 							<Button
 								aria-label={`Actions for ${props.name}`}
-								className="absolute top-2 right-2"
+								className="absolute top-2 end-2"
 								size="icon-xs"
 								variant="ghost"
 							>

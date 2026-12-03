@@ -101,8 +101,15 @@ Components must not build a second synchronization layer around those sources.
 - Use custom CSS only when Tailwind cannot express the needed behavior cleanly.
   Custom CSS should extend Tailwind rather than replace it, and should not grow
   into feature-wide styling systems.
+- Use logical direction (start/end: `ms-`, `pe-`, `start-`, `text-start`,
+  `border-s`, `rounded-e`, `marginInlineStart`, …) instead of physical
+  direction (left/right) so layouts mirror in right-to-left locales. The
+  `porphyra/logical-direction` lint rule enforces this. Physical direction
+  needs a distinct, documented reason, given as
+  `// eslint-disable-next-line porphyra/logical-direction -- <reason>`.
 - shadcn/ui is the base component primitive for the web application. Add
-  primitives through the shadcn CLI.
+  primitives through the shadcn CLI. `components.json` sets `"rtl": true`, so
+  the CLI generates logical-direction classes.
 - Use an existing shadcn primitive when it fits. When it does not, compose the
   required interface from shadcn primitives instead of building a hand-rolled
   replacement for an available primitive.

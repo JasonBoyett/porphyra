@@ -22,7 +22,7 @@ export const DevelopmentThemeSwitcher = () => {
 	return (
 		<div
 			aria-label="Development theme switcher"
-			className="fixed bottom-4 left-4 z-20 flex items-center gap-1 rounded-full border border-[color:var(--porphyra-surface-border)] bg-card/92 p-1 text-xs shadow-md backdrop-blur-md"
+			className="fixed bottom-4 start-4 z-20 flex items-center gap-1 rounded-full border border-[color:var(--porphyra-surface-border)] bg-card/92 p-1 text-xs shadow-md backdrop-blur-md"
 		>
 			<span className="px-2 text-muted-foreground">
 				Theme: {theme === "system" ? `System (${resolvedTheme ?? "light"})` : theme}
