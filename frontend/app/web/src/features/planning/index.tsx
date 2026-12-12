@@ -1,7 +1,8 @@
 import { useState } from "react"
 import { toast } from "sonner"
 
-import { apiClient, type CampusEventPlanningWithActions } from "@/api/client"
+import type { CampusEventPlanningWithActions } from "@/api/client"
+import type { ApiClient } from "@/api/client-types"
 import { EditEventDialog } from "@/components/planning/edit-event-dialog"
 import { PlanningScheduleBoard as PlanningScheduleBoardView } from "@/components/planning/planning-schedule-board"
 import type { ScheduleFilter } from "@/components/planning/planning-schedule-board/types"
@@ -9,10 +10,12 @@ import { SchedulingDialog } from "@/components/planning/scheduling-dialog"
 import { Localized, LocalizationScope, useSimpleLocalizedString } from "@/localization"
 
 export const PlanningScheduleBoard = (props: {
+	apiClient: ApiClient
 	churchId: string
 	eventId: string
 	onEventChange: (churchId: string, eventId: string) => void
 }) => {
+	const { apiClient } = props
 	const [ministry, setMinistry] = useState("All ministries")
 	const [filter, setFilter] = useState<ScheduleFilter>("all")
 	const [isEditingEvent, setIsEditingEvent] = useState(false)

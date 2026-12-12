@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
 
 import { act } from "react"
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { apiClient } from "@/api/client"
 import { asViewer, renderApplication, type RenderedApplication } from "@/test/helpers"
 import { findMockChurchByName, mockDatabase } from "@/test/mocks/api/database"
 
@@ -30,25 +29,53 @@ const waitFor = async (assertion: () => void) => {
 	throw lastError
 }
 
-const replaceGlobalClientWith = (client: RenderedApplication["apiClient"]) => {
-	const originalOperations = Object.fromEntries(
-		Object.keys(apiClient).map((key) => [key, apiClient[key as keyof typeof apiClient]]),
-	)
-	Object.assign(apiClient, client)
-	return () => Object.assign(apiClient, originalOperations)
-}
-
 describe("PlanningScheduleBoard", () => {
 	let rendered: RenderedApplication | undefined
-	let restoreApiClient: (() => void) | undefined
 	let originalPath = ""
+	const rejectNetwork = () => {
+		throw new Error("Planning tests must use the injected mock API client")
+	}
+	const fetchRequest = vi.fn(rejectNetwork)
+	const xhrRequest = vi.fn(rejectNetwork)
+
+	beforeEach(() => {
+		fetchRequest.mockClear()
+		xhrRequest.mockClear()
+		vi.stubGlobal("fetch", fetchRequest)
+		vi.spyOn(XMLHttpRequest.prototype, "send").mockImplementation(xhrRequest)
+	})
 
 	afterEach(async () => {
-		restoreApiClient?.()
-		restoreApiClient = undefined
-		if (rendered !== undefined) await rendered.unmount()
-		rendered = undefined
-		if (originalPath !== "") window.history.replaceState({}, "", originalPath)
+		try {
+			if (rendered !== undefined) await rendered.unmount()
+		} finally {
+			rendered = undefined
+			if (originalPath !== "") window.history.replaceState({}, "", originalPath)
+			vi.restoreAllMocks()
+			vi.unstubAllGlobals()
+		}
+		expect(fetchRequest).not.toHaveBeenCalled()
+		expect(xhrRequest).not.toHaveBeenCalled()
+	})
+
+	it("opens the event route directly using only the injected mock client", async () => {
+		const event = Object.values(mockDatabase.campusEvents).find(
+			(candidate) => candidate.title === "Sunday Worship Service",
+		)
+		expect(event).toBeDefined()
+		originalPath = `${window.location.pathname}${window.location.search}`
+		window.history.replaceState(
+			{},
+			"",
+			`/app/planning/churches/${event!.churchId}/events/${event!.id}`,
+		)
+		rendered = await renderApplication()
+
+		await waitFor(() => {
+			expect(rendered?.container.textContent).toContain("Sunday Worship Service")
+			expect(rendered?.container.textContent).toContain("Band")
+			expect(rendered?.container.textContent).toContain("Event actions")
+		})
 	})
 
 	it("presents church identity and campus context without redundant metadata", async () => {
@@ -78,7 +105,6 @@ describe("PlanningScheduleBoard", () => {
 		originalPath = `${window.location.pathname}${window.location.search}`
 		window.history.replaceState({}, "", "/app")
 		rendered = await renderApplication()
-		restoreApiClient = replaceGlobalClientWith(rendered.apiClient)
 
 		await act(async () => {
 			const event = Object.values(mockDatabase.campusEvents).find(
@@ -144,7 +170,6 @@ describe("PlanningScheduleBoard", () => {
 		originalPath = `${window.location.pathname}${window.location.search}`
 		window.history.replaceState({}, "", "/app")
 		rendered = await renderApplication()
-		restoreApiClient = replaceGlobalClientWith(rendered.apiClient)
 		const event = Object.values(mockDatabase.campusEvents).find(
 			(candidate) => candidate.title === "Sunday Worship Service",
 		)
@@ -210,7 +235,6 @@ describe("PlanningScheduleBoard", () => {
 		expect(initialMembership).toBeDefined()
 		const viewerEmail = mockDatabase.users[initialMembership!.userId].email
 		rendered = await asViewer(viewerEmail)
-		restoreApiClient = replaceGlobalClientWith(rendered.apiClient)
 		const event = Object.values(mockDatabase.campusEvents).find(
 			(candidate) => candidate.title === "Sunday Worship Service",
 		)
@@ -404,7 +428,6 @@ describe("PlanningScheduleBoard", () => {
 		originalPath = `${window.location.pathname}${window.location.search}`
 		window.history.replaceState({}, "", "/app")
 		rendered = await renderApplication()
-		restoreApiClient = replaceGlobalClientWith(rendered.apiClient)
 		for (const eventId of Object.keys(mockDatabase.campusEvents))
 			delete mockDatabase.campusEvents[eventId]
 
