@@ -22,8 +22,8 @@ async def lifespan(_: FastAPI):
     SQLModel.metadata.create_all(engine)
     if settings.environment == "development":
         maintain_seed_dates()
-    with Session(engine) as db:
-        seed_database(db)
+        with Session(engine) as db:
+            seed_database(db)
     yield
 
 
