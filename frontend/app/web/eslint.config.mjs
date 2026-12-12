@@ -37,4 +37,24 @@ export default tseslint.config(
 			"react-hooks/set-state-in-effect": "error",
 		},
 	},
+	{
+		files: ["src/**/*.{ts,tsx}"],
+		ignores: ["src/app-dependencies.ts"],
+		plugins: { "@typescript-eslint": tseslint.plugin },
+		rules: {
+			"@typescript-eslint/no-restricted-imports": [
+				"error",
+				{
+					patterns: [
+						{
+							group: ["@/api/client", "**/api/client", "**/api/client.ts"],
+							allowTypeImports: true,
+							message:
+								"Use the API client injected through route context or props. Only app-dependencies.ts may import the production client.",
+						},
+					],
+				},
+			],
+		},
+	},
 )
