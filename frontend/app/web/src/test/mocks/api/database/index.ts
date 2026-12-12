@@ -9,6 +9,7 @@
  */
 import seedJson from "../../../../../../../../server/api/app/seed/data.json"
 
+import { resolveSeedEventTimes, seedCallTime, type SeedEventSchedule } from "./seed-schedule"
 import type {
 	MockCampus,
 	MockChurch,
@@ -22,7 +23,7 @@ export type * from "./types"
 
 type SeedTeam = {
 	name: string
-	callTime: string | null
+	callTimeOffsetMinutes: number | null
 	notes: string[]
 	roles: Record<string, { emoji: string; count: number }>
 	volunteerRequests?: SeedVolunteerRequest[]
@@ -40,8 +41,7 @@ type SeedCampusEvent = {
 	title: string
 	description: string
 	campus: string
-	startsAt: string
-	endsAt: string
+	schedule: SeedEventSchedule
 	ministries: SeedEventMinistry[]
 }
 type SeedChurch = {
@@ -170,6 +170,7 @@ function buildInitialMockDatabase(data: SeedData): MockDatabase {
 				throw new Error(
 					`Seed event ${eventData.title} references unknown campus ${eventData.campus}.`,
 				)
+			const eventTimes = resolveSeedEventTimes(eventData.schedule, campus.location.timeZone)
 			const eventId = recordId("campus-event", campus.id, eventData.title)
 			database.campusEvents[eventId] = {
 				id: eventId,
@@ -178,8 +179,8 @@ function buildInitialMockDatabase(data: SeedData): MockDatabase {
 				title: eventData.title,
 				description: eventData.description,
 				timeZone: campus.location.timeZone,
-				startsAt: eventData.startsAt,
-				endsAt: eventData.endsAt,
+				startsAt: eventTimes.startsAt.toISOString(),
+				endsAt: eventTimes.endsAt.toISOString(),
 				status: "published",
 			}
 			for (const eventMinistryData of eventData.ministries) {
@@ -211,7 +212,7 @@ function buildInitialMockDatabase(data: SeedData): MockDatabase {
 						id: eventTeamId,
 						campusEventMinistryId: eventMinistryId,
 						teamId: team.id,
-						callTime: eventTeamData.callTime,
+						callTime: seedCallTime(eventTimes, eventTeamData.callTimeOffsetMinutes),
 						notes: eventTeamData.notes,
 						roleRequirements: eventTeamData.roles,
 					}
