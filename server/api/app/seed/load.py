@@ -28,6 +28,7 @@ from app.db.models import (
 from app.db.schemas import RoleTemplateData
 from app.permissions import ALL_PERMISSIONS
 from app.scheduling.roles import RoleAssignment, build_team_role_data
+from app.seed.schedule import resolve_seed_event_times
 
 _WEEKDAY_INDEX = {
     "MONDAY": 0,
@@ -68,8 +69,12 @@ def _campus_location_fields(campus_data: dict[str, Any]) -> _CampusLocationField
     }
 
 
-def seed_database(db: Session) -> None:
-    """Create the development data set without duplicating existing records."""
+def seed_database(db: Session, *, now: datetime | None = None) -> None:
+    """Create the development data set without duplicating existing records.
+
+    Event dates are resolved from each seed event's cron schedule relative to
+    `now`, so re-seeding rolls existing seed events forward to current dates.
+    """
     data = load_seed_data()
     development_user = data["developmentUser"]
     user = db.exec(
@@ -410,6 +415,9 @@ def seed_database(db: Session) -> None:
                     Campus.name == event_data["campus"],
                 )
             ).one()
+            event_times = resolve_seed_event_times(
+                event_data["schedule"], campus.time_zone, now
+            )
             event = db.exec(
                 select(CampusEvent).where(
                     CampusEvent.campus_id == campus.id,
@@ -423,16 +431,16 @@ def seed_database(db: Session) -> None:
                     title=event_data["title"],
                     description=event_data["description"],
                     time_zone=campus.time_zone,
-                    starts_at=datetime.fromisoformat(event_data["startsAt"]),
-                    ends_at=datetime.fromisoformat(event_data["endsAt"]),
+                    starts_at=event_times.starts_at,
+                    ends_at=event_times.ends_at,
                 )
                 db.add(event)
                 db.flush()
             else:
                 event.description = event_data["description"]
                 event.time_zone = campus.time_zone
-                event.starts_at = datetime.fromisoformat(event_data["startsAt"])
-                event.ends_at = datetime.fromisoformat(event_data["endsAt"])
+                event.starts_at = event_times.starts_at
+                event.ends_at = event_times.ends_at
 
             for event_ministry_data in event_data["ministries"]:
                 ministry = db.exec(
@@ -472,11 +480,8 @@ def seed_database(db: Session) -> None:
                             CampusEventTeam.team_id == team.id,
                         )
                     ).one_or_none()
-                    call_time_data = event_team_data["callTime"]
-                    call_time = (
-                        datetime.fromisoformat(call_time_data)
-                        if call_time_data is not None
-                        else None
+                    call_time = event_times.call_time(
+                        event_team_data["callTimeOffsetMinutes"]
                     )
                     if event_team is None:
                         event_team = CampusEventTeam(

@@ -12,7 +12,6 @@ from app.config import settings
 from app.db.engine import engine
 from app.errors import EmptyResponseError
 from app.seed.load import seed_database
-from app.seed.maintain import maintain_seed_dates
 from app.sync.call_key import reset_call_key, set_call_key
 from app.sync.contracts import sync_openapi_resources
 
@@ -21,7 +20,6 @@ from app.sync.contracts import sync_openapi_resources
 async def lifespan(_: FastAPI):
     SQLModel.metadata.create_all(engine)
     if settings.environment == "development":
-        maintain_seed_dates()
         with Session(engine) as db:
             seed_database(db)
     yield
