@@ -130,7 +130,8 @@
           }
         },
         "x-sync-tags": [
-          "dashboard"
+          "dashboard",
+          "campus-events"
         ]
       }
     },
@@ -969,6 +970,69 @@
         ]
       }
     },
+    "/api/v1/events/session-templates/{church_id}/{template_id}/usage": {
+      "get": {
+        "summary": "Get Template Usage",
+        "operationId": "getSessionTemplateUsage",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "church_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Church Id"
+            }
+          },
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Template Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TemplateUsage"
+                  },
+                  "title": "Response Getsessiontemplateusage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "campus-events",
+          "campus-event-planning"
+        ]
+      }
+    },
     "/api/v1/events/session-templates/{church_id}": {
       "post": {
         "summary": "Save Template",
@@ -1023,7 +1087,8 @@
           }
         },
         "x-sync-tags": [
-          "campus-events"
+          "campus-events",
+          "campus-event-planning"
         ]
       }
     },
@@ -1113,6 +1178,65 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RecurringSchedule"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "campus-events"
+        ]
+      }
+    },
+    "/api/v1/events/recurring/church/{church_id}": {
+      "post": {
+        "summary": "Save Church Series",
+        "description": "Set a pattern once for every campus.",
+        "operationId": "saveChurchSeries",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "church_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Church Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChurchSeriesInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChurchSeriesResponse"
                 }
               }
             }
@@ -2613,6 +2737,175 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampusEventResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "campus-events",
+          "campus-event-planning"
+        ]
+      }
+    },
+    "/api/v1/events/campus/{event_id}/sessions/{session_id}/confirm": {
+      "post": {
+        "summary": "Confirm Campus Event Session",
+        "operationId": "confirmCampusEventSession",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Event Id"
+            }
+          },
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampusEventResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "campus-events",
+          "campus-event-planning"
+        ]
+      }
+    },
+    "/api/v1/events/campus/{event_id}/sessions/{session_id}/delete": {
+      "post": {
+        "summary": "Delete Campus Event Session",
+        "description": "Delete a session that has not started. Past sessions are history.",
+        "operationId": "deleteCampusEventSession",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Event Id"
+            }
+          },
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampusEventResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "campus-events",
+          "campus-event-planning"
+        ]
+      }
+    },
+    "/api/v1/events/campus/{event_id}/detach-template": {
+      "post": {
+        "summary": "Detach Campus Event Template",
+        "description": "Make this date its own thing, so template changes no longer reach it.",
+        "operationId": "detachCampusEventTemplate",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Event Id"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -4422,6 +4715,11 @@
             "type": "string",
             "title": "Title"
           },
+          "isChurchWide": {
+            "type": "boolean",
+            "title": "Ischurchwide",
+            "default": false
+          },
           "timeZone": {
             "type": "string",
             "title": "Timezone"
@@ -4563,6 +4861,11 @@
       },
       "CampusEventListItem": {
         "properties": {
+          "isChurchWide": {
+            "type": "boolean",
+            "title": "Ischurchwide",
+            "default": false
+          },
           "sessions": {
             "items": {
               "$ref": "#/components/schemas/EventSessionResponse"
@@ -5646,6 +5949,232 @@
         ],
         "title": "ChurchResponse"
       },
+      "ChurchSeriesInput": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "default": ""
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "title": "Startdate"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "time",
+            "title": "Startsat"
+          },
+          "durationMinutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1440.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Durationminutes"
+          },
+          "recurrence": {
+            "$ref": "#/components/schemas/Recurrence"
+          },
+          "teams": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesTeam"
+            },
+            "type": "array",
+            "title": "Teams"
+          },
+          "isActive": {
+            "type": "boolean",
+            "title": "Isactive",
+            "default": true
+          },
+          "reminderDays": {
+            "type": "integer",
+            "maximum": 365.0,
+            "minimum": 0.0,
+            "title": "Reminderdays",
+            "description": "Days before an unplanned occurrence to remind planners; 0 is off.",
+            "default": 7
+          },
+          "severeDays": {
+            "type": "integer",
+            "maximum": 364.0,
+            "minimum": 0.0,
+            "title": "Severedays",
+            "default": 3
+          },
+          "visibilityDays": {
+            "type": "integer",
+            "maximum": 365.0,
+            "minimum": 1.0,
+            "title": "Visibilitydays",
+            "default": 30
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "expectedRevision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expectedrevision"
+          },
+          "sessionTemplateId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sessiontemplateid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "startDate",
+          "startsAt",
+          "recurrence",
+          "teams"
+        ],
+        "title": "ChurchSeriesInput"
+      },
+      "ChurchSeriesResponse": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "default": ""
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "title": "Startdate"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "time",
+            "title": "Startsat"
+          },
+          "durationMinutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1440.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Durationminutes"
+          },
+          "recurrence": {
+            "$ref": "#/components/schemas/Recurrence"
+          },
+          "teams": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesTeam"
+            },
+            "type": "array",
+            "title": "Teams"
+          },
+          "isActive": {
+            "type": "boolean",
+            "title": "Isactive",
+            "default": true
+          },
+          "reminderDays": {
+            "type": "integer",
+            "maximum": 365.0,
+            "minimum": 0.0,
+            "title": "Reminderdays",
+            "description": "Days before an unplanned occurrence to remind planners; 0 is off.",
+            "default": 7
+          },
+          "severeDays": {
+            "type": "integer",
+            "maximum": 364.0,
+            "minimum": 0.0,
+            "title": "Severedays",
+            "default": 3
+          },
+          "visibilityDays": {
+            "type": "integer",
+            "maximum": 365.0,
+            "minimum": 1.0,
+            "title": "Visibilitydays",
+            "default": 30
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "sessionTemplateId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sessiontemplateid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "startDate",
+          "startsAt",
+          "recurrence",
+          "teams",
+          "id",
+          "revision"
+        ],
+        "title": "ChurchSeriesResponse"
+      },
       "ConfirmScheduleRequest": {
         "properties": {
           "teamMembershipId": {
@@ -6339,11 +6868,6 @@
       },
       "EditSeriesInput": {
         "properties": {
-          "campusId": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Campusid"
-          },
           "title": {
             "type": "string",
             "maxLength": 200,
@@ -6388,26 +6912,6 @@
             "type": "array",
             "title": "Teams"
           },
-          "groupId": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Groupid"
-          },
-          "exemptUserIds": {
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "type": "array",
-            "title": "Exemptuserids"
-          },
           "isActive": {
             "type": "boolean",
             "title": "Isactive",
@@ -6435,6 +6939,36 @@
             "title": "Visibilitydays",
             "default": 30
           },
+          "campusId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Campusid"
+          },
+          "groupId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Groupid"
+          },
+          "exemptUserIds": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Exemptuserids"
+          },
+          "isChurchWide": {
+            "type": "boolean",
+            "title": "Ischurchwide",
+            "default": false
+          },
           "expectedRevision": {
             "type": "integer",
             "minimum": 1.0,
@@ -6443,12 +6977,12 @@
         },
         "type": "object",
         "required": [
-          "campusId",
           "title",
           "startDate",
           "startsAt",
           "recurrence",
           "teams",
+          "campusId",
           "expectedRevision"
         ],
         "title": "EditSeriesInput"
@@ -6630,6 +7164,23 @@
           "isPrimary": {
             "type": "boolean",
             "title": "Isprimary"
+          },
+          "isPending": {
+            "type": "boolean",
+            "title": "Ispending",
+            "default": false
+          },
+          "confirmBefore": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmbefore"
           },
           "disambiguation": {
             "anyOf": [
@@ -7625,6 +8176,13 @@
             "title": "Canmanagetemplates",
             "default": false
           },
+          "churchSeries": {
+            "items": {
+              "$ref": "#/components/schemas/ChurchSeriesResponse"
+            },
+            "type": "array",
+            "title": "Churchseries"
+          },
           "groups": {
             "items": {
               "$ref": "#/components/schemas/ServiceGroupResponse"
@@ -8060,6 +8618,27 @@
               }
             ],
             "title": "Expectedrevision"
+          },
+          "updateUpcoming": {
+            "type": "boolean",
+            "title": "Updateupcoming",
+            "default": false
+          },
+          "removeSessionIds": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Removesessionids"
+          },
+          "cancelScheduledSessionIds": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Cancelscheduledsessionids"
           }
         },
         "type": "object",
@@ -8350,11 +8929,6 @@
       },
       "SeriesInput": {
         "properties": {
-          "campusId": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Campusid"
-          },
           "title": {
             "type": "string",
             "maxLength": 200,
@@ -8399,26 +8973,6 @@
             "type": "array",
             "title": "Teams"
           },
-          "groupId": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Groupid"
-          },
-          "exemptUserIds": {
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "type": "array",
-            "title": "Exemptuserids"
-          },
           "isActive": {
             "type": "boolean",
             "title": "Isactive",
@@ -8445,6 +8999,36 @@
             "minimum": 1.0,
             "title": "Visibilitydays",
             "default": 30
+          },
+          "campusId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Campusid"
+          },
+          "groupId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Groupid"
+          },
+          "exemptUserIds": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Exemptuserids"
+          },
+          "isChurchWide": {
+            "type": "boolean",
+            "title": "Ischurchwide",
+            "default": false
           },
           "id": {
             "anyOf": [
@@ -8461,22 +9045,17 @@
         },
         "type": "object",
         "required": [
-          "campusId",
           "title",
           "startDate",
           "startsAt",
           "recurrence",
-          "teams"
+          "teams",
+          "campusId"
         ],
         "title": "SeriesInput"
       },
       "SeriesResponse": {
         "properties": {
-          "campusId": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Campusid"
-          },
           "title": {
             "type": "string",
             "maxLength": 200,
@@ -8521,26 +9100,6 @@
             "type": "array",
             "title": "Teams"
           },
-          "groupId": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Groupid"
-          },
-          "exemptUserIds": {
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "type": "array",
-            "title": "Exemptuserids"
-          },
           "isActive": {
             "type": "boolean",
             "title": "Isactive",
@@ -8567,6 +9126,55 @@
             "minimum": 1.0,
             "title": "Visibilitydays",
             "default": 30
+          },
+          "campusId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Campusid"
+          },
+          "groupId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Groupid"
+          },
+          "exemptUserIds": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Exemptuserids"
+          },
+          "isChurchWide": {
+            "type": "boolean",
+            "title": "Ischurchwide",
+            "default": false
+          },
+          "mainSessionTeams": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesTeam"
+            },
+            "type": "array",
+            "title": "Mainsessionteams"
+          },
+          "churchSeriesId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Churchseriesid"
           },
           "sessionTemplateId": {
             "anyOf": [
@@ -8635,12 +9243,12 @@
         },
         "type": "object",
         "required": [
-          "campusId",
           "title",
           "startDate",
           "startsAt",
           "recurrence",
           "teams",
+          "campusId",
           "id",
           "revision",
           "needsCustomization",
@@ -9479,6 +10087,14 @@
             "type": "boolean",
             "title": "Ispublic",
             "default": false
+          },
+          "teams": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesTeam"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Teams"
           }
         },
         "type": "object",
@@ -9487,6 +10103,59 @@
           "localStart"
         ],
         "title": "TemplateSlot"
+      },
+      "TemplateUsage": {
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sessionid"
+          },
+          "templateSessionId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Templatesessionid"
+          },
+          "eventId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Eventid"
+          },
+          "eventTitle": {
+            "type": "string",
+            "title": "Eventtitle"
+          },
+          "campusName": {
+            "type": "string",
+            "title": "Campusname"
+          },
+          "timeZone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Startsat"
+          },
+          "hasPeople": {
+            "type": "boolean",
+            "title": "Haspeople"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sessionId",
+          "templateSessionId",
+          "eventId",
+          "eventTitle",
+          "campusName",
+          "timeZone",
+          "startsAt",
+          "hasPeople"
+        ],
+        "title": "TemplateUsage",
+        "description": "An upcoming saved session that still follows a template session."
       },
       "UpdateCampusEventDraftRequest": {
         "properties": {

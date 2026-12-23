@@ -18,6 +18,7 @@ function ChurchEventsRoute() {
 	)
 	const saveSeries = apiClient.saveRecurringEvent.useMutation()
 	const editSeries = apiClient.editRecurringEvent.useMutation()
+	const saveChurchSeries = apiClient.saveChurchSeries.useMutation()
 	const syncEvent = apiClient.syncRecurringEvent.useMutation()
 	const saveOccurrence = apiClient.saveEventOccurrence.useMutation()
 	const dashboard = apiClient.getDashboard.useQuery()
@@ -54,6 +55,9 @@ function ChurchEventsRoute() {
 						await saveSeries.mutateAsync(input)
 					}}
 					onEditSeries={(input) => editSeries.mutateAsync(input)}
+					onSaveChurchSeries={async (input) => {
+						await saveChurchSeries.mutateAsync({ ...input, church_id: churchId })
+					}}
 					onSyncEvent={async (input) => {
 						await syncEvent.mutateAsync(input)
 					}}

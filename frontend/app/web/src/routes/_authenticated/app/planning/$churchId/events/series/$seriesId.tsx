@@ -30,6 +30,16 @@ function SeriesRoute() {
 		{ refetchInterval: seriesRefreshInterval },
 	)
 	const events = apiClient.getCampusEvents.useQuery()
+	const current = schedule.data?.series.find((item) => item.id === seriesId)
+	const templateId = current?.sessionTemplateId
+	const churchSeries = schedule.data?.churchSeries?.find(
+		(item) => item.id === current?.churchSeriesId,
+	)
+	const saveChurchSeries = apiClient.saveChurchSeries.useMutation()
+	const usage = apiClient.getSessionTemplateUsage.useQuery(
+		{ church_id: churchId, template_id: templateId ?? "" },
+		{ enabled: Boolean(templateId && schedule.data?.canManageTemplates) },
+	)
 	const link = apiClient.linkSessionTemplate.useMutation()
 	const saveTemplate = apiClient.saveSessionTemplate.useMutation()
 	const saveSeries = apiClient.saveRecurringEvent.useMutation()
@@ -46,10 +56,34 @@ function SeriesRoute() {
 			churchId={churchId}
 			church={dashboard.data?.churches.find((church) => church.id === churchId)}
 			series={schedule.data?.series.find((series) => series.id === seriesId)}
+			churchWide={
+				schedule.data?.canManageTemplates
+					? {
+							series: schedule.data.churchSeries ?? [],
+							onSave: async (input) => {
+								await saveChurchSeries.mutateAsync({ ...input, church_id: churchId })
+							},
+						}
+					: undefined
+			}
 			templateActions={{
 				templates: schedule.data?.templates ?? [],
+				usage: usage.data,
 				onLink: async (templateId) => {
-					await link.mutateAsync({ series_id: seriesId, templateId })
+					if (!current?.churchSeriesId) {
+						await link.mutateAsync({ series_id: seriesId, templateId })
+						return
+					}
+					// A series every campus follows takes its template from the church.
+					if (!churchSeries) throw new Error("Only church planners can change this")
+					const { id, revision, ...fields } = churchSeries
+					await saveChurchSeries.mutateAsync({
+						...fields,
+						id,
+						expectedRevision: revision,
+						sessionTemplateId: templateId,
+						church_id: churchId,
+					})
 				},
 				onSave: schedule.data?.canManageTemplates
 					? (input) => saveTemplate.mutateAsync({ ...input, church_id: churchId })

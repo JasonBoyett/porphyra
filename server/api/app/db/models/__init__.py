@@ -15,6 +15,7 @@ from app.db.models.church_role import (
     ChurchRoleAssignment,
     ChurchRolePermission,
 )
+from app.db.models.church_series import ChurchSeries
 from app.db.models.event_session import EventSession
 from app.db.models.invitation import Invitation, InvitationRole, InvitationTeam
 from app.db.models.ministry import Ministry
@@ -53,6 +54,7 @@ __all__ = [
     "CampusEventTeamVolunteer",
     "Church",
     "ChurchEvent",
+    "ChurchSeries",
     "ChurchEventMinistry",
     "ChurchEventTeam",
     "ChurchEventTeamVolunteer",

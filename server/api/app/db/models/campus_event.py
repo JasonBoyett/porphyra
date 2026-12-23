@@ -30,6 +30,7 @@ class CampusEvent(_EventBase, table=True):
     session_template_id: UUID | None = typed_field(
         default=None, nullable=True, foreign_key="sessiontemplate.id"
     )
+    is_church_wide: bool = typed_field(default=False)
     series_revision: int | None = typed_field(default=None, nullable=True)
     recurring_event_id: UUID | None = typed_field(
         default=None, foreign_key="recurringevent.id", nullable=True
@@ -58,7 +59,7 @@ class CampusEvent(_EventBase, table=True):
         if not super().has_ended(now):
             return False
         for item in self.sessions:
-            if not item.is_primary:
+            if not item.is_primary and not item.has_lapsed(self, now):
                 start, end = item.window(self)
                 cutoff = (
                     end + timedelta(hours=1) if end else start + timedelta(hours=24)
@@ -69,4 +70,9 @@ class CampusEvent(_EventBase, table=True):
 
     @property
     def _planned_teams(self) -> Sequence[_EventTeamBase]:
-        return [team for ministry in self.ministries for team in ministry.teams]
+        return [
+            team
+            for ministry in self.ministries
+            for team in ministry.teams
+            if not team.session.is_pending
+        ]

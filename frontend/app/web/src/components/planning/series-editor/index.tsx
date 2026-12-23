@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react"
-import type { Recurrence, SeriesTeam } from "@porphyra/frontend/api/types"
+import type { Recurrence } from "@porphyra/frontend/api/types"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -15,17 +15,12 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { dateTimeLocalValue } from "@/lib/date-time"
-import { ComputedText, Localized } from "@/localization"
+import { ComputedText, Localized, useSimpleLocalizedString } from "@/localization"
 import { RepeatFields } from "./repeat-fields"
 import { TeamFields } from "./team-fields"
+import { serializeTeam, toDrafts } from "./team-drafts"
 import { SeriesImpactReview } from "../series-impact-review"
-import type { AffectedEvent, SeriesEditorProps, TeamDraft } from "./types"
-
-function serializeTeam(team: TeamDraft): SeriesTeam {
-	const roles = Object.fromEntries(team.roles.map(({ name, ...role }) => [name.trim(), role]))
-	if (Object.keys(roles).length !== team.roles.length) throw new Error("Duplicate role")
-	return { ...team, roles }
-}
+import type { AffectedEvent, SeriesAudience, SeriesEditorProps, TeamDraft } from "./types"
 
 export function SeriesEditor({
 	church,
@@ -33,9 +28,23 @@ export function SeriesEditor({
 	series,
 	occurrence,
 	edit,
+	churchWide,
 	onSave,
 	onClose,
 }: SeriesEditorProps) {
+	const [audience, setAudience] = useState<SeriesAudience>(() => {
+		if (series) {
+			if (series.churchSeriesId) return "every"
+			return series.isChurchWide ? "shared" : "campus"
+		}
+		return churchWide ? "every" : "campus"
+	})
+	const churchSeries = churchWide?.series.find((item) => item.id === series?.churchSeriesId)
+	// Only people who manage the whole church may change what every campus follows.
+	const locked = !occurrence && !!series?.churchSeriesId && !churchSeries
+	const everyCampusLabel = useSimpleLocalizedString("series.audienceEvery")
+	const sharedLabel = useSimpleLocalizedString("series.audienceShared")
+	const campusLabel = useSimpleLocalizedString("series.audienceCampus")
 	const [campusId, setCampusId] = useState(series?.campusId ?? campuses[0].id)
 	const zone =
 		campuses.find((c) => c.id === campusId)?.location.timeZone ?? campuses[0].location.timeZone
@@ -50,11 +59,9 @@ export function SeriesEditor({
 	const [rule, setRule] = useState<Recurrence>(
 		series?.recurrence ?? { freq: "WEEKLY", interval: 1 },
 	)
+	// A single date starts with everything its main session would be saved with.
 	const [teams, setTeams] = useState<TeamDraft[]>(() =>
-		(series?.teams ?? []).map((t) => ({
-			...t,
-			roles: Object.entries(t.roles).map(([name, role]) => ({ name, ...role })),
-		})),
+		toDrafts((occurrence ? series?.mainSessionTeams : undefined) ?? series?.teams ?? []),
 	)
 	const [active, setActive] = useState(series?.isActive ?? true)
 	const [warningDays, setWarningDays] = useState(String(series?.reminderDays ?? 7))
@@ -114,9 +121,18 @@ export function SeriesEditor({
 					visibilityDays: Number(form.get("visibilityDays")),
 					severeDays: Number(form.get("severeDays")),
 				}
-				if (series && edit) {
+				if (audience === "every" && churchWide) {
+					const { campusId: _campus, ...shared } = fields
+					await churchWide.onSave({
+						...shared,
+						id: churchSeries?.id,
+						expectedRevision: churchSeries?.revision,
+						sessionTemplateId: churchSeries?.sessionTemplateId,
+					})
+				} else if (series && edit) {
 					const plans = await edit.onEdit({
 						...fields,
+						isChurchWide: series.isChurchWide,
 						series_id: series.id,
 						expectedRevision: series.revision,
 					})
@@ -126,7 +142,7 @@ export function SeriesEditor({
 						return
 					}
 				} else {
-					await onSave({ ...fields, id: series?.id })
+					await onSave({ ...fields, id: series?.id, isChurchWide: audience === "shared" })
 				}
 			}
 			onClose()
@@ -189,9 +205,30 @@ export function SeriesEditor({
 								defaultValue={series?.description}
 							/>
 						</Field>
-						<Field>
+						{!occurrence && !series && churchWide && (
+							<Field>
+								<FieldLabel htmlFor="series-audience">
+									<Localized str="series.audience" />
+								</FieldLabel>
+								<NativeSelect
+									id="series-audience"
+									value={audience}
+									onChange={(e) => setAudience(e.target.value as SeriesAudience)}
+								>
+									<NativeSelectOption value="every" label={everyCampusLabel} />
+									<NativeSelectOption value="shared" label={sharedLabel} />
+									<NativeSelectOption value="campus" label={campusLabel} />
+								</NativeSelect>
+							</Field>
+						)}
+						{!occurrence && audience === "every" && (
+							<FieldDescription>
+								<Localized str={locked ? "series.everyLocked" : "series.everyHelp"} />
+							</FieldDescription>
+						)}
+						<Field className={audience === "every" && !occurrence ? "hidden" : undefined}>
 							<FieldLabel htmlFor="series-campus">
-								<Localized str="planning.campus" />
+								<Localized str={audience === "shared" ? "series.host" : "planning.campus"} />
 							</FieldLabel>
 							<NativeSelect
 								id="series-campus"
@@ -393,7 +430,7 @@ export function SeriesEditor({
 						<Button type="button" variant="outline" disabled={pending} onClick={onClose}>
 							<Localized str="planning.cancel" />
 						</Button>
-						<Button type="submit" disabled={pending}>
+						<Button type="submit" disabled={pending || locked}>
 							<Localized
 								str={occurrence ? (selected ? "series.send" : "planning.saveDraft") : "series.save"}
 							/>

@@ -7,6 +7,7 @@ import type { ApiClientTransport } from "@/api/client-types"
 
 import { sessionWindow, sessionsFor } from "../event-sessions"
 import { mockDatabase as db } from "../database"
+import { addSessionTeams, mainSessionTeams } from "../session-teams"
 import { resolveMockWallClock } from "../date-time"
 import { planningResponse } from "./getCampusEventPlanning"
 import { mockOperation as invite } from "./assignCampusEventVolunteer"
@@ -52,6 +53,7 @@ export const mockOperation: ApiClientTransport["saveEventOccurrence"] = async (i
 			timeZone: series.timeZone,
 			originalOccurrenceAt: input.originalOccurrenceAt,
 			recurringEventId: series.id,
+			isChurchWide: series.isChurchWide,
 			seriesRevision: series.revision,
 		}
 		const event = db.campusEvents[id]
@@ -78,29 +80,22 @@ export const mockOperation: ApiClientTransport["saveEventOccurrence"] = async (i
 							id: crypto.randomUUID(),
 							templateSessionId: slot.id,
 							isPrimary: false,
+							isPending: false,
 							durationMinutes: slot.durationMinutes ?? null,
 							...sessionWindow(event, { ...slot, disambiguation: "earlier" }),
 						},
 			)
 		}
-		for (const item of input.teams ?? series.teams) {
-			const ministryId = db.teams[item.teamId].ministryId
-			const group = `${id}:${ministryId}`
-			db.campusEventMinistries[group] = { id: group, campusEventId: id, ministryId }
-			const key = `${id}:${item.teamId}`
-			db.campusEventTeams[key] = {
-				id: key,
-				teamId: item.teamId,
-				campusEventMinistryId: group,
-				callTime: item.callTimeOffsetMinutes == null ? null : offset(item.callTimeOffsetMinutes),
-				notes: [...(item.notes ?? [])],
-				roleRequirements: Object.fromEntries(
-					Object.entries(item.roles).map(([name, role]) => [
-						name,
-						{ count: role.count, emoji: role.emoji ?? "" },
-					]),
-				),
-			}
+		const sessions = sessionsFor(event)
+		addSessionTeams(
+			id,
+			sessions.find((session) => session.isPrimary)!,
+			input.teams ?? mainSessionTeams(series.teams, template?.sessions[0].teams),
+		)
+		for (const session of sessions) {
+			if (session.isPrimary) continue
+			const slot = template?.sessions.find((item) => item.id === session.templateSessionId)
+			addSessionTeams(id, session, slot?.teams ?? [])
 		}
 		if (input.invitation) {
 			const member = db.teamMemberships[input.invitation.teamMembershipId]

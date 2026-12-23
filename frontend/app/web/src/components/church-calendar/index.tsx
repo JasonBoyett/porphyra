@@ -46,7 +46,8 @@ export function ChurchCalendar({
 	const previousMonthLabel = useSimpleLocalizedString("churchCalendar.previousMonth")
 	const nextMonthLabel = useSimpleLocalizedString("churchCalendar.nextMonth")
 
-	const entries = calendar ? buildEntries(calendar) : []
+	const [now] = useState(() => Date.now())
+	const entries = calendar ? buildEntries(calendar, now) : []
 	const markers = markersByDay(entries)
 	const visibleEntries = entries.filter((entry) =>
 		selectedDay === null ? entry.dayKey.startsWith(month) : entry.dayKey === selectedDay,

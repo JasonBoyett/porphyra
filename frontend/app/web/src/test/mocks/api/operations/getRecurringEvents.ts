@@ -8,10 +8,18 @@ import type { ApiClientTransport } from "@/api/client-types"
 import type { SeriesResponse } from "@porphyra/frontend/api/types"
 import { calendarRule } from "@/lib/recurrence"
 import { mockDatabase } from "../database"
+import { mainSessionTeams } from "../session-teams"
 import { resolveMockWallClock } from "../date-time"
 import { mockOperation as permissions } from "./getChurchPermissions"
 
-export function project(series: SeriesResponse): SeriesResponse {
+export function project(input: SeriesResponse): SeriesResponse {
+	const template = Object.values(mockDatabase.sessionTemplates)
+		.flatMap((templates) => Object.values(templates))
+		.find((item) => item.id === input.sessionTemplateId)
+	const series = {
+		...input,
+		mainSessionTeams: mainSessionTeams(input.teams, template?.sessions[0].teams),
+	}
 	const upcoming: string[] = []
 	if (!series.isActive)
 		return { ...series, upcoming, nextVisibilityAt: null, needsCustomization: false, urgency: null }
@@ -63,6 +71,9 @@ export const mockOperation: ApiClientTransport["getRecurringEvents"] = async (in
 		return { series: [], volunteers: [], canManageTemplates: false }
 	return {
 		canManageTemplates: true,
+		churchSeries: Object.values(mockDatabase.churchSeries ?? {})
+			.filter((item) => item.churchId === input.church_id)
+			.map(({ churchId: _church, ...item }) => item),
 		templates: Object.values(mockDatabase.sessionTemplates[input.church_id] ?? {}),
 		series: Object.values(mockDatabase.recurringEvents)
 			.filter((s) => mockDatabase.campuses[s.campusId].churchId === input.church_id)

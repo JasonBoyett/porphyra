@@ -42,6 +42,9 @@ export const SchedulingDialog = (props: SchedulingDialogProps) => {
 	if (role === undefined) return null
 
 	const isFull = role.scheduledUsers.length >= role.count
+	const session = props.event.sessions?.find((item) =>
+		team.sessionId ? item.id === team.sessionId : item.isPrimary,
+	)
 	const sendRequest = async (volunteer: PlannedVolunteer) => {
 		setError(null)
 		setSendingVolunteerId(volunteer.teamMembershipId)
@@ -110,6 +113,19 @@ export const SchedulingDialog = (props: SchedulingDialogProps) => {
 				<p className="text-sm text-muted-foreground">
 					<Localized str="planning.chooseVolunteer" values={{ role: roleName }} />
 				</p>
+
+				{session?.isPending && (
+					<Alert>
+						<AlertDescription>
+							<LocalizationScope name="planning.scheduling-dialog-confirms-session">
+								<Localized
+									str="sessions.alsoConfirms"
+									values={{ time: formatTime(session.startsAt, props.event.timeZone) }}
+								/>
+							</LocalizationScope>
+						</AlertDescription>
+					</Alert>
+				)}
 
 				{error !== null && (
 					<Alert variant="destructive">

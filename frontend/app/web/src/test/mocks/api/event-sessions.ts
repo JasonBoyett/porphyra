@@ -9,6 +9,7 @@ function primaryFor(event: MockCampusEvent): EventSessionResponse {
 		id: `primary-${event.id}`,
 		isPrimary: true,
 		isPublic: false,
+		isPending: false,
 		name: event.title,
 		dayOffset: 0,
 		localStart: timePartInTimeZone(event.startsAt, event.timeZone),
@@ -47,6 +48,24 @@ export function sessionWindow(
 	return { startsAt, endsAt }
 }
 
+/** Turn acceptances back into unanswered invitations. */
+function reinvite(teamId: string) {
+	for (const [key, assignment] of Object.entries(mockDatabase.campusEventTeamVolunteers)) {
+		if (assignment.campusEventTeamId !== teamId) continue
+		const id = `volunteer-request:${crypto.randomUUID()}`
+		mockDatabase.volunteerRequests[id] = {
+			id,
+			campusEventTeamId: teamId,
+			teamMembershipId: assignment.teamMembershipId,
+			roleName: assignment.roleName!,
+			roleEmoji: assignment.roleEmoji!,
+			status: "pending",
+			replacingId: null,
+		}
+		delete mockDatabase.campusEventTeamVolunteers[key]
+	}
+}
+
 export function shiftCalls(
 	eventId: string,
 	before: EventSessionResponse,
@@ -54,15 +73,14 @@ export function shiftCalls(
 ) {
 	const delta = Date.parse(after.startsAt) - Date.parse(before.startsAt)
 	if (!delta) return
-	for (const team of Object.values(mockDatabase.campusEventTeams)) {
-		if (
-			!team.callTime ||
-			mockDatabase.campusEventMinistries[team.campusEventMinistryId].campusEventId !== eventId
-		)
+	// Past sessions are history: nobody is asked to answer again.
+	const upcoming = Date.parse(before.startsAt) > Date.now()
+	for (const [teamId, team] of Object.entries(mockDatabase.campusEventTeams)) {
+		if (mockDatabase.campusEventMinistries[team.campusEventMinistryId].campusEventId !== eventId)
 			continue
-		if (team.sessionId ? team.sessionId === before.id : before.isPrimary) {
-			team.callTime = new Date(Date.parse(team.callTime) + delta).toISOString()
-		}
+		if (team.sessionId ? team.sessionId !== before.id : !before.isPrimary) continue
+		if (team.callTime) team.callTime = new Date(Date.parse(team.callTime) + delta).toISOString()
+		if (upcoming) reinvite(teamId)
 	}
 }
 

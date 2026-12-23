@@ -85,6 +85,9 @@ export type ChurchMembership = components["schemas"]["ChurchMembership"];
 export type ChurchPermissionSnapshot =
 	components["schemas"]["ChurchPermissionSnapshot"];
 export type ChurchResponse = components["schemas"]["ChurchResponse"];
+export type ChurchSeriesInput = components["schemas"]["ChurchSeriesInput"];
+export type ChurchSeriesResponse =
+	components["schemas"]["ChurchSeriesResponse"];
 export type ConfirmScheduleRequest =
 	components["schemas"]["ConfirmScheduleRequest"];
 export type CreateCampusEventRequest =
@@ -197,6 +200,7 @@ export type TeamRoleResponseData =
 	components["schemas"]["TeamRoleResponseData"];
 export type TemplateLink = components["schemas"]["TemplateLink"];
 export type TemplateSlot = components["schemas"]["TemplateSlot"];
+export type TemplateUsage = components["schemas"]["TemplateUsage"];
 export type UpdateCampusEventDraftRequest =
 	components["schemas"]["UpdateCampusEventDraftRequest"];
 export type UpdateCampusEventDraftStructureRequest =

@@ -24,12 +24,14 @@ from app.scheduling.roles import (
     build_team_role_data,
     same_requirements,
 )
+from app.scheduling.session_changes import retime_session_teams
 
 if TYPE_CHECKING:
     from app.api.v1.events.campus.recurring import SeriesFields
 
 
-def _update_roles(team: CampusEventTeam, requirements: RoleTemplateData) -> None:
+def replace_roles(team: CampusEventTeam, requirements: RoleTemplateData) -> bool:
+    """Swap the role requirements, unless that would push someone out."""
     assigned = [
         RoleAssignment(
             role_name=v.role_name, user_id=v.team_membership.church_membership.user_id
@@ -44,8 +46,9 @@ def _update_roles(team: CampusEventTeam, requirements: RoleTemplateData) -> None
     )
     for name, count in occupied.items():
         if name not in requirements.root or count > requirements.root[name].count:
-            raise HTTPException(409, "Review assigned roles before synchronizing.")
+            return False
     team.roles = build_team_role_data(requirements, assigned).model_dump(mode="json")
+    return True
 
 
 def sync_plan(
@@ -101,6 +104,14 @@ def sync_plan(
     except ValueError as error:
         raise HTTPException(422, str(error)) from error
 
+    retime_session_teams(
+        db,
+        event.primary_session,
+        previous_start=previous_start,
+        delta=shift,
+        now=now,
+    )
+
     before = {item.team_id: item for item in old.teams}
     current = {item.team_id: item for item in series.teams}
     ministries = {m.ministry_id: m for m in event.ministries}
@@ -118,8 +129,6 @@ def sync_plan(
                     409, "Review the team's volunteers before removing it."
                 )
             db.delete(team)
-        elif team.call_time:
-            team.call_time += shift
 
     for team_id, default in current.items():
         prior = before.get(team_id)
@@ -156,7 +165,8 @@ def sync_plan(
             )
         requirements = RoleTemplateData.model_validate(default.roles)
         if not prior or not same_requirements(prior.roles, requirements):
-            _update_roles(snapshot, requirements)
+            if not replace_roles(snapshot, requirements):
+                raise HTTPException(409, "Review assigned roles before synchronizing.")
 
     db.flush()
     for ministry in ministries.values():

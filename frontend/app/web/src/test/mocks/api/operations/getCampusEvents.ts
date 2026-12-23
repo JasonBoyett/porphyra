@@ -31,6 +31,7 @@ export const mockOperation: ApiClientTransport["getCampusEvents"] = async () => 
 			return {
 				id: event.id,
 				sessions: planning.sessions,
+				isChurchWide: event.isChurchWide ?? false,
 				recurringEventId: event.recurringEventId,
 				originalOccurrenceAt: event.originalOccurrenceAt,
 				seriesRevision: event.seriesRevision,

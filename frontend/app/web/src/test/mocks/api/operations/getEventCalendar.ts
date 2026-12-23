@@ -87,6 +87,7 @@ export const mockOperation: ApiClientTransport["getEventCalendar"] = async (inpu
 									campusId: campus.id,
 									campusName: campus.name,
 									title: series.title,
+									isChurchWide: series.isChurchWide ?? false,
 									timeZone: series.timeZone,
 									startsAt,
 									urgency:

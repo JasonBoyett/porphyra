@@ -7,7 +7,14 @@ import { ComputedText, Localized, useSimpleLocalizedString } from "@/localizatio
 import { TemplateEditor } from "./template-editor"
 import type { SessionTemplateProps } from "./types"
 
-export function SessionTemplate({ series, templates, onLink, onSave }: SessionTemplateProps) {
+export function SessionTemplate({
+	series,
+	church,
+	templates,
+	usage,
+	onLink,
+	onSave,
+}: SessionTemplateProps) {
 	const [editing, setEditing] = useState<"create" | "edit" | null>(null)
 	const [saving, setSaving] = useState(false)
 	const [failed, setFailed] = useState(false)
@@ -75,7 +82,16 @@ export function SessionTemplate({ series, templates, onLink, onSave }: SessionTe
 					<ul className="divide-y">
 						{linked.sessions.map((item) => (
 							<li key={item.id} className="flex flex-wrap items-center gap-3 py-2 text-sm">
-								<ComputedText value={item.name} />
+								<span className="flex flex-col">
+									<ComputedText value={item.name} />
+									<ComputedText
+										value={church.ministries
+											.flatMap((ministry) => ministry.teams)
+											.filter((team) => item.teams?.some((t) => t.teamId === team.id))
+											.map((team) => team.name)
+											.join(", ")}
+									/>
+								</span>
 								<span className="ms-auto">
 									<Localized
 										str="templates.when"
@@ -90,9 +106,11 @@ export function SessionTemplate({ series, templates, onLink, onSave }: SessionTe
 				{editing && onSave && (
 					<TemplateEditor
 						series={series}
+						church={church}
 						template={editing === "edit" ? linked : undefined}
 						onClose={() => setEditing(null)}
 						onSave={onSave}
+						usage={editing === "edit" ? usage : undefined}
 					/>
 				)}
 			</CardContent>

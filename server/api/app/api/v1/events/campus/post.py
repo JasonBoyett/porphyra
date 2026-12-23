@@ -1,3 +1,4 @@
+from datetime import datetime
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, status
@@ -18,6 +19,7 @@ from app.api.v1.events.schemas import (
     UpdateCampusEventRequest,
 )
 from app.auth import CurrentUser
+from app.clock import Now
 from app.db.models import (
     Campus,
     CampusEvent,
@@ -28,6 +30,7 @@ from app.db.models import (
 )
 from app.permissions import require_action
 from app.scheduling.event_sessions import sync_event_sessions
+from app.scheduling.session_changes import retime_session_teams
 from app.schemas import EventStatus
 from app.sync.audience import church_member_user_ids, permitted_church_member_user_ids
 from app.sync.openapi import sync_tags
@@ -76,6 +79,7 @@ def _update_event_details(
     user: CurrentUser,
     *,
     draft_visibility: bool,
+    now: datetime,
 ) -> CampusEventResponse:
     campus = db.exec(
         select(Campus).where(
@@ -145,10 +149,9 @@ def _update_event_details(
         event.primary_session.template_session_id = None
     for item in event.sessions:
         shift = item.window(event)[0] - previous[item.id]
-        if shift:
-            for team in item.campus_teams:
-                if team.call_time is not None:
-                    team.call_time += shift
+        retime_session_teams(
+            db, item, previous_start=previous[item.id], delta=shift, now=now
+        )
     db.add(event)
     db.flush()
     sync_recipient_ids = (
@@ -183,6 +186,7 @@ def update_campus_event(
     payload: UpdateCampusEventRequest,
     db: DatabaseSession,
     user: CurrentUser,
+    now: Now,
 ) -> CampusEventResponse:
     event = db.get(CampusEvent, event_id)
     if event is None:
@@ -203,6 +207,7 @@ def update_campus_event(
         db,
         user,
         draft_visibility=False,
+        now=now,
     )
 
 
@@ -322,6 +327,7 @@ def update_campus_event_draft(
     payload: UpdateCampusEventDraftRequest,
     db: DatabaseSession,
     user: CurrentUser,
+    now: Now,
 ) -> CampusEventResponse:
     event = _editable_draft(event_id, db, user)
     return _update_event_details(
@@ -330,6 +336,7 @@ def update_campus_event_draft(
         db,
         user,
         draft_visibility=True,
+        now=now,
     )
 
 

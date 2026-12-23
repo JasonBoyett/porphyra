@@ -253,6 +253,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/events/session-templates/{church_id}/{template_id}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Template Usage */
+        get: operations["getSessionTemplateUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/events/session-templates/{church_id}": {
         parameters: {
             query?: never;
@@ -298,6 +315,26 @@ export interface paths {
         get: operations["getRecurringEvents"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/recurring/church/{church_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save Church Series
+         * @description Set a pattern once for every campus.
+         */
+        post: operations["saveChurchSeries"];
         delete?: never;
         options?: never;
         head?: never;
@@ -805,6 +842,63 @@ export interface paths {
         put?: never;
         /** Save Campus Event Session */
         post: operations["saveCampusEventSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/campus/{event_id}/sessions/{session_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm Campus Event Session */
+        post: operations["confirmCampusEventSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/campus/{event_id}/sessions/{session_id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete Campus Event Session
+         * @description Delete a session that has not started. Past sessions are history.
+         */
+        post: operations["deleteCampusEventSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/campus/{event_id}/detach-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Detach Campus Event Template
+         * @description Make this date its own thing, so template changes no longer reach it.
+         */
+        post: operations["detachCampusEventTemplate"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1385,6 +1479,11 @@ export interface components {
             campusName: string;
             /** Title */
             title: string;
+            /**
+             * Ischurchwide
+             * @default false
+             */
+            isChurchWide: boolean;
             /** Timezone */
             timeZone: string;
             /**
@@ -1422,6 +1521,11 @@ export interface components {
         };
         /** CampusEventListItem */
         CampusEventListItem: {
+            /**
+             * Ischurchwide
+             * @default false
+             */
+            isChurchWide: boolean;
             /** Sessions */
             sessions?: components["schemas"]["EventSessionResponse"][];
             /** Seriesrevision */
@@ -1848,6 +1952,113 @@ export interface components {
             /** Campuses */
             campuses: components["schemas"]["CampusResponse"][];
         };
+        /** ChurchSeriesInput */
+        ChurchSeriesInput: {
+            /** Title */
+            title: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Startdate
+             * Format: date
+             */
+            startDate: string;
+            /**
+             * Startsat
+             * Format: time
+             */
+            startsAt: string;
+            /** Durationminutes */
+            durationMinutes?: number | null;
+            recurrence: components["schemas"]["Recurrence"];
+            /** Teams */
+            teams: components["schemas"]["SeriesTeam"][];
+            /**
+             * Isactive
+             * @default true
+             */
+            isActive: boolean;
+            /**
+             * Reminderdays
+             * @description Days before an unplanned occurrence to remind planners; 0 is off.
+             * @default 7
+             */
+            reminderDays: number;
+            /**
+             * Severedays
+             * @default 3
+             */
+            severeDays: number;
+            /**
+             * Visibilitydays
+             * @default 30
+             */
+            visibilityDays: number;
+            /** Id */
+            id?: string | null;
+            /** Expectedrevision */
+            expectedRevision?: number | null;
+            /** Sessiontemplateid */
+            sessionTemplateId?: string | null;
+        };
+        /** ChurchSeriesResponse */
+        ChurchSeriesResponse: {
+            /** Title */
+            title: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Startdate
+             * Format: date
+             */
+            startDate: string;
+            /**
+             * Startsat
+             * Format: time
+             */
+            startsAt: string;
+            /** Durationminutes */
+            durationMinutes?: number | null;
+            recurrence: components["schemas"]["Recurrence"];
+            /** Teams */
+            teams: components["schemas"]["SeriesTeam"][];
+            /**
+             * Isactive
+             * @default true
+             */
+            isActive: boolean;
+            /**
+             * Reminderdays
+             * @description Days before an unplanned occurrence to remind planners; 0 is off.
+             * @default 7
+             */
+            reminderDays: number;
+            /**
+             * Severedays
+             * @default 3
+             */
+            severeDays: number;
+            /**
+             * Visibilitydays
+             * @default 30
+             */
+            visibilityDays: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Revision */
+            revision: number;
+            /** Sessiontemplateid */
+            sessionTemplateId?: string | null;
+        };
         /** ConfirmScheduleRequest */
         ConfirmScheduleRequest: {
             /**
@@ -2129,11 +2340,6 @@ export interface components {
         };
         /** EditSeriesInput */
         EditSeriesInput: {
-            /**
-             * Campusid
-             * Format: uuid
-             */
-            campusId: string;
             /** Title */
             title: string;
             /**
@@ -2156,10 +2362,6 @@ export interface components {
             recurrence: components["schemas"]["Recurrence"];
             /** Teams */
             teams: components["schemas"]["SeriesTeam"][];
-            /** Groupid */
-            groupId?: string | null;
-            /** Exemptuserids */
-            exemptUserIds?: string[];
             /**
              * Isactive
              * @default true
@@ -2181,6 +2383,20 @@ export interface components {
              * @default 30
              */
             visibilityDays: number;
+            /**
+             * Campusid
+             * Format: uuid
+             */
+            campusId: string;
+            /** Groupid */
+            groupId?: string | null;
+            /** Exemptuserids */
+            exemptUserIds?: string[];
+            /**
+             * Ischurchwide
+             * @default false
+             */
+            isChurchWide: boolean;
             /** Expectedrevision */
             expectedRevision: number;
         };
@@ -2251,6 +2467,13 @@ export interface components {
             isPublic: boolean;
             /** Isprimary */
             isPrimary: boolean;
+            /**
+             * Ispending
+             * @default false
+             */
+            isPending: boolean;
+            /** Confirmbefore */
+            confirmBefore?: string | null;
             /** Disambiguation */
             disambiguation?: ("earlier" | "later") | null;
             /** Dayoffset */
@@ -2606,6 +2829,8 @@ export interface components {
              * @default false
              */
             canManageTemplates: boolean;
+            /** Churchseries */
+            churchSeries?: components["schemas"]["ChurchSeriesResponse"][];
             /** Groups */
             groups?: components["schemas"]["ServiceGroupResponse"][];
             /** Series */
@@ -2792,6 +3017,15 @@ export interface components {
             id?: string | null;
             /** Expectedrevision */
             expectedRevision?: number | null;
+            /**
+             * Updateupcoming
+             * @default false
+             */
+            updateUpcoming: boolean;
+            /** Removesessionids */
+            removeSessionIds?: string[];
+            /** Cancelscheduledsessionids */
+            cancelScheduledSessionIds?: string[];
         };
         /** ScheduleMinistryRequest */
         ScheduleMinistryRequest: {
@@ -2907,11 +3141,6 @@ export interface components {
         };
         /** SeriesInput */
         SeriesInput: {
-            /**
-             * Campusid
-             * Format: uuid
-             */
-            campusId: string;
             /** Title */
             title: string;
             /**
@@ -2934,10 +3163,6 @@ export interface components {
             recurrence: components["schemas"]["Recurrence"];
             /** Teams */
             teams: components["schemas"]["SeriesTeam"][];
-            /** Groupid */
-            groupId?: string | null;
-            /** Exemptuserids */
-            exemptUserIds?: string[];
             /**
              * Isactive
              * @default true
@@ -2959,16 +3184,25 @@ export interface components {
              * @default 30
              */
             visibilityDays: number;
+            /**
+             * Campusid
+             * Format: uuid
+             */
+            campusId: string;
+            /** Groupid */
+            groupId?: string | null;
+            /** Exemptuserids */
+            exemptUserIds?: string[];
+            /**
+             * Ischurchwide
+             * @default false
+             */
+            isChurchWide: boolean;
             /** Id */
             id?: string | null;
         };
         /** SeriesResponse */
         SeriesResponse: {
-            /**
-             * Campusid
-             * Format: uuid
-             */
-            campusId: string;
             /** Title */
             title: string;
             /**
@@ -2991,10 +3225,6 @@ export interface components {
             recurrence: components["schemas"]["Recurrence"];
             /** Teams */
             teams: components["schemas"]["SeriesTeam"][];
-            /** Groupid */
-            groupId?: string | null;
-            /** Exemptuserids */
-            exemptUserIds?: string[];
             /**
              * Isactive
              * @default true
@@ -3016,6 +3246,24 @@ export interface components {
              * @default 30
              */
             visibilityDays: number;
+            /**
+             * Campusid
+             * Format: uuid
+             */
+            campusId: string;
+            /** Groupid */
+            groupId?: string | null;
+            /** Exemptuserids */
+            exemptUserIds?: string[];
+            /**
+             * Ischurchwide
+             * @default false
+             */
+            isChurchWide: boolean;
+            /** Mainsessionteams */
+            mainSessionTeams?: components["schemas"]["SeriesTeam"][];
+            /** Churchseriesid */
+            churchSeriesId?: string | null;
             /** Sessiontemplateid */
             sessionTemplateId?: string | null;
             /**
@@ -3364,6 +3612,42 @@ export interface components {
              * @default false
              */
             isPublic: boolean;
+            /** Teams */
+            teams?: components["schemas"]["SeriesTeam"][];
+        };
+        /**
+         * TemplateUsage
+         * @description An upcoming saved session that still follows a template session.
+         */
+        TemplateUsage: {
+            /**
+             * Sessionid
+             * Format: uuid
+             */
+            sessionId: string;
+            /**
+             * Templatesessionid
+             * Format: uuid
+             */
+            templateSessionId: string;
+            /**
+             * Eventid
+             * Format: uuid
+             */
+            eventId: string;
+            /** Eventtitle */
+            eventTitle: string;
+            /** Campusname */
+            campusName: string;
+            /** Timezone */
+            timeZone: string;
+            /**
+             * Startsat
+             * Format: date-time
+             */
+            startsAt: string;
+            /** Haspeople */
+            hasPeople: boolean;
         };
         /** UpdateCampusEventDraftRequest */
         UpdateCampusEventDraftRequest: {
@@ -4253,6 +4537,38 @@ export interface operations {
             };
         };
     };
+    getSessionTemplateUsage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                church_id: string;
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateUsage"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     saveSessionTemplate: {
         parameters: {
             query?: never;
@@ -4341,6 +4657,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecurringSchedule"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    saveChurchSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                church_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChurchSeriesInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChurchSeriesResponse"];
                 };
             };
             /** @description Validation Error */
@@ -5286,6 +5637,101 @@ export interface operations {
                 "application/json": components["schemas"]["SaveCampusEventSessionRequest"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampusEventResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirmCampusEventSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampusEventResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deleteCampusEventSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampusEventResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    detachCampusEventTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

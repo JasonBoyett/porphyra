@@ -26,6 +26,8 @@ def event_session_responses(
                 name=item.name,
                 is_public=item.is_public,
                 is_primary=item.is_primary,
+                is_pending=item.is_pending,
+                confirm_before=item.confirm_before(event),
                 day_offset=timing.day_offset,
                 local_start=timing.starts_at,
                 duration_minutes=timing.duration_minutes,

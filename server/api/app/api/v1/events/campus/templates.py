@@ -5,12 +5,13 @@ from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException
-from pydantic import Field
+from pydantic import AwareDatetime, Field
 from sqlmodel import col, update
 
 from app.api.v1.dependencies.church_membership import get_church_membership_or_404
 from app.api.v1.dependencies.database import DatabaseSession
 from app.auth import CurrentUser
+from app.clock import Now
 from app.db.models import (
     CampusEvent,
     EventSession,
@@ -21,7 +22,15 @@ from app.db.models import (
 from app.db.schemas import SessionTime
 from app.permissions import require_action
 from app.scheduling.event_sessions import resolved_fold
-from app.schemas import ApiModel
+from app.scheduling.session_teams import SeriesTeam, link_roles, validate_teams
+from app.scheduling.template_sync import (
+    add_pending,
+    has_people,
+    remove_template_sessions,
+    upcoming_linked,
+    update_linked,
+)
+from app.schemas import ApiModel, TimeZoneName
 from app.sync.audience import church_member_user_ids
 from app.sync.openapi import sync_tags
 from app.sync.publish import publish
@@ -36,6 +45,7 @@ class TemplateSlot(ApiModel):
     local_start: time
     duration_minutes: int | None = Field(default=None, gt=0, le=1440)
     is_public: bool = False
+    teams: list[SeriesTeam] = Field(default_factory=list, max_length=100)
 
 
 class TemplateFields(ApiModel):
@@ -63,6 +73,7 @@ def template_details(template: SessionTemplate) -> SessionTemplateDetails:
                 day_offset=item.session_time.day_offset,
                 local_start=item.session_time.starts_at,
                 duration_minutes=item.session_time.duration_minutes,
+                teams=[SeriesTeam.model_validate(team) for team in item.teams],
             )
             for item in ordered
         ],
@@ -72,18 +83,71 @@ def template_details(template: SessionTemplate) -> SessionTemplateDetails:
 class SaveSessionTemplate(TemplateFields):
     id: UUID | None = None
     expected_revision: int | None = None
+    # Carry edited sessions onto saved dates that still follow the template.
+    update_upcoming: bool = False
+    # Saved sessions to remove along with a removed template session. Anything
+    # with people scheduled has to be named separately, so it is never implied.
+    remove_session_ids: list[UUID] = Field(default_factory=list)
+    cancel_scheduled_session_ids: list[UUID] = Field(default_factory=list)
+
+
+class TemplateUsage(ApiModel):
+    """An upcoming saved session that still follows a template session."""
+
+    session_id: UUID
+    template_session_id: UUID
+    event_id: UUID
+    event_title: str
+    campus_name: str
+    time_zone: TimeZoneName
+    starts_at: AwareDatetime
+    has_people: bool
+
+
+@router.get(
+    "/{church_id}/{template_id}/usage",
+    operation_id="getSessionTemplateUsage",
+    openapi_extra=sync_tags("campus-events", "campus-event-planning"),
+)
+def get_template_usage(
+    church_id: UUID,
+    template_id: UUID,
+    db: DatabaseSession,
+    user: CurrentUser,
+    now: Now,
+) -> list[TemplateUsage]:
+    membership = get_church_membership_or_404(church_id, user=user, db=db)
+    require_action(membership, db, action="events.manage", church_id=church_id)
+    template = SessionTemplate.get_or_404(db, template_id)
+    if template.church_id != church_id:
+        raise HTTPException(404)
+    return [
+        TemplateUsage(
+            session_id=session.id,
+            template_session_id=slot.id,
+            event_id=event.id,
+            event_title=event.title,
+            campus_name=event.campus.name,
+            time_zone=event.time_zone,
+            starts_at=session.window(event)[0],
+            has_people=has_people(session),
+        )
+        for slot in template.sessions
+        for event, session in upcoming_linked(db, slot.id, now)
+    ]
 
 
 @router.post(
     "/{church_id}",
     operation_id="saveSessionTemplate",
-    openapi_extra=sync_tags("campus-events"),
+    openapi_extra=sync_tags("campus-events", "campus-event-planning"),
 )
 def save_template(
     church_id: UUID,
     payload: SaveSessionTemplate,
     db: DatabaseSession,
     user: CurrentUser,
+    now: Now,
 ) -> SessionTemplateDetails:
     membership = get_church_membership_or_404(church_id, user=user, db=db)
     require_action(membership, db, action="events.manage", church_id=church_id)
@@ -111,6 +175,8 @@ def save_template(
         db.add(template)
     template.name = payload.name.strip()
     existing = {item.id: item for item in template.sessions}
+    added: list[TemplateSession] = []
+    changed: list[tuple[TemplateSession, bool, list[SeriesTeam]]] = []
     for index, slot in enumerate(payload.sessions):
         primary = index == 0
         if (
@@ -119,33 +185,58 @@ def save_template(
             or slot.local_start.microsecond
         ):
             raise HTTPException(422, "Use a name and a local clock time.")
-        if slot.id:
-            item = existing.pop(slot.id, None)
-            if item is None or item.is_primary != primary:
-                raise HTTPException(422, "Unknown, repeated or reordered main session.")
-        else:
-            if payload.id:
-                raise HTTPException(
-                    409,
-                    "Adding to an existing template requires pending-session review.",
-                )
-            item = TemplateSession(name=slot.name.strip(), is_primary=primary)
-            template.sessions.append(item)
-        item.name = slot.name.strip()
-        item.is_public = slot.is_public
-        item.timing = SessionTime(
+        timing = SessionTime(
             day_offset=slot.day_offset,
             starts_at=slot.local_start,
             duration_minutes=slot.duration_minutes,
         ).model_dump(mode="json")
-    if existing:
-        raise HTTPException(
-            409, "Removing sessions requires reviewing scheduled people."
-        )
+        validate_teams(slot.teams, church_id, db)
+        link_roles(slot.teams, db)
+        teams = [team.model_dump(mode="json") for team in slot.teams]
+        if slot.id:
+            item = existing.pop(slot.id, None)
+            if item is None or item.is_primary != primary:
+                raise HTTPException(422, "Unknown, repeated or reordered main session.")
+            retimed = item.timing != timing
+            if (
+                retimed
+                or item.name != slot.name.strip()
+                or item.is_public != slot.is_public
+                or item.teams != teams
+            ):
+                previous = [SeriesTeam.model_validate(team) for team in item.teams]
+                changed.append((item, retimed, previous))
+        else:
+            item = TemplateSession(name=slot.name.strip(), is_primary=primary)
+            template.sessions.append(item)
+            if payload.id:
+                added.append(item)
+        item.name = slot.name.strip()
+        item.is_public = slot.is_public
+        item.timing = timing
+        item.teams = teams
+    if any(item.is_primary for item in existing.values()):
+        raise HTTPException(422, "The main session cannot be removed.")
+    db.flush()
+    remove_template_sessions(
+        db,
+        list(existing.values()),
+        remove=set(payload.remove_session_ids),
+        cancel_scheduled=set(payload.cancel_scheduled_session_ids),
+        now=now,
+    )
+    for item in existing.values():
+        template.sessions.remove(item)
+        db.delete(item)
+    if payload.update_upcoming:
+        for item, retimed, previous in changed:
+            update_linked(db, item, retimed=retimed, previous_teams=previous, now=now)
+    for item in added:
+        add_pending(db, template, item, now)
     db.flush()
     response = publish(
         template_details(template),
-        tags=("campus-events",),
+        tags=("campus-events", "campus-event-planning"),
         recipients=church_member_user_ids(db, church_id),
         session=db,
     )
@@ -175,6 +266,8 @@ def link_template(
         church_id=church_id,
         campus_id=series.campus_id,
     )
+    if series.church_series_id:
+        raise HTTPException(409, "Choose the template on the church series.")
     if payload.template_id is not None:
         template = SessionTemplate.get_or_404(db, payload.template_id)
         if template.church_id != church_id:

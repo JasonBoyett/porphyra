@@ -1,5 +1,6 @@
 import type { ApiClientTransport } from "@/api/client-types"
 import { mockDatabase } from "../database"
+import { addPending, removeSlot, updateLinked } from "../template-sync"
 import { mockOperation as permissions } from "./getChurchPermissions"
 
 export const mockOperation: ApiClientTransport["saveSessionTemplate"] = async (input) => {
@@ -16,12 +17,8 @@ export const mockOperation: ApiClientTransport["saveSessionTemplate"] = async (i
 		input.sessions.some((slot) => !slot.name.trim())
 	)
 		throw new Error("Invalid template")
-	if (
-		previous &&
-		(previous.sessions.length !== input.sessions.length ||
-			previous.sessions.some((item, i) => item.id !== input.sessions[i].id))
-	)
-		throw new Error("Review session changes")
+	if (previous && previous.sessions[0].id !== input.sessions[0].id)
+		throw new Error("The main session cannot be removed")
 	const id = input.id ?? crypto.randomUUID()
 	const template = {
 		id,
@@ -30,6 +27,27 @@ export const mockOperation: ApiClientTransport["saveSessionTemplate"] = async (i
 		sessions: input.sessions.map((slot) => ({ ...slot, id: slot.id ?? crypto.randomUUID() })),
 	}
 	templates[id] = template
+	if (previous) {
+		for (const old of previous.sessions) {
+			const next = template.sessions.find((slot) => slot.id === old.id)
+			if (!next) {
+				removeSlot(old.id!, input.removeSessionIds ?? [], input.cancelScheduledSessionIds ?? [])
+				continue
+			}
+			const retimed =
+				next.localStart !== old.localStart ||
+				next.dayOffset !== old.dayOffset ||
+				next.durationMinutes !== old.durationMinutes
+			const changed =
+				retimed ||
+				next.name !== old.name ||
+				next.isPublic !== old.isPublic ||
+				JSON.stringify(next.teams) !== JSON.stringify(old.teams)
+			if (changed && input.updateUpcoming) updateLinked(next, retimed, old)
+		}
+		for (const slot of template.sessions)
+			if (!previous.sessions.some((old) => old.id === slot.id)) addPending(id, slot)
+	}
 	for (const series of Object.values(mockDatabase.recurringEvents)) {
 		if (series.sessionTemplateId !== id) continue
 		series.startsAt = template.sessions[0].localStart

@@ -47,6 +47,7 @@ const planner: EventCalendarResponse = {
 			timeZone: "America/Chicago",
 			startsAt: "2026-12-24T23:00:00Z",
 			endsAt: null,
+			isChurchWide: false,
 			status: "published",
 			isStaffed: true,
 			isFullyStaffed: true,
@@ -60,6 +61,7 @@ const planner: EventCalendarResponse = {
 			title: "Kids ministry prep",
 			timeZone: "America/Chicago",
 			startsAt: "2026-12-22T00:00:00Z",
+			isChurchWide: false,
 			urgency: "severe",
 		},
 		{
@@ -69,6 +71,7 @@ const planner: EventCalendarResponse = {
 			title: "Sunday worship",
 			timeZone: "America/Chicago",
 			startsAt: "2026-12-27T16:00:00Z",
+			isChurchWide: false,
 			urgency: "warning",
 		},
 		{
@@ -78,6 +81,7 @@ const planner: EventCalendarResponse = {
 			title: "Sunday worship",
 			timeZone: "America/Chicago",
 			startsAt: "2027-01-03T16:00:00Z",
+			isChurchWide: false,
 			urgency: null,
 		},
 	],
@@ -150,6 +154,7 @@ describe("ChurchCalendar", () => {
 			{
 				id: "main",
 				isPrimary: true,
+				isPending: false,
 				isPublic: true,
 				name: event.title,
 				dayOffset: 0,
@@ -161,6 +166,7 @@ describe("ChurchCalendar", () => {
 			{
 				id: "sound-check",
 				isPrimary: false,
+				isPending: false,
 				isPublic: false,
 				name: "Sound check",
 				dayOffset: -2,

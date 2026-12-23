@@ -8,15 +8,53 @@ from app.api.v1.dependencies.database import DatabaseSession
 from app.api.v1.events._responses import campus_event_response
 from app.api.v1.events.schemas import CampusEventResponse, SaveCampusEventSessionRequest
 from app.auth import CurrentUser
+from app.clock import Now
 from app.db.models import CampusEvent, EventSession
 from app.db.schemas.session_time import SessionTime
 from app.permissions import require_action
-from app.scheduling.event_sessions import resolved_fold
+from app.scheduling.event_sessions import confirm_session, resolved_fold
+from app.scheduling.session_changes import delete_session, retime_session_teams
 from app.sync.audience import church_member_user_ids, permitted_church_member_user_ids
 from app.sync.openapi import sync_tags
 from app.sync.publish import publish
 
 router = APIRouter()
+
+
+def _editable_event(
+    event_id: UUID, db: DatabaseSession, user: CurrentUser
+) -> CampusEvent:
+    event = CampusEvent.get_or_404(db, event_id)
+    membership = get_church_membership_or_404(event.church_id, user=user, db=db)
+    require_action(
+        membership,
+        db,
+        action="events.manage",
+        church_id=event.church_id,
+        campus_id=event.campus_id,
+    )
+    if event.status not in {"draft", "published"}:
+        raise HTTPException(409, "Cancelled events cannot be edited.")
+    return event
+
+
+def _commit(event: CampusEvent, db: DatabaseSession) -> CampusEventResponse:
+    db.add(event)
+    db.flush()
+    recipients = (
+        permitted_church_member_user_ids(
+            db, event.church_id, action="events.manage", campus_id=event.campus_id
+        )
+        if event.status == "draft"
+        else church_member_user_ids(db, event.church_id)
+    )
+    response = publish(
+        campus_event_response(event, sync_recipient_ids=recipients),
+        tags=("campus-events", "campus-event-planning"),
+        session=db,
+    )
+    db.commit()
+    return response
 
 
 @router.post(
@@ -29,18 +67,9 @@ def save_campus_event_session(
     payload: SaveCampusEventSessionRequest,
     db: DatabaseSession,
     user: CurrentUser,
+    now: Now,
 ) -> CampusEventResponse:
-    event = CampusEvent.get_or_404(db, event_id)
-    membership = get_church_membership_or_404(event.church_id, user=user, db=db)
-    require_action(
-        membership,
-        db,
-        action="events.manage",
-        church_id=event.church_id,
-        campus_id=event.campus_id,
-    )
-    if event.status not in {"draft", "published"}:
-        raise HTTPException(409, "Cancelled events cannot be edited.")
+    event = _editable_event(event_id, db, user)
     if not payload.name.strip():
         raise HTTPException(422, "A session needs a name.")
     session = next((item for item in event.sessions if item.id == payload.id), None)
@@ -81,9 +110,13 @@ def save_campus_event_session(
         ):
             session.template_session_id = None
         previous_start, _ = session.window(event)
-        for team in session.campus_teams:
-            if team.call_time is not None:
-                team.call_time += start - previous_start
+        retime_session_teams(
+            db,
+            session,
+            previous_start=previous_start,
+            delta=start - previous_start,
+            now=now,
+        )
     session.name = payload.name.strip()
     session.is_public = payload.is_public
     session.timing = timing.model_dump(mode="json")
@@ -92,18 +125,65 @@ def save_campus_event_session(
     if session.is_primary:
         event.starts_at, event.ends_at = start, end
 
-    db.flush()
-    recipients = (
-        permitted_church_member_user_ids(
-            db, event.church_id, action="events.manage", campus_id=event.campus_id
-        )
-        if event.status == "draft"
-        else church_member_user_ids(db, event.church_id)
-    )
-    response = publish(
-        campus_event_response(event, sync_recipient_ids=recipients),
-        tags=("campus-events", "campus-event-planning"),
-        session=db,
-    )
-    db.commit()
-    return response
+    return _commit(event, db)
+
+
+@router.post(
+    "/{event_id}/sessions/{session_id}/confirm",
+    operation_id="confirmCampusEventSession",
+    openapi_extra=sync_tags("campus-events", "campus-event-planning"),
+)
+def confirm_campus_event_session(
+    event_id: UUID,
+    session_id: UUID,
+    db: DatabaseSession,
+    user: CurrentUser,
+    now: Now,
+) -> CampusEventResponse:
+    event = _editable_event(event_id, db, user)
+    session = next((item for item in event.sessions if item.id == session_id), None)
+    if session is None:
+        raise HTTPException(404, "Session does not belong to this event.")
+    confirm_session(session, event, now)
+    return _commit(event, db)
+
+
+@router.post(
+    "/{event_id}/sessions/{session_id}/delete",
+    operation_id="deleteCampusEventSession",
+    openapi_extra=sync_tags("campus-events", "campus-event-planning"),
+)
+def delete_campus_event_session(
+    event_id: UUID,
+    session_id: UUID,
+    db: DatabaseSession,
+    user: CurrentUser,
+    now: Now,
+) -> CampusEventResponse:
+    """Delete a session that has not started. Past sessions are history."""
+    event = _editable_event(event_id, db, user)
+    session = next((item for item in event.sessions if item.id == session_id), None)
+    if session is None:
+        raise HTTPException(404, "Session does not belong to this event.")
+    if session.is_primary:
+        raise HTTPException(409, "Cancel the event to remove its main session.")
+    if session.window(event)[0] <= now:
+        raise HTTPException(409, "Past sessions cannot be deleted.")
+    delete_session(db, event, session)
+    return _commit(event, db)
+
+
+@router.post(
+    "/{event_id}/detach-template",
+    operation_id="detachCampusEventTemplate",
+    openapi_extra=sync_tags("campus-events", "campus-event-planning"),
+)
+def detach_campus_event_template(
+    event_id: UUID, db: DatabaseSession, user: CurrentUser
+) -> CampusEventResponse:
+    """Make this date its own thing, so template changes no longer reach it."""
+    event = _editable_event(event_id, db, user)
+    event.session_template_id = None
+    for session in event.sessions:
+        session.template_session_id = None
+    return _commit(event, db)

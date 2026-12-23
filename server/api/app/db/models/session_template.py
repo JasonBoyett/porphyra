@@ -37,6 +37,8 @@ class TemplateSession(DatabaseModel, table=True):
     is_public: bool = False
     is_primary: bool = False
     timing: dict[str, object] = typed_field(sa_type=JSON, nullable=False)
+    # Described here, saved onto a date only when that date is.
+    teams: list[dict[str, object]] = typed_field(default_factory=list, sa_type=JSON)
 
     @property
     def session_time(self) -> SessionTime:

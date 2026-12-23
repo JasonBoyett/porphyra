@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { ComputedText, Localized, useTranslation } from "@/localization"
+import { AudienceBadge } from "../audience-badge"
 import type { ProjectedCardProps } from "./types"
 import { UrgencyBadge } from "../series-reminders/urgency-badge"
 
@@ -31,6 +32,7 @@ export function ProjectedCard({
 				<div className="flex flex-col gap-2">
 					<div className="flex flex-wrap gap-2">
 						{date === series.upcoming[0] && <UrgencyBadge series={series} />}
+						<AudienceBadge series={series} />
 						<Badge asChild variant="outline">
 							<Link
 								to="/app/planning/$churchId/events/series/$seriesId"

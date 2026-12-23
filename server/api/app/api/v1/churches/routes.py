@@ -26,6 +26,7 @@ from app.api.v1.churches.schemas import (
 )
 from app.api.v1.dependencies.church_membership import get_church_membership_or_404
 from app.api.v1.dependencies.database import DatabaseSession
+from app.api.v1.events.campus.recurring import follow_church_series
 from app.auth import CurrentUser
 from app.clock import Now
 from app.db.models import (
@@ -36,6 +37,7 @@ from app.db.models import (
     ChurchMembership,
     ChurchRole,
     ChurchRoleAssignment,
+    ChurchSeries,
     Ministry,
     RecurringEvent,
     RecurringEventTeam,
@@ -121,6 +123,11 @@ def _add_campus(
                 },
             )
         )
+    # A new campus picks up whatever the church already does everywhere.
+    for item in db.exec(
+        select(ChurchSeries).where(ChurchSeries.church_id == church.id)
+    ).all():
+        follow_church_series(db, item, campus, now)
     return campus
 
 
@@ -128,7 +135,7 @@ def _add_campus(
     "/{church_id}/campuses",
     operation_id="createCampus",
     status_code=status.HTTP_201_CREATED,
-    openapi_extra=sync_tags("dashboard"),
+    openapi_extra=sync_tags("dashboard", "campus-events"),
 )
 def create_campus(
     church_id: UUID,

@@ -3,6 +3,8 @@
 from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
+from fastapi import HTTPException
+
 from app.db.models import CampusEvent, ChurchEvent, EventSession
 from app.db.schemas.session_time import SessionTime
 from app.schemas.date_time import LocalTimeDisambiguation
@@ -13,6 +15,15 @@ def resolved_fold(local: datetime) -> LocalTimeDisambiguation | None:
     if local.replace(fold=0).utcoffset() == local.replace(fold=1).utcoffset():
         return None
     return "later" if local.fold else "earlier"
+
+
+def confirm_session(
+    session: EventSession, event: CampusEvent | ChurchEvent, now: datetime
+) -> None:
+    """Confirm a pending session, unless its day has already arrived."""
+    if session.has_lapsed(event, now):
+        raise HTTPException(409, "This session was not confirmed in time.")
+    session.is_pending = False
 
 
 def sync_event_sessions(event: CampusEvent | ChurchEvent) -> None:

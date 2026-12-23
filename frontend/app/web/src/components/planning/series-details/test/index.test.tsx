@@ -44,6 +44,7 @@ const series: SeriesResponse = {
 	visibilityDays: 30,
 	needsCustomization: false,
 	urgency: null,
+	isChurchWide: false,
 	timeZone: "America/Chicago",
 	upcoming: [occurrence],
 	nextVisibilityAt: null,
@@ -141,5 +142,119 @@ describe("SeriesDetails target date", () => {
 		})
 
 		expect(onCloseOccurrence).toHaveBeenCalledTimes(1)
+	})
+})
+
+describe("SeriesDetails template removal", () => {
+	const slot = { isPublic: false, dayOffset: 0, durationMinutes: null }
+	const template = {
+		id: "template-1",
+		name: "Sunday programme",
+		revision: 1,
+		sessions: [
+			{ ...slot, id: "worship", name: "Worship", localStart: "10:00:00" },
+			{ ...slot, id: "noon", name: "Noon", localStart: "12:00:00" },
+		],
+	}
+	// The review only formats this instant, so a fixed date is safe.
+	const usage = [
+		{
+			sessionId: "saved-noon",
+			templateSessionId: "noon",
+			eventId: "event-1",
+			eventTitle: "Sunday worship",
+			campusName: "Downtown",
+			timeZone: "America/Chicago",
+			startsAt: "2031-03-02T18:00:00Z",
+			hasPeople: true,
+		},
+	]
+	const button = (label: string) =>
+		[...document.body.querySelectorAll("button")].find((item) => item.textContent === label)
+
+	it("asks before cancelling a saved session that has people scheduled", async () => {
+		// jsdom lacks ResizeObserver, which the checkbox measures itself with.
+		vi.stubGlobal(
+			"ResizeObserver",
+			class {
+				observe() {}
+				unobserve() {}
+				disconnect() {}
+			},
+		)
+		const onSave = vi.fn().mockResolvedValue(template)
+		render({
+			series: { ...series, sessionTemplateId: template.id },
+			templateActions: { templates: [template], usage, onLink: vi.fn(), onSave },
+		})
+		act(() => button("Edit shared template")?.click())
+		const removeButtons = [...document.body.querySelectorAll("button")].filter(
+			(item) => item.textContent === "Remove session",
+		)
+		act(() => removeButtons[0]?.click())
+
+		const checkbox = document.body.querySelector<HTMLButtonElement>("#remove-saved-noon")
+		expect(editorDialog()?.textContent).toContain("People are scheduled")
+		expect(checkbox?.getAttribute("aria-checked")).toBe("false")
+		act(() => checkbox?.click())
+		await act(async () => {
+			editorDialog()?.querySelector("form")?.requestSubmit()
+		})
+
+		expect(onSave).toHaveBeenCalledWith(
+			expect.objectContaining({
+				cancelScheduledSessionIds: ["saved-noon"],
+				removeSessionIds: [],
+				updateUpcoming: false,
+			}),
+		)
+	})
+})
+
+describe("SeriesDetails for a series every campus follows", () => {
+	const shared = { ...series, churchSeriesId: "church-series-1" }
+	const openEditor = () =>
+		act(() =>
+			[...document.body.querySelectorAll("button")]
+				.find((item) => item.textContent === "Edit recurring event")
+				?.click(),
+		)
+	const save = () => editorDialog()?.querySelector<HTMLButtonElement>('button[type="submit"]')
+
+	it("cannot be changed by someone who only plans one campus", () => {
+		render({ series: shared })
+		openEditor()
+
+		expect(editorDialog()?.textContent).toContain("Only church-wide planners")
+		expect(save()?.disabled).toBe(true)
+	})
+
+	it("can be saved by a church-wide planner", () => {
+		const { startsAt, recurrence, teams } = shared
+		render({
+			series: shared,
+			churchWide: {
+				series: [
+					{
+						id: "church-series-1",
+						revision: 1,
+						title: shared.title,
+						description: "",
+						startDate: shared.startDate,
+						startsAt,
+						recurrence,
+						teams,
+						isActive: true,
+						reminderDays: 7,
+						severeDays: 3,
+						visibilityDays: 30,
+					},
+				],
+				onSave: vi.fn(),
+			},
+		})
+		openEditor()
+
+		expect(save()?.disabled).toBe(false)
 	})
 })

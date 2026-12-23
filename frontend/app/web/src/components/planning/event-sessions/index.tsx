@@ -1,6 +1,8 @@
 import { useState } from "react"
 import { Pencil, Plus } from "lucide-react"
 import { toast } from "sonner"
+import { cn } from "cn"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -18,6 +20,8 @@ import {
 	useSimpleLocalizedString,
 	useTranslation,
 } from "@/localization"
+import { DeleteSession } from "./delete-session"
+import { pendingState } from "./pending"
 import { SessionEditor } from "./session-editor"
 import type { EventSessionsProps } from "./types"
 
@@ -26,18 +30,36 @@ export function EventSessions({
 	selected,
 	onSelect,
 	onSave,
+	onConfirm,
+	onDelete,
+	onDetach,
 	availableTeams,
 	onAddTeam,
 }: EventSessionsProps) {
 	const [editor, setEditor] = useState<"add" | "edit" | null>(null)
 	const [addingTeam, setAddingTeam] = useState(false)
+	const [changing, setChanging] = useState(false)
+	const [now] = useState(() => Date.now())
 	const { activeLocale } = useTranslation()
 	const title = useSimpleLocalizedString("sessions.title")
 	const teamError = useSimpleLocalizedString("sessions.teamError")
+	const changeError = useSimpleLocalizedString("sessions.changeError")
 	const sessions = [...(event.sessions ?? [])].sort(
 		(a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt),
 	)
 	if (!selected || (sessions.length < 2 && !onSave && !onAddTeam)) return null
+
+	const selectedState = pendingState(selected, now)
+	const change = async (action: () => Promise<void>) => {
+		setChanging(true)
+		try {
+			await action()
+		} catch {
+			toast.error(changeError)
+		} finally {
+			setChanging(false)
+		}
+	}
 
 	const format = new Intl.DateTimeFormat(activeLocale, {
 		weekday: "short",
@@ -68,7 +90,20 @@ export function EventSessions({
 								</Button>
 							</>
 						)}
-						{onAddTeam && !!availableTeams?.length && (
+						{onDelete && !selected.isPrimary && Date.parse(selected.startsAt) > now && (
+							<DeleteSession key={selected.id} session={selected} onDelete={onDelete} />
+						)}
+						{onDetach && event.sessionTemplateId && (
+							<Button
+								variant="ghost"
+								size="sm"
+								disabled={changing}
+								onClick={() => void change(onDetach)}
+							>
+								<Localized str="sessions.detach" />
+							</Button>
+						)}
+						{onAddTeam && selectedState !== "lapsed" && !!availableTeams?.length && (
 							<DropdownMenu>
 								<DropdownMenuTrigger asChild>
 									<Button size="sm" disabled={addingTeam}>
@@ -114,13 +149,27 @@ export function EventSessions({
 						<ToggleGroupItem
 							key={session.id}
 							value={session.id}
-							className="h-auto max-w-full flex-col items-start gap-1 py-3 text-start whitespace-normal data-[state=on]:border-primary data-[state=on]:bg-primary/5"
+							className={cn(
+								"h-auto max-w-full flex-col items-start gap-1 py-3 text-start whitespace-normal data-[state=on]:border-primary data-[state=on]:bg-primary/5",
+								session.isPending && "border-dashed text-muted-foreground",
+							)}
 						>
 							<span className="flex max-w-full flex-wrap items-center gap-2 wrap-anywhere">
 								<ComputedText value={session.name} />
 								<Badge variant="outline">
 									<Localized str={session.isPublic ? "sessions.public" : "sessions.internal"} />
 								</Badge>
+								{session.isPending && (
+									<Badge variant="secondary">
+										<Localized
+											str={
+												pendingState(session, now) === "lapsed"
+													? "sessions.lapsed"
+													: "sessions.pending"
+											}
+										/>
+									</Badge>
+								)}
 							</span>
 							<time className="text-xs text-muted-foreground" dateTime={session.startsAt}>
 								<ComputedText
@@ -134,6 +183,35 @@ export function EventSessions({
 						</ToggleGroupItem>
 					))}
 				</ToggleGroup>
+				{selectedState && (
+					<Alert>
+						<AlertTitle>
+							<ComputedText value={selected.name} />
+						</AlertTitle>
+						<AlertDescription className="flex flex-col items-start gap-3">
+							<p>
+								<Localized
+									str={
+										selectedState === "lapsed"
+											? "sessions.lapsedHelp"
+											: selectedState === "soon"
+												? "sessions.pendingSoon"
+												: "sessions.pendingHelp"
+									}
+								/>
+							</p>
+							{onConfirm && selectedState !== "lapsed" && (
+								<Button
+									size="sm"
+									disabled={changing}
+									onClick={() => void change(() => onConfirm(selected.id))}
+								>
+									<Localized str="sessions.confirm" />
+								</Button>
+							)}
+						</AlertDescription>
+					</Alert>
+				)}
 				{editor && onSave && (
 					<SessionEditor
 						event={event}

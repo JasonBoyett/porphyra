@@ -52,6 +52,7 @@ export const mockOperation: ApiClientTransport["createChurch"] = async (input) =
 				revision: 1,
 				severeDays: 3,
 				urgency: null,
+				isChurchWide: false,
 				needsCustomization: false,
 			}
 			return { ...service, id, durationMinutes: service.durationMinutes ?? null }

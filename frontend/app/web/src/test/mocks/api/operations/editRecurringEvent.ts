@@ -36,6 +36,7 @@ export const mockOperation: ApiClientTransport["editRecurringEvent"] = async (in
 	const campus = mockDatabase.campuses[existing.campusId]
 	const access = await permissions({ church_id: campus.churchId })
 	if (!access.permissions.includes("events.manage")) throw new Error("Cannot manage this series")
+	if (existing.churchSeriesId) throw new Error("Edit the church series to change this.")
 	if (existing.revision !== input.expectedRevision) {
 		throw new Error("This series has changed. Refresh before saving.")
 	}

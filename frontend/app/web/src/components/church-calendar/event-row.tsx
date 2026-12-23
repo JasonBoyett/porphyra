@@ -61,7 +61,14 @@ export function CalendarEventRow({ churchId, entry, onHoverDay }: CalendarEventR
 				)}
 			</span>
 			<time className="text-sm text-muted-foreground" dateTime={entry.startsAt}>
-				<ComputedText value={`${entry.campusName} · ${when}`} />
+				{entry.isChurchWide ? (
+					<Localized
+						str="series.wholeChurchAt"
+						values={{ place: `${entry.campusName} · ${when}` }}
+					/>
+				) : (
+					<ComputedText value={`${entry.campusName} · ${when}`} />
+				)}
 			</time>
 		</div>
 	)
@@ -69,7 +76,7 @@ export function CalendarEventRow({ churchId, entry, onHoverDay }: CalendarEventR
 	const rowClassName = cn(
 		"flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3 transition-colors",
 		anchorDay && "border-primary/40 bg-primary/5",
-		!isPlanned && "border-dashed bg-muted/30",
+		(!isPlanned || entry.isPending) && "border-dashed bg-muted/30",
 		hasAction && "hover:border-primary/40 hover:bg-accent/30",
 	)
 
@@ -94,6 +101,11 @@ export function CalendarEventRow({ churchId, entry, onHoverDay }: CalendarEventR
 					}
 				>
 					{details}
+					{entry.isPending && (
+						<Badge variant="secondary">
+							<Localized str="sessions.pending" />
+						</Badge>
+					)}
 					<Badge
 						variant={entry.status === "draft" || entry.isFullyStaffed ? "secondary" : "outline"}
 					>

@@ -13,13 +13,26 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Localized } from "@/localization"
+import { TeamFields } from "../series-editor/team-fields"
+import { serializeTeam, toDrafts } from "../series-editor/team-drafts"
+import type { TeamDraft } from "../series-editor/types"
+import { RemovalReview } from "./removal-review"
 import type { TemplateEditorProps } from "./types"
 
-export function TemplateEditor({ series, template, onSave, onClose }: TemplateEditorProps) {
+type Row = Omit<TemplateSlot, "teams"> & { key: string; teams: TeamDraft[] }
+
+export function TemplateEditor({
+	series,
+	church,
+	template,
+	usage,
+	onSave,
+	onClose,
+}: TemplateEditorProps) {
 	const [saving, setSaving] = useState(false)
 	const [failed, setFailed] = useState(false)
-	const [rows, setRows] = useState<TemplateSlot[]>(
-		() =>
+	const [rows, setRows] = useState<Row[]>(() =>
+		(
 			template?.sessions ?? [
 				{
 					name: series.title,
@@ -28,8 +41,21 @@ export function TemplateEditor({ series, template, onSave, onClose }: TemplateEd
 					isPublic: false,
 					dayOffset: 0,
 				},
-			],
+			]
+		).map((slot: TemplateSlot) => ({
+			...slot,
+			key: slot.id ?? "main",
+			teams: toDrafts(slot.teams ?? []),
+		})),
 	)
+	const removed = (template?.sessions ?? []).filter(
+		(slot) => !rows.some((row) => row.id === slot.id),
+	)
+	const names = Object.fromEntries(removed.map((slot) => [slot.id ?? "", slot.name]))
+	const removedUsage = usage?.filter((item) => item.templateSessionId in names)
+	// Removing without knowing which dates are affected would skip the review.
+	const awaitingUsage = removed.length > 0 && !removedUsage
+
 	const submit = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault()
 		const data = new FormData(event.currentTarget)
@@ -40,14 +66,18 @@ export function TemplateEditor({ series, template, onSave, onClose }: TemplateEd
 				id: template?.id,
 				expectedRevision: template?.revision,
 				name: String(data.get("name")).trim(),
-				sessions: rows.map((row, i) => ({
-					id: template ? row.id : undefined,
-					name: String(data.get("name-" + i)).trim(),
-					localStart: String(data.get("time-" + i)),
-					durationMinutes: Number(data.get("minutes-" + i)) || null,
-					dayOffset: Number(data.get("day-" + i)),
-					isPublic: data.has("public-" + i),
+				sessions: rows.map((row) => ({
+					id: row.id,
+					name: String(data.get("name-" + row.key)).trim(),
+					localStart: String(data.get("time-" + row.key)),
+					durationMinutes: Number(data.get("minutes-" + row.key)) || null,
+					dayOffset: Number(data.get("day-" + row.key)),
+					isPublic: data.has("public-" + row.key),
+					teams: row.teams.map(serializeTeam),
 				})),
+				updateUpcoming: data.has("update-upcoming"),
+				removeSessionIds: data.getAll("remove").map(String),
+				cancelScheduledSessionIds: data.getAll("cancel-scheduled").map(String),
 			})
 			onClose()
 		} catch {
@@ -80,14 +110,14 @@ export function TemplateEditor({ series, template, onSave, onClose }: TemplateEd
 						/>
 					</Field>
 					{rows.map((row, i) => (
-						<FieldGroup key={row.id ?? i} className="gap-3 rounded-lg border p-4">
+						<FieldGroup key={row.key} className="gap-3 rounded-lg border p-4">
 							<Field>
-								<FieldLabel htmlFor={"slot-" + i}>
+								<FieldLabel htmlFor={"slot-" + row.key}>
 									<Localized str={i === 0 ? "templates.primary" : "sessions.name"} />
 								</FieldLabel>
 								<Input
-									id={"slot-" + i}
-									name={"name-" + i}
+									id={"slot-" + row.key}
+									name={"name-" + row.key}
 									defaultValue={row.name}
 									maxLength={200}
 									required
@@ -95,12 +125,12 @@ export function TemplateEditor({ series, template, onSave, onClose }: TemplateEd
 							</Field>
 							<div className="grid gap-3 sm:grid-cols-3">
 								<Field>
-									<FieldLabel htmlFor={"offset-" + i}>
+									<FieldLabel htmlFor={"offset-" + row.key}>
 										<Localized str="sessions.day" />
 									</FieldLabel>
 									<Input
-										id={"offset-" + i}
-										name={"day-" + i}
+										id={"offset-" + row.key}
+										name={"day-" + row.key}
 										type="number"
 										min={-366}
 										max={366}
@@ -110,12 +140,12 @@ export function TemplateEditor({ series, template, onSave, onClose }: TemplateEd
 									/>
 								</Field>
 								<Field>
-									<FieldLabel htmlFor={"clock-" + i}>
+									<FieldLabel htmlFor={"clock-" + row.key}>
 										<Localized str="planning.startsAt" />
 									</FieldLabel>
 									<Input
-										id={"clock-" + i}
-										name={"time-" + i}
+										id={"clock-" + row.key}
+										name={"time-" + row.key}
 										type="time"
 										required
 										step={1}
@@ -123,12 +153,12 @@ export function TemplateEditor({ series, template, onSave, onClose }: TemplateEd
 									/>
 								</Field>
 								<Field>
-									<FieldLabel htmlFor={"duration-" + i}>
+									<FieldLabel htmlFor={"duration-" + row.key}>
 										<Localized str="sessions.duration" />
 									</FieldLabel>
 									<Input
-										id={"duration-" + i}
-										name={"minutes-" + i}
+										id={"duration-" + row.key}
+										name={"minutes-" + row.key}
 										type="number"
 										min={1}
 										max={1440}
@@ -137,12 +167,38 @@ export function TemplateEditor({ series, template, onSave, onClose }: TemplateEd
 								</Field>
 							</div>
 							<Field orientation="horizontal">
-								<Checkbox id={"public-" + i} name={"public-" + i} defaultChecked={row.isPublic} />
-								<FieldLabel htmlFor={"public-" + i}>
+								<Checkbox
+									id={"public-" + row.key}
+									name={"public-" + row.key}
+									defaultChecked={row.isPublic}
+								/>
+								<FieldLabel htmlFor={"public-" + row.key}>
 									<Localized str="sessions.public" />
 								</FieldLabel>
 							</Field>
-							{!template && i > 0 && (
+							<details open={row.teams.length > 0}>
+								<summary className="cursor-pointer text-sm font-medium">
+									<Localized str="templates.teams" values={{ count: row.teams.length }} />
+								</summary>
+								<div className="pt-3">
+									{i === 0 && (
+										<p className="pb-3 text-sm text-muted-foreground">
+											<Localized str="templates.mainTeams" />
+										</p>
+									)}
+									<TeamFields
+										church={church}
+										teams={row.teams}
+										idPrefix={row.key + "-"}
+										onChange={(teams) =>
+											setRows((current) =>
+												current.map((item) => (item.key === row.key ? { ...item, teams } : item)),
+											)
+										}
+									/>
+								</div>
+							</details>
+							{i > 0 && (
 								<Button
 									type="button"
 									size="sm"
@@ -154,26 +210,39 @@ export function TemplateEditor({ series, template, onSave, onClose }: TemplateEd
 							)}
 						</FieldGroup>
 					))}
-					{!template && (
-						<Button
-							type="button"
-							variant="outline"
-							disabled={rows.length >= 100}
-							onClick={() =>
-								setRows([
-									...rows,
-									{
-										id: crypto.randomUUID(),
-										name: "",
-										dayOffset: 0,
-										localStart: "10:00",
-										isPublic: false,
-									},
-								])
-							}
-						>
-							<Localized str="sessions.add" />
-						</Button>
+					<Button
+						type="button"
+						variant="outline"
+						disabled={rows.length >= 100}
+						onClick={() =>
+							setRows([
+								...rows,
+								{
+									key: crypto.randomUUID(),
+									name: "",
+									dayOffset: 0,
+									localStart: "10:00",
+									isPublic: false,
+									teams: [],
+								},
+							])
+						}
+					>
+						<Localized str="sessions.add" />
+					</Button>
+					{template && (
+						<Field orientation="horizontal">
+							<Checkbox id="update-upcoming" name="update-upcoming" />
+							<FieldLabel htmlFor="update-upcoming">
+								<Localized str="templates.updateUpcoming" />
+							</FieldLabel>
+						</Field>
+					)}
+					{removedUsage && <RemovalReview usage={removedUsage} names={names} />}
+					{awaitingUsage && (
+						<p role="status">
+							<Localized str="templates.usageLoading" />
+						</p>
 					)}
 					{failed && (
 						<p role="alert">
@@ -184,7 +253,7 @@ export function TemplateEditor({ series, template, onSave, onClose }: TemplateEd
 						<Button type="button" variant="outline" onClick={onClose} disabled={saving}>
 							<Localized str="planning.cancel" />
 						</Button>
-						<Button type="submit" disabled={saving}>
+						<Button type="submit" disabled={saving || awaitingUsage}>
 							<Localized str="planning.save" />
 						</Button>
 					</DialogFooter>

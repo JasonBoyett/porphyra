@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input"
 import { ComputedText, Localized } from "@/localization"
 import type { TeamDraft, TeamFieldsProps } from "./types"
 
-export function TeamFields({ church, teams, onChange }: TeamFieldsProps) {
+export function TeamFields({ church, teams, onChange, idPrefix = "" }: TeamFieldsProps) {
 	if (!church.ministries.some((m) => m.teams.length)) return null
 	return (
 		<FieldSet>
@@ -35,14 +35,14 @@ export function TeamFields({ church, teams, onChange }: TeamFieldsProps) {
 							{item && (
 								<FieldSet className="gap-3 border-s ps-4">
 									<Field>
-										<FieldLabel htmlFor={`${team.id}-call`}>
+										<FieldLabel htmlFor={`${idPrefix}${team.id}-call`}>
 											<Localized str="series.offset" />
 										</FieldLabel>
 										<Input
 											type="number"
 											min={-10080}
 											max={10080}
-											id={`${team.id}-call`}
+											id={`${idPrefix}${team.id}-call`}
 											value={item.callTimeOffsetMinutes == null ? "" : -item.callTimeOffsetMinutes}
 											onChange={(e) =>
 												update({
@@ -53,11 +53,11 @@ export function TeamFields({ church, teams, onChange }: TeamFieldsProps) {
 										/>
 									</Field>
 									<Field>
-										<FieldLabel htmlFor={`${team.id}-notes`}>
+										<FieldLabel htmlFor={`${idPrefix}${team.id}-notes`}>
 											<Localized str="series.notes" />
 										</FieldLabel>
 										<Input
-											id={`${team.id}-notes`}
+											id={`${idPrefix}${team.id}-notes`}
 											value={item.notes?.join("; ") ?? ""}
 											onChange={(e) => update({ notes: e.target.value ? [e.target.value] : [] })}
 										/>
@@ -67,7 +67,7 @@ export function TeamFields({ church, teams, onChange }: TeamFieldsProps) {
 											update({
 												roles: item.roles.map((r) => (r === role ? { ...r, ...patch } : r)),
 											})
-										const id = `${team.id}-${index}`
+										const id = `${idPrefix}${team.id}-${index}`
 										return (
 											<Field key={id} orientation="horizontal" className="items-end">
 												<Field>

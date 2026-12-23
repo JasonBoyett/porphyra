@@ -9,12 +9,33 @@ export function useEventSessions(
 	canEdit: boolean,
 ): Omit<EventSessionsProps, "event"> {
 	const saveSession = apiClient.saveCampusEventSession.useMutation()
+	const deleteSession = apiClient.deleteCampusEventSession.useMutation()
+	const confirmSession = apiClient.confirmCampusEventSession.useMutation()
+	const detach = apiClient.detachCampusEventTemplate.useMutation()
 	const selected =
 		event?.sessions?.find((item) => item.id === sessionId) ??
 		event?.sessions?.find((item) => item.isPrimary)
 	return {
 		selected,
 		onSelect,
+		onDelete:
+			canEdit && event
+				? async (id) => {
+						await deleteSession.mutateAsync({ event_id: event.id, session_id: id })
+					}
+				: undefined,
+		onConfirm:
+			canEdit && event
+				? async (id) => {
+						await confirmSession.mutateAsync({ event_id: event.id, session_id: id })
+					}
+				: undefined,
+		onDetach:
+			canEdit && event
+				? async () => {
+						await detach.mutateAsync({ event_id: event.id })
+					}
+				: undefined,
 		onSave:
 			canEdit && event
 				? async (input) => {

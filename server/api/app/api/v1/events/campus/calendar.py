@@ -39,6 +39,7 @@ class CalendarOpenDate(ApiModel):
     campus_id: UUID
     campus_name: str
     title: str
+    is_church_wide: bool = False
     time_zone: TimeZoneName
     starts_at: AwareDatetime
     # Only people who can plan this campus are told a date needs attention.
@@ -87,6 +88,7 @@ def _project_dates(
                         campus_id=campus.id,
                         campus_name=campus.name,
                         title=series.title,
+                        is_church_wide=series.is_church_wide,
                         time_zone=campus.time_zone,
                         starts_at=instant,
                         original_occurrence_at=origin if slot else None,
@@ -160,15 +162,18 @@ def get_event_calendar(
         if not event.has_ended(now)
         and (event.status == "published" or event.campus_id in manageable)
         and any(
-            range_start <= item.window(event)[0] <= range_end for item in event.sessions
+            range_start <= item.window(event)[0] <= range_end
+            for item in event.sessions
+            if not item.has_lapsed(event, now)
         )
     ]
 
     open_dates = [
         item
         for campus in church.campuses
-        if campus.id in viewable
         for series in campus.recurring_events
+        # A shared gathering is everyone's, wherever it is hosted.
+        if campus.id in viewable or series.is_church_wide and viewable
         for item in _project_dates(
             series, db, max(range_start, now), range_end, now, campus.id in manageable
         )

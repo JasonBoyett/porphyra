@@ -255,6 +255,7 @@ def _planning_response(
 
 def campus_event_list_item(event: CampusEvent) -> CampusEventListItem:
     return CampusEventListItem(
+        is_church_wide=event.is_church_wide,
         sessions=event_session_responses(event),
         series_revision=event.series_revision,
         recurring_event_id=event.recurring_event_id,

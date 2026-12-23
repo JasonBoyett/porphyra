@@ -30,7 +30,17 @@ export type SeriesImpactReviewProps = {
 	onClose: () => void
 }
 
+/** Every campus, one gathering for the whole church, or a single campus. */
+export type SeriesAudience = "every" | "shared" | "campus"
+
+/** Offered to people who manage events for the whole church. */
+export type ChurchWideActions = {
+	series: NonNullable<RecurringSchedule["churchSeries"]>
+	onSave: (input: Omit<ApiOperationInput<"saveChurchSeries">, "church_id">) => Promise<void>
+}
+
 export type SeriesEditorProps = {
+	churchWide?: ChurchWideActions
 	edit?: SeriesEditActions
 	church: DashboardChurch
 	campuses: DashboardChurch["campuses"]
@@ -52,4 +62,6 @@ export type TeamFieldsProps = {
 	church: DashboardChurch
 	teams: TeamDraft[]
 	onChange: (teams: TeamDraft[]) => void
+	/** Keeps field ids apart when several of these share a form. */
+	idPrefix?: string
 }

@@ -34,6 +34,12 @@ class RecurringEvent(DatabaseModel, table=True):
         return self.session_template.primary.session_time.duration_minutes
 
     revision: int = typed_field(default=1)
+    # Set when this campus follows a pattern the church owns.
+    church_series_id: UUID | None = typed_field(
+        default=None, nullable=True, foreign_key="churchseries.id"
+    )
+    # One gathering for the whole church, hosted at this campus.
+    is_church_wide: bool = typed_field(default=False)
     campus_id: UUID = typed_field(foreign_key="campus.id", index=True)
     title: str
     description: str = typed_field(default="")

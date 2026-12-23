@@ -71,7 +71,11 @@ const EventCard = ({ event }: { event: CampusEventListItem }) => {
 									</span>
 									<span className="flex items-center gap-2">
 										<MapPinIcon aria-hidden="true" />
-										<ComputedText value={event.campusName} />
+										{event.isChurchWide ? (
+											<Localized str="series.wholeChurchAt" values={{ place: event.campusName }} />
+										) : (
+											<ComputedText value={event.campusName} />
+										)}
 									</span>
 								</CardDescription>
 							</div>
@@ -108,6 +112,7 @@ export const ChurchEvents = ({
 	recurringError,
 	onSaveSeries,
 	onEditSeries,
+	onSaveChurchSeries,
 	onSyncEvent,
 	onSaveOccurrence,
 }: ChurchEventsProps) => {
@@ -181,6 +186,11 @@ export const ChurchEvents = ({
 				<SeriesEditor
 					church={church}
 					campuses={manageableCampuses}
+					churchWide={
+						recurring?.canManageTemplates && onSaveChurchSeries
+							? { series: recurring.churchSeries ?? [], onSave: onSaveChurchSeries }
+							: undefined
+					}
 					onClose={() => setSelection(null)}
 					onSave={onSaveSeries}
 					edit={{ onEdit: onEditSeries, onSync: onSyncEvent }}

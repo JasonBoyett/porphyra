@@ -29,6 +29,7 @@ const planned = (
 	timeZone: "America/Chicago",
 	startsAt: "2026-12-24T23:00:00Z",
 	endsAt: null,
+	isChurchWide: false,
 	status: "published",
 	isStaffed: true,
 	isFullyStaffed: true,
@@ -44,6 +45,7 @@ const open = (
 	title: "Sunday service",
 	timeZone: "America/Chicago",
 	startsAt: "2026-12-27T16:00:00Z",
+	isChurchWide: false,
 	urgency: null,
 	...overrides,
 })
@@ -55,7 +57,41 @@ const calendar = (overrides: Partial<EventCalendarResponse>): EventCalendarRespo
 	...overrides,
 })
 
+// buildEntries takes `now` as input, so the fixed dates here never go stale.
+const now = Date.parse("2026-12-20T12:00:00Z")
+
 describe("buildEntries", () => {
+	it("drops a session that was never confirmed once its day arrives", () => {
+		const session = {
+			isPrimary: true,
+			isPublic: false,
+			isPending: false,
+			dayOffset: 0,
+			localStart: "17:00:00",
+			durationMinutes: null,
+			endsAt: null,
+		}
+		const sessions = [
+			{ ...session, id: "main", name: "Christmas Eve", startsAt: "2026-12-24T23:00:00Z" },
+			{
+				...session,
+				id: "noon",
+				name: "Noon",
+				isPrimary: false,
+				isPending: true,
+				confirmBefore: "2026-12-24T06:00:00Z",
+				startsAt: "2026-12-24T18:00:00Z",
+			},
+		]
+		const at = (instant: string) =>
+			buildEntries(calendar({ planned: [planned({ sessions })] }), Date.parse(instant)).map(
+				(entry) => entry.kind === "planned" && [entry.sessionId, entry.isPending],
+			)
+
+		expect(at("2026-12-23T12:00:00Z")).toContainEqual(["noon", true])
+		expect(at("2026-12-24T06:00:00Z")).toEqual([["main", false]])
+	})
+
 	it("lists severe alerts first, then warnings, then everything else by date", () => {
 		const entries = buildEntries(
 			calendar({
@@ -66,6 +102,7 @@ describe("buildEntries", () => {
 					open({ seriesId: "severe", urgency: "severe", startsAt: "2026-12-29T16:00:00Z" }),
 				],
 			}),
+			now,
 		)
 
 		expect(
@@ -86,6 +123,7 @@ describe("buildEntries", () => {
 					}),
 				],
 			}),
+			now,
 		)
 		const dayOf = (id: string) =>
 			entries.find((entry) => entry.kind === "planned" && entry.eventId === id)?.dayKey
@@ -103,6 +141,7 @@ describe("buildEntries", () => {
 					open({ seriesId: "theirs", campusId: eastside, campusName: "Eastside" }),
 				],
 			}),
+			now,
 		)
 		const canManage = (seriesId: string) =>
 			entries.find((entry) => entry.kind === "open" && entry.seriesId === seriesId)
@@ -124,6 +163,7 @@ describe("markersByDay", () => {
 						open({ seriesId: "c", urgency: "severe", startsAt: "2026-12-29T16:00:00Z" }),
 					],
 				}),
+				now,
 			),
 		)
 
@@ -135,7 +175,7 @@ describe("markersByDay", () => {
 
 	it("marks a day with only planned events as planned", () => {
 		const markers = markersByDay(
-			buildEntries(calendar({ planned: [planned({ startsAt: "2026-12-24T23:00:00Z" })] })),
+			buildEntries(calendar({ planned: [planned({ startsAt: "2026-12-24T23:00:00Z" })] }), now),
 		)
 
 		expect(markers.get("2026-12-24")).toBe("planned")

@@ -63,6 +63,11 @@ export function SessionEditor({ event, session, onSave, onClose }: SessionEditor
 						</DialogTitle>
 						<DialogDescription>
 							<Localized str="sessions.anchor" values={{ date: anchor, zone: event.timeZone }} />
+							{session && (
+								<span className="block">
+									<Localized str="sessions.reinvite" />
+								</span>
+							)}
 						</DialogDescription>
 					</DialogHeader>
 					<FieldGroup className="gap-4">

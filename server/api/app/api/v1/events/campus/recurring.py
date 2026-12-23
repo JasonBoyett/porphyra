@@ -24,23 +24,27 @@ from app.clock import Now
 from app.db.models import (
     Campus,
     CampusEvent,
-    CampusEventMinistry,
-    CampusEventTeam,
+    Church,
+    ChurchSeries,
     RecurringEvent,
     RecurringEventRevision,
     RecurringEventTeam,
     ServiceGroup,
     SessionTemplate,
-    Team,
     TeamMembership,
 )
-from app.db.schemas import RoleTemplateData
 from app.permissions import action_is_permitted, require_action
 from app.scheduling.event_sessions import sync_event_sessions
 from app.scheduling.recurrence import Recurrence
 from app.scheduling.requirements import unmet
-from app.scheduling.roles import build_team_role_data, ensure_team_roles
 from app.scheduling.series_sync import sync_plan
+from app.scheduling.session_teams import (
+    SeriesTeam,
+    add_session_teams,
+    link_roles,
+    validate_teams,
+    with_defaults,
+)
 from app.schemas import ApiModel, WallClockDateTime
 from app.sync.audience import church_member_user_ids, permitted_church_member_user_ids
 from app.sync.openapi import sync_tags
@@ -49,15 +53,7 @@ from app.sync.publish import publish
 router = APIRouter()
 
 
-class SeriesTeam(ApiModel):
-    team_id: UUID
-    roles: RoleTemplateData
-    notes: list[str] = Field(default_factory=list)
-    call_time_offset_minutes: int | None = Field(default=None, ge=-10080, le=10080)
-
-
-class SeriesFields(ApiModel):
-    campus_id: UUID
+class ChurchSeriesFields(ApiModel):
     title: str = Field(min_length=1, max_length=200)
     description: str = ""
     start_date: date = Field(ge=date(1900, 1, 1), le=date(2200, 12, 31))
@@ -65,9 +61,6 @@ class SeriesFields(ApiModel):
     duration_minutes: int | None = Field(default=None, ge=1, le=1440)
     recurrence: Recurrence
     teams: list[SeriesTeam]
-    group_id: UUID | None = None
-    # Staff not expected at this series. Nobody is told; they just don't appear.
-    exempt_user_ids: list[UUID] = Field(default_factory=list)
     is_active: bool = True
     reminder_days: int = Field(
         default=7,
@@ -101,6 +94,14 @@ class SeriesFields(ApiModel):
         return self
 
 
+class SeriesFields(ChurchSeriesFields):
+    campus_id: UUID
+    group_id: UUID | None = None
+    # Staff not expected at this series. Nobody is told; they just don't appear.
+    exempt_user_ids: list[UUID] = Field(default_factory=list)
+    is_church_wide: bool = False
+
+
 class SeriesInput(SeriesFields):
     id: UUID | None = None
 
@@ -113,7 +114,22 @@ class SyncSeriesInput(ApiModel):
     expected_revision: int = Field(ge=1)
 
 
+class ChurchSeriesInput(ChurchSeriesFields):
+    id: UUID | None = None
+    expected_revision: int | None = None
+    session_template_id: UUID | None = None
+
+
+class ChurchSeriesResponse(ChurchSeriesFields):
+    id: UUID
+    revision: int
+    session_template_id: UUID | None = None
+
+
 class SeriesResponse(SeriesFields):
+    # What a saved date starts with on its main session.
+    main_session_teams: list[SeriesTeam] = Field(default_factory=list)
+    church_series_id: UUID | None = None
     session_template_id: UUID | None = None
     id: UUID
     revision: int
@@ -141,6 +157,7 @@ class ServiceGroupResponse(ApiModel):
 class RecurringSchedule(ApiModel):
     templates: list[SessionTemplateDetails] = Field(default_factory=list)
     can_manage_templates: bool = False
+    church_series: list[ChurchSeriesResponse] = Field(default_factory=list)
     groups: list[ServiceGroupResponse] = Field(default_factory=list)
     series: list[SeriesResponse]
     volunteers: list[VolunteerChoice]
@@ -161,6 +178,16 @@ def _team_defaults(series: RecurringEvent) -> list[SeriesTeam]:
     return [
         SeriesTeam.model_validate(item, from_attributes=True) for item in series.teams
     ]
+
+
+def _main_session_teams(series: RecurringEvent) -> list[SeriesTeam]:
+    """The series' own teams, plus any its template puts on the main session."""
+    template = series.session_template
+    described = template.primary.teams if template else []
+    return with_defaults(
+        _team_defaults(series),
+        [SeriesTeam.model_validate(item) for item in described],
+    )
 
 
 def _saved_days(
@@ -244,6 +271,8 @@ def _response(
             upcoming.append(occurrence)
     urgency = occurrence_urgency(series, upcoming[0], now) if upcoming else None
     return SeriesResponse(
+        church_series_id=series.church_series_id,
+        is_church_wide=series.is_church_wide,
         session_template_id=series.session_template_id,
         id=series.id,
         revision=series.revision,
@@ -255,6 +284,7 @@ def _response(
         duration_minutes=series.scheduled_duration,
         recurrence=rule,
         teams=_team_defaults(series),
+        main_session_teams=_main_session_teams(series),
         group_id=series.group_id,
         exempt_user_ids=[UUID(item) for item in series.exempt_user_ids],
         time_zone=zone,
@@ -331,7 +361,13 @@ def get_recurring_events(
         if series or can_manage
         else []
     )
+    church_series = (
+        db.exec(select(ChurchSeries).where(ChurchSeries.church_id == church_id)).all()
+        if can_manage
+        else []
+    )
     return RecurringSchedule(
+        church_series=[_church_series_response(item) for item in church_series],
         groups=groups,
         series=series,
         volunteers=choices,
@@ -351,16 +387,117 @@ def _authorize(campus: Campus, db: DatabaseSession, user: CurrentUser) -> None:
     )
 
 
-def _validate_teams(
-    items: list[SeriesTeam], church_id: UUID, db: DatabaseSession
-) -> dict[UUID, Team]:
-    teams = {}
-    for item in items:
-        team = db.get(Team, item.team_id)
-        if not team or team.ministry.church_id != church_id or team.id in teams:
-            raise HTTPException(422, "Invalid or duplicate team.")
-        teams[team.id] = team
-    return teams
+def _authorize_church(church_id: UUID, db: DatabaseSession, user: CurrentUser) -> None:
+    membership = get_church_membership_or_404(church_id, user=user, db=db)
+    require_action(membership, db, action="events.manage", church_id=church_id)
+
+
+def _church_series_response(item: ChurchSeries) -> ChurchSeriesResponse:
+    return ChurchSeriesResponse.model_validate(
+        {
+            **item.definition,
+            "id": item.id,
+            "revision": item.revision,
+            "session_template_id": item.session_template_id,
+        }
+    )
+
+
+def follow_church_series(
+    db: DatabaseSession, church_series: ChurchSeries, campus: Campus, now: datetime
+) -> None:
+    """Create or refresh the campus's copy of a church pattern.
+
+    A campus keeps its own service group and staff exemptions. Everything else
+    belongs to the church and is only editable there.
+    """
+    series = db.exec(
+        select(RecurringEvent).where(
+            RecurringEvent.church_series_id == church_series.id,
+            RecurringEvent.campus_id == campus.id,
+        )
+    ).one_or_none()
+    fields = ChurchSeriesFields.model_validate(church_series.definition).model_dump()
+    template = (
+        SessionTemplate.get_or_404(db, church_series.session_template_id)
+        if church_series.session_template_id
+        else None
+    )
+    if series and series.session_template_id and template is None:
+        series.session_template_id = None
+        db.flush()
+        db.expire(series, ["session_template"])
+    elif template:
+        primary = template.primary.session_time
+        fields["starts_at"] = primary.starts_at
+        fields["duration_minutes"] = primary.duration_minutes
+        if series:
+            series.session_template = template
+    payload = SeriesFields(
+        **fields,
+        campus_id=campus.id,
+        group_id=series.group_id if series else None,
+        exempt_user_ids=[UUID(item) for item in series.exempt_user_ids]
+        if series
+        else [],
+    )
+    series, _ = _apply_series(db, series, campus, payload, now)
+    series.church_series_id = church_series.id
+    series.session_template_id = church_series.session_template_id
+    db.add(series)
+    db.flush()
+
+
+@router.post(
+    "/church/{church_id}",
+    operation_id="saveChurchSeries",
+    openapi_extra=sync_tags("campus-events"),
+)
+def save_church_series(
+    church_id: UUID,
+    payload: ChurchSeriesInput,
+    db: DatabaseSession,
+    user: CurrentUser,
+    now: Now,
+) -> ChurchSeriesResponse:
+    """Set a pattern once for every campus."""
+    _authorize_church(church_id, db, user)
+    validate_teams(payload.teams, church_id, db)
+    link_roles(payload.teams, db)
+    if payload.session_template_id:
+        template = SessionTemplate.get_or_404(db, payload.session_template_id)
+        if template.church_id != church_id:
+            raise HTTPException(404)
+    definition = ChurchSeriesFields.model_validate(
+        payload.model_dump(include=set(ChurchSeriesFields.model_fields))
+    ).model_dump(mode="json", exclude_none=False)
+    if payload.id:
+        item = ChurchSeries.get_or_404(db, payload.id)
+        if item.church_id != church_id:
+            raise HTTPException(404)
+        if payload.expected_revision != item.revision:
+            raise HTTPException(409, "This series has changed. Refresh before saving.")
+        item.revision += 1
+        item.definition = definition
+        item.session_template_id = payload.session_template_id
+    else:
+        item = ChurchSeries(
+            church_id=church_id,
+            definition=definition,
+            session_template_id=payload.session_template_id,
+        )
+    db.add(item)
+    db.flush()
+    for campus in Church.get_or_404(db, church_id).campuses:
+        follow_church_series(db, item, campus, now)
+    response = publish(
+        _church_series_response(item),
+        tags=("campus-events",),
+        recipients=church_member_user_ids(db, church_id),
+        session=db,
+    )
+    db.commit()
+    return response
 
 
 def _valid_group_id(
@@ -374,12 +511,6 @@ def _valid_group_id(
     return group.id
 
 
-def _link_roles(items: list[SeriesTeam], db: DatabaseSession) -> None:
-    """Attach each team's library role ids so comparisons ignore display drift."""
-    for item in items:
-        item.roles = ensure_team_roles(db, item.team_id, item.roles)
-
-
 def _save_template(
     payload: SeriesFields,
     db: DatabaseSession,
@@ -390,9 +521,9 @@ def _save_template(
 ) -> tuple[RecurringEvent, bool]:
     campus = Campus.get_or_404(db, payload.campus_id)
     _authorize(campus, db, user)
-    _validate_teams(payload.teams, campus.church_id, db)
-    _link_roles(payload.teams, db)
-    changed = False
+    validate_teams(payload.teams, campus.church_id, db)
+    link_roles(payload.teams, db)
+    series = None
     if series_id:
         series = db.exec(
             select(RecurringEvent)
@@ -405,6 +536,30 @@ def _save_template(
             raise HTTPException(404)
         if expected_revision is not None and series.revision != expected_revision:
             raise HTTPException(409, "This series has changed. Refresh before saving.")
+        if series.is_church_wide != payload.is_church_wide:
+            raise HTTPException(409, "Who a series is for cannot be changed.")
+        if series.church_series_id:
+            current = _response(series, db, now).model_dump()
+            inherited = set(ChurchSeriesFields.model_fields)
+            if ChurchSeriesFields.model_validate(current).model_dump(
+                include=inherited
+            ) != payload.model_dump(include=inherited):
+                raise HTTPException(409, "Edit the church series to change this.")
+    if payload.is_church_wide:
+        _authorize_church(campus.church_id, db, user)
+    return _apply_series(db, series, campus, payload, now)
+
+
+def _apply_series(
+    db: DatabaseSession,
+    series: RecurringEvent | None,
+    campus: Campus,
+    payload: SeriesFields,
+    now: datetime,
+) -> tuple[RecurringEvent, bool]:
+    """Write one campus's series, keeping a revision that saved dates can sync."""
+    changed = False
+    if series:
         if series.session_template_id and (
             payload.starts_at != series.scheduled_start
             or payload.duration_minutes != series.scheduled_duration
@@ -446,6 +601,7 @@ def _save_template(
         series = RecurringEvent(
             campus_id=campus.id,
             title=payload.title,
+            is_church_wide=payload.is_church_wide,
             start_date=payload.start_date,
             starts_at=payload.starts_at,
         )
@@ -604,6 +760,8 @@ def save_event_occurrence(
     series = RecurringEvent.get_or_404(db, series_id)
     campus = series.campus
     _authorize(campus, db, user)
+    if series.is_church_wide:
+        _authorize_church(campus.church_id, db, user)
     origin = payload.original_occurrence_at.astimezone(UTC)
     rule = Recurrence.model_validate(series.recurrence)
     dates = rule.occurrences(
@@ -632,10 +790,11 @@ def save_event_occurrence(
         if "duration_minutes" in payload.model_fields_set
         else series.scheduled_duration
     )
-    defaults = _team_defaults(series)
-    items = payload.teams if payload.teams is not None else defaults
-    teams = _validate_teams(items, campus.church_id, db)
-    _link_roles(items, db)
+    items = (
+        payload.teams if payload.teams is not None else _main_session_teams(series)
+    )
+    validate_teams(items, campus.church_id, db)
+    link_roles(items, db)
     if payload.invitation and payload.status != "published":
         raise HTTPException(422, "Only published dates can invite volunteers.")
     event = CampusEvent(
@@ -649,6 +808,7 @@ def save_event_occurrence(
         starts_at=start,
         ends_at=start + timedelta(minutes=duration) if duration else None,
         recurring_event_id=series.id,
+        is_church_wide=series.is_church_wide,
         series_revision=series.revision,
         original_occurrence_at=origin,
         status=payload.status,
@@ -661,28 +821,23 @@ def save_event_occurrence(
     except IntegrityError as error:
         db.rollback()
         raise HTTPException(409, "This occurrence already has a plan.") from error
-    ministries: dict[UUID, CampusEventMinistry] = {}
-    snapshots = {}
-    for item in items:
-        team = teams[item.team_id]
-        if team.ministry_id not in ministries:
-            ministry = CampusEventMinistry(
-                campus_event_id=event.id, ministry_id=team.ministry_id
+    snapshots = add_session_teams(db, event, event.primary_session, items)
+    if series.session_template:
+        described = {
+            slot.id: slot.teams for slot in series.session_template.sessions
+        }
+        for session in event.sessions:
+            if session.is_primary or session.template_session_id is None:
+                continue
+            add_session_teams(
+                db,
+                event,
+                session,
+                [
+                    SeriesTeam.model_validate(item)
+                    for item in described[session.template_session_id]
+                ],
             )
-            db.add(ministry)
-            ministries[team.ministry_id] = ministry
-        offset = item.call_time_offset_minutes
-        snapshot = CampusEventTeam(
-            session_id=event.primary_session.id,
-            campus_event_ministry_id=ministries[team.ministry_id].id,
-            team_id=team.id,
-            roles=build_team_role_data(item.roles, []).model_dump(mode="json"),
-            notes=item.notes,
-            call_time=start + timedelta(minutes=offset) if offset is not None else None,
-        )
-        snapshots[team.id] = snapshot
-        db.add(snapshot)
-    db.flush()
     if payload.invitation:
         member = TeamMembership.get_or_404(db, payload.invitation.team_membership_id)
         if member.team_id not in snapshots:

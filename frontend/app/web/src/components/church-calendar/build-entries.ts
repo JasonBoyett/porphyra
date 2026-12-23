@@ -1,5 +1,6 @@
 import type { EventCalendarResponse } from "@porphyra/frontend/api/types"
 import { datePartInTimeZone } from "@/lib/date-time"
+import { pendingState } from "../planning/event-sessions/pending"
 import type { CalendarDayMarker, CalendarEntry } from "./types"
 
 const markerRank: Record<CalendarDayMarker, number> = {
@@ -27,12 +28,16 @@ export const compareEntries = (a: CalendarEntry, b: CalendarEntry) =>
  * Merge planned events and expected-but-unplanned dates into one list. Each
  * entry lands on the calendar day it has in its own campus time zone.
  */
-export const buildEntries = (calendar: EventCalendarResponse): CalendarEntry[] => {
+export const buildEntries = (calendar: EventCalendarResponse, now: number): CalendarEntry[] => {
 	const manageable = new Set(calendar.manageableCampusIds)
 
 	const planned = calendar.planned.flatMap((event) => {
 		const sessions = event.sessions?.length ? event.sessions : [undefined]
-		return sessions.map((session): CalendarEntry => {
+		// A session that was never confirmed does not happen.
+		const happening = sessions.filter(
+			(session) => !session || pendingState(session, now) !== "lapsed",
+		)
+		return happening.map((session): CalendarEntry => {
 			const startsAt = session?.startsAt ?? event.startsAt
 			const showSession =
 				session && (sessions.length > 1 || !session.isPrimary || session.name !== event.title)
@@ -42,6 +47,8 @@ export const buildEntries = (calendar: EventCalendarResponse): CalendarEntry[] =
 				eventId: event.id,
 				sessionId: showSession ? session.id : undefined,
 				sessionName: showSession && session.name !== event.title ? session.name : undefined,
+				isPending: session?.isPending ?? false,
+				isChurchWide: event.isChurchWide,
 				anchorStartsAt: session?.dayOffset ? event.startsAt : undefined,
 				title: event.title,
 				campusName: event.campusName,
@@ -66,6 +73,7 @@ export const buildEntries = (calendar: EventCalendarResponse): CalendarEntry[] =
 				? date.originalOccurrenceAt
 				: undefined,
 		seriesId: date.seriesId,
+		isChurchWide: date.isChurchWide,
 		title: date.title,
 		campusName: date.campusName,
 		timeZone: date.timeZone,

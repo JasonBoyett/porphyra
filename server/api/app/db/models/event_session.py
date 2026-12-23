@@ -1,6 +1,6 @@
 """Concrete sessions use calendar-day offsets in their owning event's zone."""
 
-from datetime import date, datetime
+from datetime import UTC, date, datetime, time
 from typing import TYPE_CHECKING
 from uuid import UUID
 from zoneinfo import ZoneInfo
@@ -49,6 +49,8 @@ class EventSession(DatabaseModel, table=True):
     name: str
     is_public: bool = False
     is_primary: bool = False
+    # Added to the template after this date was planned; awaits confirmation.
+    is_pending: bool = False
     timing: dict[str, object] = typed_field(sa_type=JSON, nullable=False)
     disambiguation: LocalTimeDisambiguation | None = typed_field(
         default=None, nullable=True, sa_type=String
@@ -63,6 +65,18 @@ class EventSession(DatabaseModel, table=True):
     @property
     def session_time(self) -> SessionTime:
         return SessionTime.model_validate(self.timing)
+
+    def confirm_before(self, event: "CampusEvent | ChurchEvent") -> datetime | None:
+        """A pending session that is still unconfirmed on its day does not happen."""
+        if not self.is_pending:
+            return None
+        zone = ZoneInfo(event.time_zone)
+        day = self.window(event)[0].astimezone(zone).date()
+        return datetime.combine(day, time(), zone).astimezone(UTC)
+
+    def has_lapsed(self, event: "CampusEvent | ChurchEvent", now: datetime) -> bool:
+        cutoff = self.confirm_before(event)
+        return cutoff is not None and now >= cutoff
 
     def window(
         self, event: "CampusEvent | ChurchEvent"

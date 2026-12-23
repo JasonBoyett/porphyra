@@ -32,6 +32,8 @@ class EventSessionResponse(ApiModel):
     name: str
     is_public: bool
     is_primary: bool
+    is_pending: bool = False
+    confirm_before: AwareDatetime | None = None
     disambiguation: Literal["earlier", "later"] | None = None
     day_offset: int
     local_start: time
@@ -346,6 +348,7 @@ class CampusEventPlanningResponse(CampusEventResponse):
 
 
 class CampusEventListItem(ApiModel):
+    is_church_wide: bool = False
     sessions: list[EventSessionResponse] = Field(default_factory=list)
     series_revision: int | None = None
     recurring_event_id: UUID | None = None

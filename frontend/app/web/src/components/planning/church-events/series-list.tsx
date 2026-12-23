@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { calendarRule } from "@/lib/recurrence"
 import { ComputedText, Localized } from "@/localization"
+import { AudienceBadge } from "../audience-badge"
 import type { SeriesListProps } from "./types"
 import { UrgencyBadge } from "../series-reminders/urgency-badge"
 
@@ -38,6 +39,7 @@ export function SeriesList({ church, series, onEdit }: SeriesListProps) {
 							</p>
 							<div className="flex flex-wrap gap-2">
 								<UrgencyBadge series={item} />
+								<AudienceBadge series={item} />
 								{!item.isActive && (
 									<Badge variant="outline">
 										<Localized str="series.paused" />

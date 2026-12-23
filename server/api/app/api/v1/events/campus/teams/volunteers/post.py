@@ -35,6 +35,7 @@ from app.db.models import (
 )
 from app.permissions import Permission, require_action
 from app.scheduling.conflicts import get_schedule_conflicts
+from app.scheduling.event_sessions import confirm_session
 from app.scheduling.levels import rank, team_level
 from app.scheduling.requirements import unmet
 from app.scheduling.roles import assign_user_to_role, set_secondary_roles
@@ -296,6 +297,7 @@ def _create_request(
             },
         )
     role_emoji = _validate_role_capacity(db, event_team, role_name=payload.role_name)
+    confirm_session(event_team.session, event_team.event_ministry.event, now)
     request = VolunteerRequest(
         campus_event_team_id=event_team.id,
         team_membership_id=team_membership.id,

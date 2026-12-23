@@ -7,12 +7,14 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { calendarRule } from "@/lib/recurrence"
 import { ComputedText, Localized, useTranslation } from "@/localization"
+import { AudienceBadge } from "../audience-badge"
 import { SeriesEditor } from "../series-editor"
 import { SeriesReminders } from "../series-reminders"
 import type { SeriesContentProps } from "./types"
 
 export function SeriesContent({
 	templateActions,
+	churchWide,
 	church,
 	campus,
 	series,
@@ -62,6 +64,7 @@ export function SeriesContent({
 								/>
 							</Badge>
 						)}
+						<AudienceBadge series={series} />
 						{!series.isActive && (
 							<Badge variant="outline">
 								<Localized str="series.paused" />
@@ -78,7 +81,7 @@ export function SeriesContent({
 					<Localized str="series.edit" />
 				</Button>
 			</header>
-			{templateActions && <SessionTemplate series={series} {...templateActions} />}
+			{templateActions && <SessionTemplate series={series} church={church} {...templateActions} />}
 			<SeriesReminders
 				church={church}
 				series={[series]}
@@ -198,6 +201,7 @@ export function SeriesContent({
 				<SeriesEditor
 					church={church}
 					campuses={[campus]}
+					churchWide={churchWide}
 					series={series}
 					onSave={onSaveSeries}
 					edit={{ onEdit: onEditSeries, onSync: onSyncEvent }}

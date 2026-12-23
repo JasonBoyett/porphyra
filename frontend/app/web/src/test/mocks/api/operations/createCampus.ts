@@ -5,6 +5,7 @@
 
 import type { ApiClientTransport } from "@/api/client-types"
 
+import { followChurchSeries } from "../church-series"
 import { mockDatabase } from "../database"
 
 export const mockOperation: ApiClientTransport["createCampus"] = async (input) => {
@@ -35,6 +36,8 @@ export const mockOperation: ApiClientTransport["createCampus"] = async (input) =
 	const church = mockDatabase.churches[input.church_id]
 	if (church && !church.primaryCampusId) church.primaryCampusId = id
 	const campus = mockDatabase.campuses[id]
+	for (const { churchId, ...series } of Object.values(mockDatabase.churchSeries ?? {}))
+		if (churchId === input.church_id) followChurchSeries(series, id)
 
 	return {
 		id,

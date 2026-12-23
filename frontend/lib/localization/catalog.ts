@@ -312,6 +312,9 @@ export const porphyraCatalog = {
 			"churchWorkspace.unableToCreateEvent":
 				"Unable to create this event. Please try again.",
 			"templates.title": "Session template",
+			"templates.teams": "Teams and roles ({count})",
+			"templates.mainTeams":
+				"The series’ own teams also serve the main session. If a team is in both places, the series’ version is used.",
 			"templates.name": "Template name",
 			"templates.use": "Use for unplanned dates",
 			"templates.none": "Use the series time only",
@@ -322,12 +325,52 @@ export const porphyraCatalog = {
 			"templates.createHelp":
 				"Create a schedule for any campus in this church. After saving, select it on the series to start using it.",
 			"templates.editHelp":
-				"Changes apply to unplanned dates at every campus using this template. Saved plans stay as they are.",
+				"Changes apply to unplanned dates at every campus using this template. Added sessions wait for confirmation on saved dates.",
 			"templates.primary": "Main session",
 			"templates.when": "Day {offset} · {time}",
 			"templates.remove": "Remove session",
 			"templates.error":
 				"Could not save the template change. Check the sessions and refresh if someone else edited the template.",
+			"templates.updateUpcoming":
+				"Also update edited sessions on upcoming saved dates. Customized sessions are left alone, and volunteers are invited again if the time changes.",
+			"templates.removeTitle": "Removed sessions on saved dates",
+			"templates.removeHelp":
+				"Checked dates lose the session. Unchecked dates keep it, no longer following the template.",
+			"templates.removeScheduled":
+				"People are scheduled. Check to cancel it anyway.",
+			"templates.removeChoice": "{session}: {event} at {campus}, {when}",
+			"templates.usageLoading": "Checking saved dates…",
+			"sessions.pending": "Pending",
+			"sessions.lapsed": "Not happening",
+			"sessions.pendingHelp":
+				"Added by the template. Confirm it, or invite someone, for it to happen.",
+			"sessions.pendingSoon":
+				"This is coming up soon. It will not happen unless you confirm it or invite someone.",
+			"sessions.lapsedHelp":
+				"This was not confirmed before its day, so it does not happen.",
+			"sessions.confirm": "Confirm session",
+			"sessions.delete": "Delete session",
+			"sessions.deleteTitle": "Delete {session}?",
+			"sessions.deleteHelp":
+				"Its teams, invitations and assignments are removed with it. This cannot be undone.",
+			"sessions.reinvite":
+				"Changing the time of an upcoming session asks accepted volunteers to accept again.",
+			"sessions.alsoConfirms": "Inviting someone also confirms the {time}.",
+			"sessions.detach": "Stop following template",
+			"sessions.changeError":
+				"Could not change this session. Refresh and try again.",
+			"series.audience": "Who is this for?",
+			"series.audienceEvery": "Every campus, each with its own date",
+			"series.audienceShared": "One gathering for the whole church",
+			"series.audienceCampus": "One campus",
+			"series.everyHelp":
+				"Each campus gets its own dates in its local time. Changes here reach all of them. Saved dates can be synced from each campus's series page.",
+			"series.everyLocked":
+				"Every campus follows this series. Only church-wide planners can change it.",
+			"series.host": "Held at",
+			"series.everyCampus": "Every campus",
+			"series.wholeChurch": "Whole church",
+			"series.wholeChurchAt": "Whole church · {place}",
 			"sessions.title": "Sessions",
 			"sessions.draftTeams":
 				"Choose teams for {name}. After publishing, add teams to the other sessions in the planning board.",

@@ -8,6 +8,8 @@ type CalendarEntryBase = {
 	campusName: string
 	timeZone: string
 	startsAt: string
+	/** One gathering for the whole church; `campusName` is where it is held. */
+	isChurchWide: boolean
 	/** The calendar day this entry falls on in its own campus time zone. */
 	dayKey: string
 }
@@ -19,6 +21,7 @@ export type PlannedCalendarEntry = CalendarEntryBase & {
 	sessionId?: string
 	sessionName?: string
 	anchorStartsAt?: string
+	isPending: boolean
 	status: EventCalendarResponse["planned"][number]["status"]
 	isFullyStaffed: boolean
 }
