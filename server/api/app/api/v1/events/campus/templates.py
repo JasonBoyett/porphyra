@@ -1,7 +1,7 @@
 """Church-wide session definitions and campus-scoped series links."""
 
 from datetime import time
-from uuid import UUID
+from uuid import UUID, uuid7
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException
@@ -25,6 +25,7 @@ from app.scheduling.event_sessions import resolved_fold
 from app.scheduling.session_teams import SeriesTeam, link_roles, validate_teams
 from app.scheduling.template_sync import (
     add_pending,
+    apply_shifts,
     has_people,
     remove_template_sessions,
     upcoming_linked,
@@ -48,7 +49,16 @@ class TemplateSlot(ApiModel):
     teams: list[SeriesTeam] = Field(default_factory=list, max_length=100)
 
 
+class TemplateShift(ApiModel):
+    id: UUID | None = None
+    name: str = Field(min_length=1, max_length=200)
+    # Positions in `sessions`, so a new session can be grouped as it is added.
+    session_indexes: list[int] = Field(min_length=1, max_length=100)
+    team_ids: list[UUID] = Field(default_factory=list, max_length=100)
+
+
 class TemplateFields(ApiModel):
+    shifts: list[TemplateShift] = Field(default_factory=list, max_length=50)
     name: str = Field(min_length=1, max_length=200)
     # The first row is always the primary session.
     sessions: list[TemplateSlot] = Field(min_length=1, max_length=100)
@@ -61,7 +71,21 @@ class SessionTemplateDetails(TemplateFields):
 
 def template_details(template: SessionTemplate) -> SessionTemplateDetails:
     ordered = sorted(template.sessions, key=lambda item: (not item.is_primary, item.id))
+    position = {str(item.id): index for index, item in enumerate(ordered)}
     return SessionTemplateDetails(
+        shifts=[
+            TemplateShift(
+                id=shift["id"],
+                name=shift["name"],
+                session_indexes=[
+                    position[slot]
+                    for slot in shift["template_session_ids"]
+                    if slot in position
+                ],
+                team_ids=shift["team_ids"],
+            )
+            for shift in template.shifts
+        ],
         id=template.id,
         name=template.name,
         revision=template.revision,
@@ -177,6 +201,7 @@ def save_template(
     existing = {item.id: item for item in template.sessions}
     added: list[TemplateSession] = []
     changed: list[tuple[TemplateSession, bool, list[SeriesTeam]]] = []
+    saved: list[TemplateSession] = []
     for index, slot in enumerate(payload.sessions):
         primary = index == 0
         if (
@@ -211,10 +236,18 @@ def save_template(
             template.sessions.append(item)
             if payload.id:
                 added.append(item)
+        saved.append(item)
         item.name = slot.name.strip()
         item.is_public = slot.is_public
         item.timing = timing
         item.teams = teams
+    for shift in payload.shifts:
+        if not shift.name.strip() or not all(
+            0 <= index < len(saved) for index in shift.session_indexes
+        ):
+            raise HTTPException(
+                422, "Name each shift and use this template's sessions."
+            )
     if any(item.is_primary for item in existing.values()):
         raise HTTPException(422, "The main session cannot be removed.")
     db.flush()
@@ -233,6 +266,18 @@ def save_template(
             update_linked(db, item, retimed=retimed, previous_teams=previous, now=now)
     for item in added:
         add_pending(db, template, item, now)
+    template.shifts = [
+        {
+            "id": str(shift.id or uuid7()),
+            "name": shift.name.strip(),
+            "template_session_ids": [str(saved[i].id) for i in shift.session_indexes],
+            "team_ids": [str(team) for team in shift.team_ids],
+        }
+        for shift in payload.shifts
+    ]
+    db.add(template)
+    db.flush()
+    apply_shifts(db, template, now)
     db.flush()
     response = publish(
         template_details(template),

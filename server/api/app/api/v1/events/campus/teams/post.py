@@ -13,6 +13,7 @@ from app.api.v1.events.schemas import (
     UpdateTeamRoleRequirementsRequest,
 )
 from app.auth import CurrentUser
+from app.clock import Now
 from app.db.models import (
     CampusEventMinistry,
     CampusEventTeam,
@@ -25,6 +26,7 @@ from app.scheduling.roles import (
     build_team_role_data,
     ensure_team_roles,
 )
+from app.scheduling.shift_changes import extend_shifts
 from app.sync.audience import church_member_user_ids
 from app.sync.contracts import SyncTarget
 from app.sync.openapi import sync_tags
@@ -44,6 +46,7 @@ def schedule_team(
     payload: ScheduleTeamRequest,
     db: DatabaseSession,
     user: CurrentUser,
+    now: Now,
 ) -> ScheduledTeamResponse:
     event_ministry = db.get(CampusEventMinistry, event_ministry_id)
     if event_ministry is None:
@@ -88,6 +91,8 @@ def schedule_team(
     )
     db.add(event_team)
     db.flush()
+    db.expire(event_ministry, ["teams"])
+    extend_shifts(db, event, now)
     db.refresh(event_team)
     response = publish(
         ScheduledTeamResponse(
@@ -120,6 +125,7 @@ def update_team_role_requirements(
     payload: UpdateTeamRoleRequirementsRequest,
     db: DatabaseSession,
     user: CurrentUser,
+    now: Now,
 ) -> ScheduledTeamResponse:
     event_team = db.get(CampusEventTeam, event_team_id)
     if event_team is None:
@@ -249,6 +255,7 @@ def update_team_role_requirements(
 
     db.add(event_team)
     db.flush()
+    extend_shifts(db, event, now)
     db.refresh(event_team)
     for schedule_user_id in schedule_user_ids:
         publish(

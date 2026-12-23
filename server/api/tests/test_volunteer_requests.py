@@ -152,6 +152,7 @@ def test_changing_call_time_refreshes_accepted_volunteer_schedules(monkeypatch) 
 				),
 				db,
 				user,
+				now=_now(),
 			)
 
 			assert team.volunteers == []

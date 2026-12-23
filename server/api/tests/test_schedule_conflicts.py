@@ -181,6 +181,7 @@ def test_event_team_roles_track_the_user_filling_each_requirement() -> None:
 				),
 				db,
 				user,
+				now=_now(),
 			)
 			assert response.is_fully_staffed is False
 			assert response.roles.root["Worship leader"].scheduled_users == [user.id]

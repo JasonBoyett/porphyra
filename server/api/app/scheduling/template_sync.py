@@ -26,6 +26,7 @@ from app.scheduling.session_teams import (
     add_session_teams,
     call_time,
 )
+from app.scheduling.shift_changes import extend_shifts, split_removed
 from app.schemas import LocalDateTimeResolutionError
 
 
@@ -225,3 +226,18 @@ def remove_template_sessions(
             session.template_session_id = None
             db.add(session)
     db.flush()
+
+
+def apply_shifts(db: Session, template: SessionTemplate, now: datetime) -> None:
+    """Carry new shift groupings to upcoming dates that follow the template."""
+    events = db.exec(
+        select(CampusEvent).where(
+            CampusEvent.session_template_id == template.id,
+            col(CampusEvent.status).in_(["draft", "published"]),
+            col(CampusEvent.starts_at) > now,
+        )
+    ).all()
+    for event in events:
+        if event.shifts is None:
+            split_removed(db, event)
+            extend_shifts(db, event, now)

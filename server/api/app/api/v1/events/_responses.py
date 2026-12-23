@@ -6,8 +6,10 @@ from app.api.v1.events.schemas import (
     CampusEventResponse,
     EventResponse,
     EventSessionResponse,
+    EventShift,
 )
 from app.db.models import CampusEvent, ChurchEvent
+from app.scheduling.shifts import event_shifts
 from app.schemas import EventStatus
 
 
@@ -38,12 +40,20 @@ def event_session_responses(
     return sorted(sessions, key=lambda item: (item.starts_at, item.id))
 
 
+def event_shift_responses(event: CampusEvent) -> list[EventShift]:
+    return [
+        EventShift.model_validate(item.model_dump()) for item in event_shifts(event)
+    ]
+
+
 def campus_event_response(
     event: CampusEvent,
     *,
     sync_recipient_ids: list[UUID],
 ) -> CampusEventResponse:
     return CampusEventResponse(
+        shifts=event_shift_responses(event),
+        has_own_shifts=event.shifts is not None,
         sessions=event_session_responses(event),
         session_template_id=event.session_template_id,
         series_revision=event.series_revision,

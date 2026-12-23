@@ -1,7 +1,8 @@
-from uuid import UUID
+from uuid import UUID, uuid7
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException
+from pydantic import Field
 
 from app.api.v1.dependencies.church_membership import get_church_membership_or_404
 from app.api.v1.dependencies.database import DatabaseSession
@@ -14,6 +15,9 @@ from app.db.schemas.session_time import SessionTime
 from app.permissions import require_action
 from app.scheduling.event_sessions import confirm_session, resolved_fold
 from app.scheduling.session_changes import delete_session, retime_session_teams
+from app.scheduling.shift_changes import extend_shifts, split_removed
+from app.scheduling.shifts import ShiftData, event_shifts
+from app.schemas import ApiModel
 from app.sync.audience import church_member_user_ids, permitted_church_member_user_ids
 from app.sync.openapi import sync_tags
 from app.sync.publish import publish
@@ -145,6 +149,7 @@ def confirm_campus_event_session(
     if session is None:
         raise HTTPException(404, "Session does not belong to this event.")
     confirm_session(session, event, now)
+    extend_shifts(db, event, now)
     return _commit(event, db)
 
 
@@ -173,6 +178,56 @@ def delete_campus_event_session(
     return _commit(event, db)
 
 
+class ShiftInput(ApiModel):
+    id: UUID | None = None
+    name: str = Field(min_length=1, max_length=200)
+    session_ids: list[UUID] = Field(min_length=1, max_length=100)
+    team_ids: list[UUID] = Field(default_factory=list, max_length=100)
+
+
+class SaveEventShifts(ApiModel):
+    # None goes back to following the template.
+    shifts: list[ShiftInput] | None = Field(max_length=50)
+
+
+@router.post(
+    "/{event_id}/shifts",
+    operation_id="saveCampusEventShifts",
+    openapi_extra=sync_tags("campus-events", "campus-event-planning"),
+)
+def save_campus_event_shifts(
+    event_id: UUID,
+    payload: SaveEventShifts,
+    db: DatabaseSession,
+    user: CurrentUser,
+    now: Now,
+) -> CampusEventResponse:
+    """Arrange one date's shifts."""
+    event = _editable_event(event_id, db, user)
+    present = {item.id for item in event.sessions}
+    for shift in payload.shifts or []:
+        if not shift.name.strip() or not set(shift.session_ids) <= present:
+            raise HTTPException(422, "Name each shift and use this date's sessions.")
+    event.shifts = (
+        None
+        if payload.shifts is None
+        else [
+            ShiftData(
+                id=shift.id or uuid7(),
+                name=shift.name.strip(),
+                session_ids=shift.session_ids,
+                team_ids=shift.team_ids,
+            ).model_dump(mode="json")
+            for shift in payload.shifts
+        ]
+    )
+    db.add(event)
+    db.flush()
+    split_removed(db, event)
+    extend_shifts(db, event, now)
+    return _commit(event, db)
+
+
 @router.post(
     "/{event_id}/detach-template",
     operation_id="detachCampusEventTemplate",
@@ -183,6 +238,9 @@ def detach_campus_event_template(
 ) -> CampusEventResponse:
     """Make this date its own thing, so template changes no longer reach it."""
     event = _editable_event(event_id, db, user)
+    # Keep the shifts the date had while it followed the template.
+    if event.shifts is None:
+        event.shifts = [item.model_dump(mode="json") for item in event_shifts(event)]
     event.session_template_id = None
     for session in event.sessions:
         session.template_session_id = None

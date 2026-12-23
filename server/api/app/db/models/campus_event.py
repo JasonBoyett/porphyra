@@ -1,9 +1,9 @@
 from collections.abc import Sequence
 from datetime import datetime, timedelta
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, UniqueConstraint
+from sqlalchemy import JSON, CheckConstraint, UniqueConstraint
 
 from app.db.field import typed_field
 from app.db.models.event_base import _EventBase, _EventTeamBase
@@ -26,6 +26,10 @@ class CampusEvent(_EventBase, table=True):
             "(recurring_event_id IS NULL) = (original_occurrence_at IS NULL)",
             name="ck_event_origin",
         ),
+    )
+    # None follows the template's shifts; a list is this date's own arrangement.
+    shifts: list[dict[str, Any]] | None = typed_field(
+        default=None, nullable=True, sa_type=JSON
     )
     session_template_id: UUID | None = typed_field(
         default=None, nullable=True, foreign_key="sessiontemplate.id"

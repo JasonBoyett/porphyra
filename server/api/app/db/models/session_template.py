@@ -1,6 +1,6 @@
 """Reusable session definitions shared by a church's recurring schedules."""
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from sqlalchemy import JSON
@@ -18,6 +18,7 @@ class SessionTemplate(DatabaseModel, table=True):
     church_id: UUID = typed_field(foreign_key="church.id", index=True)
     name: str
     revision: int = 1
+    shifts: list[dict[str, Any]] = typed_field(default_factory=list, sa_type=JSON)
     sessions: list["TemplateSession"] = typed_relationship(
         back_populates="template", sa_relationship_kwargs={"lazy": "selectin"}
     )

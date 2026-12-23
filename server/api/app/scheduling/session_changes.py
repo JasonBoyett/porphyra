@@ -54,18 +54,20 @@ def ask_again(db: Session, team: CampusEventTeam) -> None:
     team.confirmed_by_team_membership_id = None
     _reinvite(db, team)
     db.add(team)
-    _tell_volunteers(db, team)
+    tell_volunteers(db, team)
 
 
 def _reinvite(db: Session, team: CampusEventTeam) -> None:
     """Turn every acceptance back into an unanswered invitation."""
     for assignment in list(team.volunteers):
         membership = assignment.team_membership
+        group = None
         for request in team.volunteer_requests:
             if (
                 request.team_membership_id == assignment.team_membership_id
                 and request.status == "accepted"
             ):
+                group = request.invitation_group_id or group
                 request.status = "resolved"
                 db.add(request)
         if team.roles:
@@ -81,12 +83,13 @@ def _reinvite(db: Session, team: CampusEventTeam) -> None:
                 team_membership=membership,
                 role_name=assignment.role_name,
                 role_emoji=assignment.role_emoji,
+                invitation_group_id=group,
             )
         )
         team.volunteers.remove(assignment)
 
 
-def _tell_volunteers(db: Session, team: CampusEventTeam) -> None:
+def tell_volunteers(db: Session, team: CampusEventTeam) -> None:
     """Refresh the schedules of people whose invitation or time changed."""
     memberships = [item.team_membership for item in team.volunteers] + [
         item.team_membership
@@ -110,7 +113,7 @@ def _tell_volunteers(db: Session, team: CampusEventTeam) -> None:
 def delete_session(db: Session, event: CampusEvent, session: EventSession) -> None:
     """Remove a future session along with its teams and invitations."""
     for team in list(session.campus_teams):
-        _tell_volunteers(db, team)
+        tell_volunteers(db, team)
         request_ids = [item.id for item in team.volunteer_requests]
         for override in db.exec(
             select(AssignmentOverride).where(

@@ -1,12 +1,17 @@
+from datetime import datetime
 from typing import cast
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, status
+from sqlalchemy.orm import Session, object_session
 from sqlmodel import select
 
 from app.api.v1.campuses._responses import campus_location_response
 from app.api.v1.dependencies.database import DatabaseSession
-from app.api.v1.events._responses import event_session_responses
+from app.api.v1.events._responses import (
+    event_session_responses,
+    event_shift_responses,
+)
 from app.api.v1.events.campus.sync import (
     my_volunteer_assignments_refresh,
     volunteer_request_refresh,
@@ -34,6 +39,7 @@ from app.db.models import (
 )
 from app.permissions import action_is_permitted, require_action
 from app.scheduling.conflicts import get_schedule_conflicts
+from app.scheduling.shifts import shift_rows
 from app.schemas import EventStatus
 from app.sync.audience import church_member_user_ids
 from app.sync.openapi import sync_tags
@@ -76,6 +82,40 @@ def _eligible_volunteer(
     )
 
 
+def _call_time(
+    db: Session | None, row: CampusEventTeam, group: UUID | None
+) -> datetime | None:
+    """A shift has one call time: that of the first session in the invitation."""
+    if db is None or group is None:
+        return row.call_time
+    event = row.event_ministry.event
+    first = min(
+        (
+            item.event_team
+            for item in db.scalars(
+                select(VolunteerRequest).where(
+                    VolunteerRequest.invitation_group_id == group
+                )
+            ).all()
+        ),
+        key=lambda item: item.session.window(event)[0],
+    )
+    return first.call_time or first.session.window(event)[0]
+
+
+def _accepted_group(assignment: CampusEventTeamVolunteer) -> UUID | None:
+    return next(
+        (
+            item.invitation_group_id
+            for item in assignment.event_team.volunteer_requests
+            if item.team_membership_id == assignment.team_membership_id
+            and item.status == "accepted"
+            and item.invitation_group_id
+        ),
+        None,
+    )
+
+
 def _request_roster_item(
     request: VolunteerRequest,
 ) -> VolunteerRequestRosterResponse:
@@ -98,7 +138,11 @@ def _request_roster_item(
         campus_name=event.campus.name,
         event_title=event.title,
         event_starts_at=event_team.session.window(event)[0],
-        call_time=event_team.call_time,
+        call_time=_call_time(
+            object_session(request), event_team, request.invitation_group_id
+        ),
+        session_name=event_team.session.name,
+        invitation_group_id=request.invitation_group_id,
         time_zone=event.time_zone,
     )
 
@@ -125,7 +169,11 @@ def _my_volunteer_assignment(
         team_name=event_team.team.name,
         role_name=assignment.role_name,
         role_emoji=assignment.role_emoji,
-        call_time=event_team.call_time,
+        call_time=_call_time(
+            object_session(assignment), event_team, _accepted_group(assignment)
+        ),
+        session_name=event_team.session.name,
+        invitation_group_id=_accepted_group(assignment),
         notes=event_team.notes,
     )
 
@@ -170,6 +218,8 @@ def _planning_response(
     event: CampusEvent,
 ) -> CampusEventPlanningResponse:
     return CampusEventPlanningResponse(
+        shifts=event_shift_responses(event),
+        has_own_shifts=event.shifts is not None,
         sessions=event_session_responses(event),
         session_template_id=event.session_template_id,
         series_revision=event.series_revision,
@@ -203,6 +253,11 @@ def _planning_response(
                 teams=[
                     CampusEventTeamScheduleResponse(
                         session_id=event_team.session_id,
+                        shift_session_ids=[
+                            row.session_id for row in shift_rows(event_team)
+                        ]
+                        if event_team.team.scheduling_unit == "shift"
+                        else [],
                         id=event_team.id,
                         team_id=event_team.team_id,
                         name=event_team.team.name,
@@ -229,10 +284,9 @@ def _planning_response(
                             for team_membership in event_team.team.memberships
                             if team_membership.church_membership.church_id
                             == event.church_id
-                            and not get_schedule_conflicts(
-                                db,
-                                event_team,
-                                team_membership,
+                            and not any(
+                                get_schedule_conflicts(db, row, team_membership)
+                                for row in shift_rows(event_team)
                             )
                             and not any(
                                 assignment.team_membership_id == team_membership.id

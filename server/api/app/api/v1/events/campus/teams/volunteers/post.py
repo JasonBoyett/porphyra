@@ -1,11 +1,11 @@
 from datetime import datetime
 from typing import Literal
-from uuid import UUID
+from uuid import UUID, uuid7
 
 from fastapi import APIRouter, HTTPException, status
 from pydantic import Field
 from sqlalchemy.exc import IntegrityError
-from sqlmodel import select
+from sqlmodel import col, select
 
 from app.api.v1.dependencies.church_membership import get_church_membership_or_404
 from app.api.v1.dependencies.database import DatabaseSession
@@ -39,7 +39,9 @@ from app.scheduling.event_sessions import confirm_session
 from app.scheduling.levels import rank, team_level
 from app.scheduling.requirements import unmet
 from app.scheduling.roles import assign_user_to_role, set_secondary_roles
-from app.scheduling.warnings import assignment_warnings
+from app.scheduling.shift_changes import extend_shifts, has_room
+from app.scheduling.shifts import shift_rows
+from app.scheduling.warnings import SchedulingWarning, assignment_warnings
 from app.schemas import ApiModel
 from app.sync.audience import church_member_user_ids
 from app.sync.contracts import SyncTarget
@@ -228,15 +230,14 @@ def _validate_role_change_capacity(
         )
 
 
-def _create_request(
+def _check_request(
     event_team: CampusEventTeam,
     payload: AssignVolunteerRequest,
     db: DatabaseSession,
     *,
-    user_id: UUID,
     now: datetime,
-    replacing_id: UUID | None = None,
-) -> VolunteerRequest:
+) -> tuple[TeamMembership, list[SchedulingWarning], str | None]:
+    """Everything that can refuse an invitation, without changing anything."""
     team_membership = _validate_membership(event_team, payload.team_membership_id, db)
     if any(
         assignment.team_membership_id == team_membership.id
@@ -297,27 +298,105 @@ def _create_request(
             },
         )
     role_emoji = _validate_role_capacity(db, event_team, role_name=payload.role_name)
-    confirm_session(event_team.session, event_team.event_ministry.event, now)
-    request = VolunteerRequest(
-        campus_event_team_id=event_team.id,
-        team_membership_id=team_membership.id,
-        role_name=payload.role_name,
-        role_emoji=role_emoji or payload.role_emoji,
-        replacing_id=replacing_id,
-    )
-    db.add(request)
-    if warnings:
-        db.flush()
-        for warning in warnings:
-            db.add(
-                AssignmentOverride(
-                    volunteer_request_id=request.id,
-                    kind=warning.code,
-                    user_id=user_id,
-                    reason=payload.override_reason,
+    return team_membership, warnings, role_emoji
+
+
+def _create_requests(
+    rows: list[CampusEventTeam],
+    payload: AssignVolunteerRequest,
+    db: DatabaseSession,
+    *,
+    user_id: UUID,
+    now: datetime,
+    replacing: dict[UUID, UUID] | None = None,
+) -> list[VolunteerRequest]:
+    """One invitation across `rows`: all of it is allowed, or none of it."""
+    checked = [(row, *_check_request(row, payload, db, now=now)) for row in rows]
+    group = uuid7() if len(checked) > 1 else None
+    created = []
+    for row, team_membership, warnings, role_emoji in checked:
+        confirm_session(row.session, row.event_ministry.event, now)
+        request = VolunteerRequest(
+            campus_event_team_id=row.id,
+            team_membership_id=team_membership.id,
+            role_name=payload.role_name,
+            role_emoji=role_emoji or payload.role_emoji,
+            replacing_id=(replacing or {}).get(row.id),
+            invitation_group_id=group,
+        )
+        # Appended so the row does not look unasked later in this transaction.
+        row.volunteer_requests.append(request)
+        db.add(request)
+        if warnings:
+            db.flush()
+            for warning in warnings:
+                db.add(
+                    AssignmentOverride(
+                        volunteer_request_id=request.id,
+                        kind=warning.code,
+                        user_id=user_id,
+                        reason=payload.override_reason,
+                    )
                 )
+        created.append(request)
+    return created
+
+
+def _invitation_rows(
+    event_team: CampusEventTeam, payload: AssignVolunteerRequest, now: datetime
+) -> list[CampusEventTeam]:
+    """The asked-for row, plus the rest of the shift that still needs this role."""
+    return [
+        row
+        for row in shift_rows(event_team, now)
+        if row.id == event_team.id
+        or has_room(row, payload.role_name)
+        and not any(
+            item.team_membership_id == payload.team_membership_id
+            for item in row.volunteers
+        )
+        and not any(
+            item.team_membership_id == payload.team_membership_id
+            and item.status == "pending"
+            for item in row.volunteer_requests
+        )
+    ]
+
+
+def _publish_requests(
+    requests: list[VolunteerRequest], db: DatabaseSession
+) -> list[VolunteerRequestResponse]:
+    responses = []
+    for request in requests:
+        row = db.get(CampusEventTeam, request.campus_event_team_id)
+        assert row is not None
+        responses.append(
+            publish(
+                _request_response(request),
+                recipients=church_member_user_ids(
+                    db, row.event_ministry.event.church_id
+                ),
+                tags=("campus-events", "campus-event-planning"),
+                targets=_request_sync_targets(request, row),
+                session=db,
             )
-    return request
+        )
+    return responses
+
+
+def _group_requests(
+    db: DatabaseSession, group: UUID | None, *statuses: str
+) -> list[VolunteerRequest]:
+    if group is None:
+        return []
+    return list(
+        db.exec(
+            select(VolunteerRequest).where(
+                VolunteerRequest.invitation_group_id == group,
+                col(VolunteerRequest.status).in_(statuses),
+            )
+        ).all()
+    )
 
 
 def _request_sync_targets(
@@ -397,18 +476,14 @@ def request_volunteer(
 ) -> VolunteerRequestResponse:
     """Validate and queue an invitation inside the caller's transaction."""
     event_team = _get_event_team(event_team_id, db, user)
-    request = _create_request(event_team, payload, db, user_id=user.id, now=now)
+    rows = _invitation_rows(event_team, payload, now)
+    requests = _create_requests(rows, payload, db, user_id=user.id, now=now)
     db.flush()
-    response = publish(
-        _request_response(request),
-        recipients=church_member_user_ids(
-            db, event_team.event_ministry.event.church_id
-        ),
-        tags=("campus-events", "campus-event-planning"),
-        targets=_request_sync_targets(request, event_team),
-        session=db,
+    responses = _publish_requests(requests, db)
+    extend_shifts(db, event_team.event_ministry.event, now)
+    return next(
+        item for item in responses if item.campus_event_team_id == event_team.id
     )
-    return response
 
 
 @router.post(
@@ -444,48 +519,43 @@ def create_replacement(
         for candidate in event_team.volunteer_requests
     ):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT)
-    successor = _create_request(
-        event_team, payload, db, user_id=user.id, now=now, replacing_id=request.id
-    )
+    # A declined shift is replaced as a whole.
+    replaced_ids = {
+        item.replacing_id
+        for item in db.exec(select(VolunteerRequest)).all()
+        if item.replacing_id
+    }
+    declined = {request.campus_event_team_id: request.id} | {
+        item.campus_event_team_id: item.id
+        for item in _group_requests(
+            db, request.invitation_group_id, "rejected", "cancelled"
+        )
+        if item.id not in replaced_ids and item.role_name == payload.role_name
+    }
+    rows = [event_team] + [
+        row
+        for row in _invitation_rows(event_team, payload, now)
+        if row.id != event_team.id and row.id in declined
+    ]
     try:
+        successors = _create_requests(
+            rows, payload, db, user_id=user.id, now=now, replacing=declined
+        )
         db.flush()
     except IntegrityError as error:
         db.rollback()
         raise HTTPException(status_code=status.HTTP_409_CONFLICT) from error
-    response = publish(
-        _request_response(successor),
-        recipients=church_member_user_ids(
-            db, event_team.event_ministry.event.church_id
-        ),
-        tags=("campus-events", "campus-event-planning"),
-        targets=_request_sync_targets(successor, event_team),
-        session=db,
-    )
+    response = _publish_requests(successors, db)[0]
     db.commit()
     return response
 
 
-@router.post(
-    "/{event_team_id}/volunteer-requests/{request_id}/accept",
-    operation_id="acceptVolunteerRequest",
-)
-@accept_volunteer_request_action.bind
-def accept_volunteer_request(
-    event_team_id: UUID,
-    request_id: UUID,
+def _accept(
     db: DatabaseSession,
-    user: CurrentUser,
-    payload: VolunteerResponseInput | None = None,
+    event_team: CampusEventTeam,
+    request: VolunteerRequest,
+    payload: VolunteerResponseInput | None,
 ) -> VolunteerAssignmentResponse:
-    event_team = _get_event_team(event_team_id, db, user, action="volunteer.respond")
-    request = db.get(VolunteerRequest, request_id)
-    if (
-        request is None
-        or request.campus_event_team_id != event_team.id
-        or request.status != "pending"
-        or request not in _terminal_requests(db, event_team.id)
-    ):
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT)
     try:
         ancestors = request.rejected_ancestors(db)
     except ValueError as error:
@@ -550,8 +620,60 @@ def accept_volunteer_request(
         ),
         session=db,
     )
+    return response
+
+
+@router.post(
+    "/{event_team_id}/volunteer-requests/{request_id}/accept",
+    operation_id="acceptVolunteerRequest",
+)
+@accept_volunteer_request_action.bind
+def accept_volunteer_request(
+    event_team_id: UUID,
+    request_id: UUID,
+    db: DatabaseSession,
+    user: CurrentUser,
+    payload: VolunteerResponseInput | None = None,
+) -> VolunteerAssignmentResponse:
+    event_team = _get_event_team(event_team_id, db, user, action="volunteer.respond")
+    request = db.get(VolunteerRequest, request_id)
+    if (
+        request is None
+        or request.campus_event_team_id != event_team.id
+        or request.status != "pending"
+        or request not in _terminal_requests(db, event_team.id)
+    ):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT)
+    others = [
+        item
+        for item in _group_requests(db, request.invitation_group_id, "pending")
+        if item.id != request.id and item in _terminal_requests(db, item.event_team.id)
+    ]
+    response = _accept(db, event_team, request, payload)
+    for item in others:
+        _accept(db, item.event_team, item, payload)
     db.commit()
     return response
+
+
+def _decline(
+    db: DatabaseSession,
+    event_team: CampusEventTeam,
+    request: VolunteerRequest,
+    note: str | None,
+) -> VolunteerRequestResponse:
+    request.status = "rejected"
+    request.response_note = note
+    db.add(request)
+    return publish(
+        _request_response(request),
+        recipients=church_member_user_ids(
+            db, event_team.event_ministry.event.church_id
+        ),
+        tags=("campus-events", "campus-event-planning"),
+        targets=_request_sync_targets(request, event_team),
+        session=db,
+    )
 
 
 @router.post(
@@ -574,30 +696,17 @@ def decline_volunteer_request(
         or request.status != "pending"
     ):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT)
-    request.status = "rejected"
-    request.response_note = payload.note if payload else None
-    db.add(request)
-    response = publish(
-        _request_response(request),
-        recipients=church_member_user_ids(
-            db, event_team.event_ministry.event.church_id
-        ),
-        tags=("campus-events", "campus-event-planning"),
-        targets=(
-            SyncTarget(
-                "volunteer-requests",
-                {
-                    "id": str(request.id),
-                    "campusEventTeamId": str(event_team.id),
-                },
-            ),
-            SyncTarget(
-                "campus-event-team-volunteer-requests",
-                {"eventTeamId": str(event_team.id)},
-            ),
-        ),
-        session=db,
-    )
+    note = payload.note if payload else None
+    response = _decline(db, event_team, request, note)
+    # Someone who can only do part of a shift is unavailable for all of it.
+    for item in _group_requests(db, request.invitation_group_id, "pending"):
+        _decline(db, item.event_team, item, note)
+    for item in _group_requests(db, request.invitation_group_id, "accepted"):
+        assignment = _assignment_for(item)
+        if assignment:
+            _remove_assignment(
+                item.event_team, assignment, db, cancelled_by_volunteer=True
+            )
     db.commit()
     return response
 
@@ -665,7 +774,57 @@ def update_volunteer_role(
     return response
 
 
+def _assignment_for(request: VolunteerRequest) -> CampusEventTeamVolunteer | None:
+    return next(
+        (
+            item
+            for item in request.event_team.volunteers
+            if item.team_membership_id == request.team_membership_id
+        ),
+        None,
+    )
+
+
 def _drop_volunteer_assignment(
+    event_team: CampusEventTeam,
+    assignment: CampusEventTeamVolunteer,
+    db: DatabaseSession,
+    *,
+    cancelled_by_volunteer: bool = False,
+) -> VolunteerAssignmentResponse:
+    """Remove someone, along with the rest of the shift they accepted."""
+    groups = {
+        item.invitation_group_id
+        for item in event_team.volunteer_requests
+        if item.team_membership_id == assignment.team_membership_id
+        and item.status == "accepted"
+    }
+    others = [
+        item
+        for group in groups
+        for item in _group_requests(db, group, "accepted", "pending")
+        if item.campus_event_team_id != event_team.id
+    ]
+    response = _remove_assignment(
+        event_team, assignment, db, cancelled_by_volunteer=cancelled_by_volunteer
+    )
+    for item in others:
+        sibling = _assignment_for(item)
+        if item.status == "pending":
+            item.status = "resolved"
+            db.add(item)
+        elif sibling:
+            _remove_assignment(
+                item.event_team,
+                sibling,
+                db,
+                cancelled_by_volunteer=cancelled_by_volunteer,
+            )
+    db.commit()
+    return response
+
+
+def _remove_assignment(
     event_team: CampusEventTeam,
     assignment: CampusEventTeamVolunteer,
     db: DatabaseSession,
@@ -725,7 +884,7 @@ def _drop_volunteer_assignment(
         session=db,
     )
     db.delete(assignment)
-    db.commit()
+    db.flush()
     return response
 
 
@@ -813,7 +972,12 @@ def respond_to_volunteer_requests(
             succeeded.append(item.request_id)
         except HTTPException:
             db.rollback()
-            failed.append(item.request_id)
+            request = db.get(VolunteerRequest, item.request_id)
+            wanted = "accepted" if payload.action == "accept" else "rejected"
+            if request and request.invitation_group_id and request.status == wanted:
+                succeeded.append(item.request_id)
+            else:
+                failed.append(item.request_id)
     return BulkResponseResult(succeeded=succeeded, failed=failed)
 
 

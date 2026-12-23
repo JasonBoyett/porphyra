@@ -37,6 +37,10 @@ class VolunteerRequest(DatabaseModel, table=True):
 		),
 		nullable=False,
 	)
+	# Requests sent as one invitation are answered together.
+	invitation_group_id: UUID | None = typed_field(
+		default=None, nullable=True, index=True
+	)
 	replacing_id: UUID | None = typed_field(
 		default=None,
 		foreign_key="volunteerrequest.id",

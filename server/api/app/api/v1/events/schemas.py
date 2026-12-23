@@ -132,7 +132,17 @@ class ConfirmScheduleRequest(ApiModel):
     team_membership_id: UUID
 
 
+class EventShift(ApiModel):
+    id: UUID
+    name: str
+    session_ids: list[UUID]
+    team_ids: list[UUID] = Field(default_factory=list)
+
+
 class EventResponse(ApiModel):
+    shifts: list[EventShift] = Field(default_factory=list)
+    # False while the date follows its template's shifts.
+    has_own_shifts: bool = False
     sessions: list[EventSessionResponse] = Field(default_factory=list)
     id: UUID
     church_id: UUID
@@ -222,6 +232,8 @@ class MyVolunteerAssignmentResponse(ApiModel, SyncModel[VolunteerAssignmentIdent
     sync_tag: ClassVar[str] = "volunteer-assignments"
     id: UUID
     campus_event_team_id: UUID
+    session_name: str | None = None
+    invitation_group_id: UUID | None = None
     campus_id: UUID
     campus_name: str
     campus_location: CampusLocationResponse
@@ -281,6 +293,8 @@ class VolunteerRequestResponse(ApiModel, SyncModel[VolunteerRequestIdentity]):
 
 
 class VolunteerRequestRosterResponse(VolunteerRequestResponse):
+    session_name: str | None = None
+    invitation_group_id: UUID | None = None
     user_id: UUID
     name: str
     email: str
@@ -310,6 +324,8 @@ class CampusEventTeamIdentity(ApiModel):
 
 
 class CampusEventTeamScheduleResponse(ApiModel, SyncModel[CampusEventTeamIdentity]):
+    # Sessions one invitation covers, when the team is scheduled by shift.
+    shift_session_ids: list[UUID] = Field(default_factory=list)
     session_id: UUID | None = None
     sync_tag: ClassVar[str] = "campus-event-teams"
     id: UUID
