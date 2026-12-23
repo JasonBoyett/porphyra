@@ -8,6 +8,7 @@ export type TeamDetail = ApiOperationResponse<"getTeam">
 export type TeamPageActions = {
 	onDelete: () => Promise<void>
 	onRename: (name: string) => Promise<void>
+	onSetSchedulingUnit: (unit: TeamDetail["schedulingUnit"]) => Promise<void>
 }
 
 export type TeamPageProps = {

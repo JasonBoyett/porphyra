@@ -38,6 +38,8 @@ class RecurringEvent(DatabaseModel, table=True):
     church_series_id: UUID | None = typed_field(
         default=None, nullable=True, foreign_key="churchseries.id"
     )
+    # This campus chose a different template from the church pattern it follows.
+    has_own_template: bool = typed_field(default=False)
     # One gathering for the whole church, hosted at this campus.
     is_church_wide: bool = typed_field(default=False)
     campus_id: UUID = typed_field(foreign_key="campus.id", index=True)

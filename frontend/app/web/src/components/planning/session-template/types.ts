@@ -10,7 +10,9 @@ export type TemplateActions = {
 	templates: SessionTemplateDetails[]
 	/** Saved sessions following the linked template. Undefined while loading. */
 	usage?: ApiOperationResponse<"getSessionTemplateUsage">
-	onLink: (templateId: string | null) => Promise<void>
+	/** `everyCampus` changes a church series for all campuses, not just this one. */
+	onLink: (templateId: string | null, everyCampus: boolean) => Promise<void>
+	canChangeEveryCampus?: boolean
 	onSave?: (
 		input: Omit<ApiOperationInput<"saveSessionTemplate">, "church_id">,
 	) => Promise<SessionTemplateDetails>

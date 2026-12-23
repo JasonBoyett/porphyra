@@ -23,6 +23,7 @@ import {
 import { DeleteSession } from "./delete-session"
 import { pendingState } from "./pending"
 import { SessionEditor } from "./session-editor"
+import { ShiftsDialog } from "./shifts-dialog"
 import type { EventSessionsProps } from "./types"
 
 export function EventSessions({
@@ -33,10 +34,12 @@ export function EventSessions({
 	onConfirm,
 	onDelete,
 	onDetach,
+	onSaveShifts,
 	availableTeams,
 	onAddTeam,
 }: EventSessionsProps) {
 	const [editor, setEditor] = useState<"add" | "edit" | null>(null)
+	const [editingShifts, setEditingShifts] = useState(false)
 	const [addingTeam, setAddingTeam] = useState(false)
 	const [changing, setChanging] = useState(false)
 	const [now] = useState(() => Date.now())
@@ -89,6 +92,11 @@ export function EventSessions({
 									<Localized str="sessions.add" />
 								</Button>
 							</>
+						)}
+						{onSaveShifts && sessions.length > 1 && (
+							<Button variant="ghost" size="sm" onClick={() => setEditingShifts(true)}>
+								<Localized str="shifts.title" />
+							</Button>
 						)}
 						{onDelete && !selected.isPrimary && Date.parse(selected.startsAt) > now && (
 							<DeleteSession key={selected.id} session={selected} onDelete={onDelete} />
@@ -211,6 +219,13 @@ export function EventSessions({
 							)}
 						</AlertDescription>
 					</Alert>
+				)}
+				{editingShifts && onSaveShifts && (
+					<ShiftsDialog
+						event={event}
+						onClose={() => setEditingShifts(false)}
+						onSave={onSaveShifts}
+					/>
 				)}
 				{editor && onSave && (
 					<SessionEditor

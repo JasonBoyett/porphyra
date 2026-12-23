@@ -27,6 +27,7 @@ export const mockOperation: ApiClientTransport["saveRecurringEvent"] = async (in
 	const series = {
 		...structuredClone(input),
 		id,
+		hasOwnTemplate: (input.id && mockDatabase.recurringEvents[input.id]?.hasOwnTemplate) || false,
 		revision: (input.id && mockDatabase.recurringEvents[input.id]?.revision) || 1,
 		timeZone: campus.location.timeZone,
 		upcoming: [],

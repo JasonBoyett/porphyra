@@ -14,6 +14,8 @@ import { Input } from "@/components/ui/input"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Localized } from "@/localization"
 import { TeamFields } from "../series-editor/team-fields"
+import { ShiftEditor } from "../shift-editor"
+import type { ShiftDraft } from "../shift-editor/types"
 import { serializeTeam, toDrafts } from "../series-editor/team-drafts"
 import type { TeamDraft } from "../series-editor/types"
 import { RemovalReview } from "./removal-review"
@@ -53,6 +55,21 @@ export function TemplateEditor({
 	)
 	const names = Object.fromEntries(removed.map((slot) => [slot.id ?? "", slot.name]))
 	const removedUsage = usage?.filter((item) => item.templateSessionId in names)
+	const [shifts, setShifts] = useState<ShiftDraft[]>(() =>
+		(template?.shifts ?? []).map((shift, index) => ({
+			key: shift.id ?? String(index),
+			id: shift.id,
+			name: shift.name,
+			// Rows of a saved template are keyed by their session id.
+			sessionKeys: shift.sessionIndexes.map((i) => template?.sessions[i]?.id ?? "main"),
+			teamIds: shift.teamIds ?? [],
+		})),
+	)
+	const keptShifts = shifts.map((shift) => ({
+		...shift,
+		sessionKeys: shift.sessionKeys.filter((key) => rows.some((row) => row.key === key)),
+	}))
+	const emptyShift = keptShifts.some((shift) => shift.sessionKeys.length === 0)
 	// Removing without knowing which dates are affected would skip the review.
 	const awaitingUsage = removed.length > 0 && !removedUsage
 
@@ -74,6 +91,14 @@ export function TemplateEditor({
 					dayOffset: Number(data.get("day-" + row.key)),
 					isPublic: data.has("public-" + row.key),
 					teams: row.teams.map(serializeTeam),
+				})),
+				shifts: keptShifts.map((shift) => ({
+					id: shift.id,
+					name: shift.name.trim(),
+					sessionIndexes: rows.flatMap((row, index) =>
+						shift.sessionKeys.includes(row.key) ? [index] : [],
+					),
+					teamIds: shift.teamIds,
 				})),
 				updateUpcoming: data.has("update-upcoming"),
 				removeSessionIds: data.getAll("remove").map(String),
@@ -119,6 +144,13 @@ export function TemplateEditor({
 									id={"slot-" + row.key}
 									name={"name-" + row.key}
 									defaultValue={row.name}
+									onChange={(event) =>
+										setRows((current) =>
+											current.map((item) =>
+												item.key === row.key ? { ...item, name: event.target.value } : item,
+											),
+										)
+									}
 									maxLength={200}
 									required
 								/>
@@ -230,6 +262,19 @@ export function TemplateEditor({
 					>
 						<Localized str="sessions.add" />
 					</Button>
+					<details open={shifts.length > 0}>
+						<summary className="cursor-pointer text-sm font-medium">
+							<Localized str="shifts.title" />
+						</summary>
+						<div className="pt-3">
+							<ShiftEditor
+								onChange={setShifts}
+								sessions={rows.map((row) => ({ key: row.key, name: row.name }))}
+								shifts={keptShifts}
+								teams={church.ministries.flatMap((ministry) => ministry.teams)}
+							/>
+						</div>
+					</details>
 					{template && (
 						<Field orientation="horizontal">
 							<Checkbox id="update-upcoming" name="update-upcoming" />
@@ -253,7 +298,7 @@ export function TemplateEditor({
 						<Button type="button" variant="outline" onClick={onClose} disabled={saving}>
 							<Localized str="planning.cancel" />
 						</Button>
-						<Button type="submit" disabled={saving || awaitingUsage}>
+						<Button type="submit" disabled={saving || awaitingUsage || emptyShift}>
 							<Localized str="planning.save" />
 						</Button>
 					</DialogFooter>

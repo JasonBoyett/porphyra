@@ -25,6 +25,10 @@ export const mockOperation: ApiClientTransport["saveSessionTemplate"] = async (i
 		name: input.name.trim(),
 		revision: (previous?.revision ?? 0) + 1,
 		sessions: input.sessions.map((slot) => ({ ...slot, id: slot.id ?? crypto.randomUUID() })),
+		shifts: (input.shifts ?? []).map((shift) => ({
+			...shift,
+			id: shift.id ?? crypto.randomUUID(),
+		})),
 	}
 	templates[id] = template
 	if (previous) {

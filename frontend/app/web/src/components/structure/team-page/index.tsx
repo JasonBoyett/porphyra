@@ -10,6 +10,7 @@ import { ComputedText, Localized, LocalizationScope } from "@/localization"
 import { DeleteConfirmation } from "../delete-confirmation"
 import { InlineRename } from "../inline-rename"
 import { StructureHeader } from "../structure-header"
+import { SchedulingUnit } from "./scheduling-unit"
 import type { TeamPageProps } from "./types"
 
 const Stat = ({
@@ -110,6 +111,8 @@ export const TeamPage = ({ actions, church, isError, isLoading, team }: TeamPage
 					<Stat label="structure.team.staffStat" value={team.staffCount} />
 					<Stat label="structure.team.requirementsStat" value={team.requirementCount} />
 				</section>
+
+				<SchedulingUnit onChange={actions?.onSetSchedulingUnit} unit={team.schedulingUnit} />
 
 				<Card>
 					<CardHeader>

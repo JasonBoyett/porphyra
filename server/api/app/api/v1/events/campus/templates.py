@@ -14,6 +14,7 @@ from app.auth import CurrentUser
 from app.clock import Now
 from app.db.models import (
     CampusEvent,
+    ChurchSeries,
     EventSession,
     RecurringEvent,
     SessionTemplate,
@@ -299,8 +300,20 @@ class TemplateLink(ApiModel):
     openapi_extra=sync_tags("campus-events"),
 )
 def link_template(
-    series_id: UUID, payload: TemplateLink, db: DatabaseSession, user: CurrentUser
+    series_id: UUID,
+    payload: TemplateLink,
+    db: DatabaseSession,
+    user: CurrentUser,
+    now: Now,
 ) -> TemplateLink:
+    """Choose the template for one campus's series.
+
+    On a church pattern, a different choice stays with this campus. Choosing the
+    church's template follows the church again.
+    """
+    # Imported here because recurring planning builds on this module.
+    from app.api.v1.events.campus.recurring import follow_church_series
+
     series = RecurringEvent.get_or_404(db, series_id)
     church_id = series.campus.church_id
     membership = get_church_membership_or_404(church_id, user=user, db=db)
@@ -311,8 +324,7 @@ def link_template(
         church_id=church_id,
         campus_id=series.campus_id,
     )
-    if series.church_series_id:
-        raise HTTPException(409, "Choose the template on the church series.")
+    template = None
     if payload.template_id is not None:
         template = SessionTemplate.get_or_404(db, payload.template_id)
         if template.church_id != church_id:
@@ -321,7 +333,20 @@ def link_template(
         series.starts_at = series.scheduled_start
         series.duration_minutes = series.scheduled_duration
     series.session_template_id = payload.template_id
+    church_series = (
+        db.get(ChurchSeries, series.church_series_id)
+        if series.church_series_id
+        else None
+    )
+    if church_series:
+        series.session_template = template  # type: ignore[assignment]
+        series.has_own_template = (
+            payload.template_id != church_series.session_template_id
+        )
     db.add(series)
+    if church_series:
+        db.flush()
+        follow_church_series(db, church_series, series.campus, now)
     publish(
         payload,
         tags=("campus-events",),

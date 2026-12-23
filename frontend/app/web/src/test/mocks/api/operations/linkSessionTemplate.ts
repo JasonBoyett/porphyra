@@ -18,5 +18,9 @@ export const mockOperation: ApiClientTransport["linkSessionTemplate"] = async (i
 		series.durationMinutes = template.sessions[0].durationMinutes
 	}
 	series.sessionTemplateId = input.templateId
+	if (series.churchSeriesId) {
+		const followed = mockDatabase.churchSeries?.[series.churchSeriesId]
+		series.hasOwnTemplate = input.templateId !== (followed?.sessionTemplateId ?? null)
+	}
 	return { templateId: input.templateId }
 }

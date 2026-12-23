@@ -139,4 +139,55 @@ describe("volunteer schedule components", () => {
 		expect(badges[0].textContent).not.toContain("Dec 3")
 		expect(badges[1].textContent).toContain("Dec 2")
 	})
+
+	it("shows a whole-shift invitation once and answers it once", () => {
+		const shared = {
+			callTime: "2026-12-03T18:30:00Z",
+			campusName: "Downtown",
+			churchName: "Grace Harbor Church",
+			eventTitle: "Weekend",
+			invitationGroupId: "group-1",
+			roleEmoji: null,
+			roleName: "Sound",
+			timeZone: "UTC",
+		}
+		const acceptWorship = vi.fn()
+		const acceptRehearsal = vi.fn()
+		const rendered = render(
+			<RequestInbox
+				requests={
+					[
+						{
+							...shared,
+							accept: acceptWorship,
+							eventStartsAt: "2026-12-05T10:00:00Z",
+							id: "worship",
+							sessionName: "Worship",
+						},
+						{
+							...shared,
+							accept: acceptRehearsal,
+							eventStartsAt: "2026-12-03T19:00:00Z",
+							id: "rehearsal",
+							sessionName: "Rehearsal",
+						},
+					] as unknown as VolunteerRequestWithActions[]
+				}
+			/>,
+		)
+		const sessions = [...rendered.querySelectorAll("li")].map((item) => item.textContent)
+
+		expect(sessions).toHaveLength(2)
+		expect(sessions[0]).toContain("Rehearsal")
+		expect(sessions[1]).toContain("Worship")
+		const accepts = [...rendered.querySelectorAll("button")].filter((button) =>
+			button.textContent?.includes("Accept"),
+		)
+		expect(accepts).toHaveLength(1)
+
+		act(() => accepts[0].click())
+
+		expect(acceptRehearsal).toHaveBeenCalledOnce()
+		expect(acceptWorship).not.toHaveBeenCalled()
+	})
 })

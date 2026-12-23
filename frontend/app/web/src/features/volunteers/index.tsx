@@ -3,6 +3,7 @@ import { useState } from "react"
 import { type VolunteerAssignmentWithActions, type VolunteerRequestWithActions } from "@/api/client"
 import { ScheduleFilters } from "@/components/volunteers/schedule-filters"
 import { RequestInbox } from "@/components/volunteers/request-inbox"
+import { groupInvitations } from "@/components/volunteers/request-inbox/group-invitations"
 import { VolunteerScheduleHeader } from "@/components/volunteers/schedule-header"
 import { UpcomingAssignments } from "@/components/volunteers/upcoming-assignments"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -20,6 +21,10 @@ export const VolunteerSchedule = () => {
 	const [ministry, setMinistry] = useState(allMinistries)
 	const scheduleQuery = apiClient.getMyVolunteerAssignments.useResourceQuery()
 	const requests = apiClient.getMyVolunteerRequests.useResourceQuery({})
+
+	const invitationCount = groupInvitations(
+		(requests.data ?? []) as VolunteerRequestWithActions[],
+	).length
 
 	const schedule = toVolunteerScheduleData(
 		(scheduleQuery.data?.assignments ?? []) as VolunteerAssignmentWithActions[],
@@ -45,9 +50,9 @@ export const VolunteerSchedule = () => {
 						<LocalizationScope name="volunteers.requests-tab">
 							<Localized str="volunteers.requests" />
 						</LocalizationScope>
-						{(requests.data ?? []).length > 0 && (
+						{invitationCount > 0 && (
 							<span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground">
-								<ComputedText value={requests.data?.length ?? 0} />
+								<ComputedText value={invitationCount} />
 							</span>
 						)}
 					</TabsTrigger>

@@ -12,6 +12,7 @@ export function useEventSessions(
 	const deleteSession = apiClient.deleteCampusEventSession.useMutation()
 	const confirmSession = apiClient.confirmCampusEventSession.useMutation()
 	const detach = apiClient.detachCampusEventTemplate.useMutation()
+	const saveShifts = apiClient.saveCampusEventShifts.useMutation()
 	const selected =
 		event?.sessions?.find((item) => item.id === sessionId) ??
 		event?.sessions?.find((item) => item.isPrimary)
@@ -34,6 +35,12 @@ export function useEventSessions(
 			canEdit && event
 				? async () => {
 						await detach.mutateAsync({ event_id: event.id })
+					}
+				: undefined,
+		onSaveShifts:
+			canEdit && event
+				? async (shifts) => {
+						await saveShifts.mutateAsync({ event_id: event.id, shifts })
 					}
 				: undefined,
 		onSave:

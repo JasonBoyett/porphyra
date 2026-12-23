@@ -20,6 +20,7 @@ export const mockOperation: ApiClientTransport["getTeam"] = async (input) => {
 		ministryId: ministry.id,
 		ministryName: ministry.name,
 		schedulingLevel: ministry.schedulingLevel ?? "basic",
+		schedulingUnit: team.schedulingUnit ?? "session",
 		members: Object.values(mockDatabase.teamMemberships)
 			.filter((member) => member.teamId === team.id)
 			.map((member) => {

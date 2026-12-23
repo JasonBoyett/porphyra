@@ -130,6 +130,7 @@ class SeriesResponse(SeriesFields):
     # What a saved date starts with on its main session.
     main_session_teams: list[SeriesTeam] = Field(default_factory=list)
     church_series_id: UUID | None = None
+    has_own_template: bool = False
     session_template_id: UUID | None = None
     id: UUID
     revision: int
@@ -272,6 +273,7 @@ def _response(
     urgency = occurrence_urgency(series, upcoming[0], now) if upcoming else None
     return SeriesResponse(
         church_series_id=series.church_series_id,
+        has_own_template=series.has_own_template,
         is_church_wide=series.is_church_wide,
         session_template_id=series.session_template_id,
         id=series.id,
@@ -417,11 +419,19 @@ def follow_church_series(
             RecurringEvent.campus_id == campus.id,
         )
     ).one_or_none()
-    fields = ChurchSeriesFields.model_validate(church_series.definition).model_dump()
+    # Keyed by field name, so the template's times below replace these.
+    fields = ChurchSeriesFields.model_validate(church_series.definition).model_dump(
+        by_alias=False
+    )
+    # A campus with its own template keeps it through church-wide changes.
+    own = bool(series and series.has_own_template)
+    template_id = (
+        series.session_template_id
+        if series and own
+        else church_series.session_template_id
+    )
     template = (
-        SessionTemplate.get_or_404(db, church_series.session_template_id)
-        if church_series.session_template_id
-        else None
+        SessionTemplate.get_or_404(db, template_id) if template_id else None
     )
     if series and series.session_template_id and template is None:
         series.session_template_id = None
@@ -443,7 +453,7 @@ def follow_church_series(
     )
     series, _ = _apply_series(db, series, campus, payload, now)
     series.church_series_id = church_series.id
-    series.session_template_id = church_series.session_template_id
+    series.session_template_id = template_id
     db.add(series)
     db.flush()
 

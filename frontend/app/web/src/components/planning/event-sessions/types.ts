@@ -7,6 +7,14 @@ import type {
 type Event = ApiOperationResponse<"getCampusEventPlanning">
 type SaveSession = Omit<ApiOperationInput<"saveCampusEventSession">, "event_id">
 
+type SaveShifts = ApiOperationInput<"saveCampusEventShifts">["shifts"]
+
+export type ShiftsDialogProps = {
+	event: Event
+	onClose: () => void
+	onSave: NonNullable<EventSessionsProps["onSaveShifts"]>
+}
+
 export type TeamOption = {
 	id: string
 	name: string
@@ -24,6 +32,8 @@ export type EventSessionsProps = {
 	onConfirm?: (sessionId: string) => Promise<void>
 	/** Stop this date from receiving changes to its template. */
 	onDetach?: () => Promise<void>
+	/** `null` goes back to the template's shifts. */
+	onSaveShifts?: (shifts: SaveShifts) => Promise<void>
 	availableTeams?: TeamOption[]
 	onAddTeam?: (team: TeamOption) => Promise<void>
 }

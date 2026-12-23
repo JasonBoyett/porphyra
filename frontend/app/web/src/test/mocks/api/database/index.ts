@@ -204,6 +204,7 @@ function buildInitialMockDatabase(data: SeedData): MockDatabase {
 				severeDays: series.severeDays ?? 3,
 				urgency: null,
 				isChurchWide: false,
+				hasOwnTemplate: false,
 				needsCustomization: false,
 				startDate: series.startDate,
 				startsAt: series.startsAt,

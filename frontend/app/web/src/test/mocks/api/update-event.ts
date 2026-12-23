@@ -59,6 +59,7 @@ export function updateEvent(
 		status: event.status,
 		isStaffed: planning.isStaffed,
 		isFullyStaffed: planning.isFullyStaffed,
+		hasOwnShifts: false,
 		teamsNeedingConfirmation: planning.teamsNeedingConfirmation,
 	}
 }

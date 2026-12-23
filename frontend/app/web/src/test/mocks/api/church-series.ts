@@ -10,14 +10,19 @@ export function followChurchSeries(churchSeries: ChurchSeries, campusId: string)
 	)
 	const id = existing?.id ?? crypto.randomUUID()
 	const { id: churchSeriesId, revision: _revision, ...fields } = churchSeries
-	const template = fields.sessionTemplateId
+	const templateId = existing?.hasOwnTemplate
+		? existing.sessionTemplateId
+		: fields.sessionTemplateId
+	const template = templateId
 		? Object.values(mockDatabase.sessionTemplates)
 				.flatMap((templates) => Object.values(templates))
-				.find((item) => item.id === fields.sessionTemplateId)
+				.find((item) => item.id === templateId)
 		: undefined
 	mockDatabase.recurringEvents[id] = {
 		...structuredClone(fields),
 		startsAt: template?.sessions[0].localStart ?? fields.startsAt,
+		sessionTemplateId: templateId,
+		hasOwnTemplate: existing?.hasOwnTemplate ?? false,
 		id,
 		campusId,
 		churchSeriesId,

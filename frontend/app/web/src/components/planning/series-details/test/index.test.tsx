@@ -45,6 +45,7 @@ const series: SeriesResponse = {
 	needsCustomization: false,
 	urgency: null,
 	isChurchWide: false,
+	hasOwnTemplate: false,
 	timeZone: "America/Chicago",
 	upcoming: [occurrence],
 	nextVisibilityAt: null,

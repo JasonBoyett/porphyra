@@ -69,21 +69,21 @@ function SeriesRoute() {
 			templateActions={{
 				templates: schedule.data?.templates ?? [],
 				usage: usage.data,
-				onLink: async (templateId) => {
-					if (!current?.churchSeriesId) {
-						await link.mutateAsync({ series_id: seriesId, templateId })
-						return
+				canChangeEveryCampus: Boolean(churchSeries && schedule.data?.canManageTemplates),
+				onLink: async (templateId, everyCampus) => {
+					if (everyCampus && churchSeries) {
+						const { id, revision, ...fields } = churchSeries
+						await saveChurchSeries.mutateAsync({
+							...fields,
+							id,
+							expectedRevision: revision,
+							sessionTemplateId: templateId,
+							church_id: churchId,
+						})
+						// This campus follows the church again if it had its own.
+						if (!current?.hasOwnTemplate) return
 					}
-					// A series every campus follows takes its template from the church.
-					if (!churchSeries) throw new Error("Only church planners can change this")
-					const { id, revision, ...fields } = churchSeries
-					await saveChurchSeries.mutateAsync({
-						...fields,
-						id,
-						expectedRevision: revision,
-						sessionTemplateId: templateId,
-						church_id: churchId,
-					})
+					await link.mutateAsync({ series_id: seriesId, templateId })
 				},
 				onSave: schedule.data?.canManageTemplates
 					? (input) => saveTemplate.mutateAsync({ ...input, church_id: churchId })

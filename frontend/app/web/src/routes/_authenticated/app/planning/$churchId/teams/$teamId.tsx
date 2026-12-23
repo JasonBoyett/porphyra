@@ -17,6 +17,7 @@ function TeamRoute() {
 	const permissions = apiClient.getChurchPermissions.useQuery({ church_id: churchId })
 	const team = apiClient.getTeam.useQuery({ church_id: churchId, team_id: teamId })
 	const renameTeam = apiClient.renameTeam.useMutation()
+	const setScheduling = apiClient.setTeamScheduling.useMutation()
 	const deleteTeam = apiClient.deleteTeam.useMutation()
 
 	const church = dashboard.data?.churches.find((candidate) => candidate.id === churchId)
@@ -32,6 +33,13 @@ function TeamRoute() {
 				},
 				onRename: async (name) => {
 					await renameTeam.mutateAsync({ church_id: churchId, name, team_id: teamId })
+				},
+				onSetSchedulingUnit: async (schedulingUnit) => {
+					await setScheduling.mutateAsync({
+						church_id: churchId,
+						schedulingUnit,
+						team_id: teamId,
+					})
 				},
 			}
 		: undefined

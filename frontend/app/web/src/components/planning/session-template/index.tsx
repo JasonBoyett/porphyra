@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { ComputedText, Localized, useSimpleLocalizedString } from "@/localization"
 import { TemplateEditor } from "./template-editor"
 import type { SessionTemplateProps } from "./types"
@@ -14,10 +15,16 @@ export function SessionTemplate({
 	usage,
 	onLink,
 	onSave,
+	canChangeEveryCampus,
 }: SessionTemplateProps) {
 	const [editing, setEditing] = useState<"create" | "edit" | null>(null)
 	const [saving, setSaving] = useState(false)
 	const [failed, setFailed] = useState(false)
+	// A campus that already differs stays separate unless someone says otherwise.
+	const [chosenScope, setChosenScope] = useState<"every" | "campus">()
+	const scope = chosenScope ?? (series.hasOwnTemplate ? "campus" : "every")
+	const offersScope = !!series.churchSeriesId && !!canChangeEveryCampus
+	const scopeLabel = useSimpleLocalizedString("templates.scope")
 	const none = useSimpleLocalizedString("templates.none")
 	const linked = templates.find((item) => item.id === series.sessionTemplateId)
 	if (!templates.length && !onSave) return null
@@ -26,7 +33,7 @@ export function SessionTemplate({
 		setSaving(true)
 		setFailed(false)
 		try {
-			await onLink(id || null)
+			await onLink(id || null, offersScope && scope === "every")
 		} catch {
 			setFailed(true)
 		} finally {
@@ -70,6 +77,31 @@ export function SessionTemplate({
 						</Button>
 					)}
 				</div>
+				{offersScope && (
+					<ToggleGroup
+						aria-label={scopeLabel}
+						disabled={saving}
+						onValueChange={(value) => {
+							if (value === "every" || value === "campus") setChosenScope(value)
+						}}
+						spacing={2}
+						type="single"
+						value={scope}
+						variant="outline"
+					>
+						<ToggleGroupItem value="every">
+							<Localized str="templates.everyCampus" />
+						</ToggleGroupItem>
+						<ToggleGroupItem value="campus">
+							<Localized str="templates.thisCampus" />
+						</ToggleGroupItem>
+					</ToggleGroup>
+				)}
+				{series.churchSeriesId && series.hasOwnTemplate && (
+					<p className="text-sm text-muted-foreground">
+						<Localized str="templates.ownTemplate" />
+					</p>
+				)}
 				<p className="text-sm text-muted-foreground">
 					<Localized str="templates.help" />
 				</p>

@@ -38,7 +38,12 @@ export type MockMinistry = {
 	name: string
 	schedulingLevel?: "basic" | "standard" | "team_roles" | "detailed"
 }
-export type MockTeam = { id: MockId; ministryId: MockId; name: string }
+export type MockTeam = {
+	id: MockId
+	ministryId: MockId
+	name: string
+	schedulingUnit?: "session" | "shift"
+}
 
 export type MockChurchMembership = {
 	id: MockId
@@ -58,6 +63,7 @@ export type MockCampusEvent = {
 	isChurchWide?: boolean
 	sessionTemplateId?: string | null
 	sessions?: ApiOperationResponse<"getCampusEventPlanning">["sessions"]
+	shifts?: ApiOperationResponse<"getCampusEventPlanning">["shifts"]
 	recurringEventId?: string | null
 	originalOccurrenceAt?: string | null
 	seriesRevision?: number | null

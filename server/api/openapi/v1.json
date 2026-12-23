@@ -774,6 +774,76 @@
         ]
       }
     },
+    "/api/v1/churches/{church_id}/teams/{team_id}/scheduling": {
+      "put": {
+        "summary": "Set Team Scheduling",
+        "description": "Choose whether a team is filled by session or by whole shift.",
+        "operationId": "setTeamScheduling",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "church_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Church Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamSchedulingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamSchedulingRequest"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "dashboard",
+          "campus-event-planning"
+        ]
+      }
+    },
     "/api/v1/invitations/": {
       "post": {
         "summary": "Create Invitation",
@@ -1095,6 +1165,7 @@
     "/api/v1/events/session-templates/series/{series_id}": {
       "put": {
         "summary": "Link Template",
+        "description": "Choose the template for one campus's series.\n\nOn a church pattern, a different choice stays with this campus. Choosing the\nchurch's template follows the church again.",
         "operationId": "linkSessionTemplate",
         "security": [
           {
@@ -2856,6 +2927,66 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampusEventResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "campus-events",
+          "campus-event-planning"
+        ]
+      }
+    },
+    "/api/v1/events/campus/{event_id}/shifts": {
+      "post": {
+        "summary": "Save Campus Event Shifts",
+        "description": "Arrange one date's shifts.",
+        "operationId": "saveCampusEventShifts",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveEventShifts"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -5030,6 +5161,18 @@
       },
       "CampusEventPlanningResponse": {
         "properties": {
+          "shifts": {
+            "items": {
+              "$ref": "#/components/schemas/EventShift"
+            },
+            "type": "array",
+            "title": "Shifts"
+          },
+          "hasOwnShifts": {
+            "type": "boolean",
+            "title": "Hasownshifts",
+            "default": false
+          },
           "sessions": {
             "items": {
               "$ref": "#/components/schemas/EventSessionResponse"
@@ -5219,6 +5362,18 @@
       },
       "CampusEventResponse": {
         "properties": {
+          "shifts": {
+            "items": {
+              "$ref": "#/components/schemas/EventShift"
+            },
+            "type": "array",
+            "title": "Shifts"
+          },
+          "hasOwnShifts": {
+            "type": "boolean",
+            "title": "Hasownshifts",
+            "default": false
+          },
           "sessions": {
             "items": {
               "$ref": "#/components/schemas/EventSessionResponse"
@@ -5390,6 +5545,14 @@
       },
       "CampusEventTeamScheduleResponse": {
         "properties": {
+          "shiftSessionIds": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Shiftsessionids"
+          },
           "sessionId": {
             "anyOf": [
               {
@@ -7022,6 +7185,18 @@
       },
       "EventResponse": {
         "properties": {
+          "shifts": {
+            "items": {
+              "$ref": "#/components/schemas/EventShift"
+            },
+            "type": "array",
+            "title": "Shifts"
+          },
+          "hasOwnShifts": {
+            "type": "boolean",
+            "title": "Hasownshifts",
+            "default": false
+          },
           "sessions": {
             "items": {
               "$ref": "#/components/schemas/EventSessionResponse"
@@ -7248,6 +7423,42 @@
           "endsAt"
         ],
         "title": "EventSessionResponse"
+      },
+      "EventShift": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "sessionIds": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Sessionids"
+          },
+          "teamIds": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Teamids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "sessionIds"
+        ],
+        "title": "EventShift"
       },
       "EventStaffResponse": {
         "properties": {
@@ -7871,6 +8082,29 @@
             "type": "string",
             "format": "uuid",
             "title": "Campuseventteamid"
+          },
+          "sessionName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sessionname"
+          },
+          "invitationGroupId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invitationgroupid"
           },
           "campusId": {
             "type": "string",
@@ -8579,8 +8813,40 @@
         ],
         "title": "SaveCampusEventSessionRequest"
       },
+      "SaveEventShifts": {
+        "properties": {
+          "shifts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ShiftInput"
+                },
+                "type": "array",
+                "maxItems": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shifts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "shifts"
+        ],
+        "title": "SaveEventShifts"
+      },
       "SaveSessionTemplate": {
         "properties": {
+          "shifts": {
+            "items": {
+              "$ref": "#/components/schemas/TemplateShift"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Shifts"
+          },
           "name": {
             "type": "string",
             "maxLength": 200,
@@ -9176,6 +9442,11 @@
             ],
             "title": "Churchseriesid"
           },
+          "hasOwnTemplate": {
+            "type": "boolean",
+            "title": "Hasowntemplate",
+            "default": false
+          },
           "sessionTemplateId": {
             "anyOf": [
               {
@@ -9356,6 +9627,14 @@
       },
       "SessionTemplateDetails": {
         "properties": {
+          "shifts": {
+            "items": {
+              "$ref": "#/components/schemas/TemplateShift"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Shifts"
+          },
           "name": {
             "type": "string",
             "maxLength": 200,
@@ -9410,6 +9689,53 @@
           "primaryCampusId"
         ],
         "title": "SetPrimaryCampusRequest"
+      },
+      "ShiftInput": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "sessionIds": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Sessionids"
+          },
+          "teamIds": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Teamids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "sessionIds"
+        ],
+        "title": "ShiftInput"
       },
       "StaffInput": {
         "properties": {
@@ -9737,6 +10063,15 @@
             ],
             "title": "Schedulinglevel"
           },
+          "schedulingUnit": {
+            "type": "string",
+            "enum": [
+              "session",
+              "shift"
+            ],
+            "title": "Schedulingunit",
+            "default": "session"
+          },
           "members": {
             "items": {
               "$ref": "#/components/schemas/TeamMemberResponse"
@@ -10017,6 +10352,23 @@
         "title": "TeamRoleResponseData",
         "description": "Expose database role snapshots through the API's camel-case response model."
       },
+      "TeamSchedulingRequest": {
+        "properties": {
+          "schedulingUnit": {
+            "type": "string",
+            "enum": [
+              "session",
+              "shift"
+            ],
+            "title": "Schedulingunit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "schedulingUnit"
+        ],
+        "title": "TeamSchedulingRequest"
+      },
       "TemplateLink": {
         "properties": {
           "templateId": {
@@ -10037,6 +10389,52 @@
           "templateId"
         ],
         "title": "TemplateLink"
+      },
+      "TemplateShift": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "sessionIndexes": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Sessionindexes"
+          },
+          "teamIds": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Teamids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "sessionIndexes"
+        ],
+        "title": "TemplateShift"
       },
       "TemplateSlot": {
         "properties": {
@@ -10829,6 +11227,29 @@
               }
             ],
             "title": "Replacingid"
+          },
+          "sessionName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sessionname"
+          },
+          "invitationGroupId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invitationgroupid"
           },
           "userId": {
             "type": "string",

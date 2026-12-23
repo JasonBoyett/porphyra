@@ -152,3 +152,68 @@ def test_a_shared_gathering_is_one_date_for_the_whole_church(client) -> None:
         },
     )
     assert stopped.status_code == 200, stopped.text
+
+
+def test_a_campus_can_keep_its_own_template(client) -> None:
+    church = _church(client)
+    templates = "/api/v1/events/session-templates"
+    early = client.post(
+        f"{templates}/{church['id']}",
+        json={"name": "Early", "sessions": [{"name": "Early", "localStart": "08:00"}]},
+    ).json()
+    url = f"{RECURRING}/church/{church['id']}"
+    series = client.post(url, json=_fields("Communion")).json()
+    client.post(
+        f"/api/v1/churches/{church['id']}/campuses",
+        json={"name": "Hillside", "campusType": "online", "timeZone": "UTC"},
+    )
+    first, second = _following(client, church["id"], series["id"])[:2]
+
+    chosen = client.put(
+        f"{templates}/series/{first['id']}", json={"templateId": early["id"]}
+    )
+    assert chosen.status_code == 200, chosen.text
+
+    edited = client.post(
+        url,
+        json={
+            **_fields("Holy communion"),
+            "id": series["id"],
+            "expectedRevision": series["revision"],
+        },
+    )
+    assert edited.status_code == 200, edited.text
+    copies = {
+        item["id"]: item for item in _following(client, church["id"], series["id"])
+    }
+    assert copies[first["id"]]["startsAt"] == "08:00:00"
+    assert copies[first["id"]]["hasOwnTemplate"] is True
+    assert copies[first["id"]]["title"] == "Holy communion"
+    assert copies[second["id"]]["startsAt"] == "10:00:00"
+
+    back = client.put(f"{templates}/series/{first['id']}", json={"templateId": None})
+    assert back.status_code == 200, back.text
+    copy = next(
+        item
+        for item in _following(client, church["id"], series["id"])
+        if item["id"] == first["id"]
+    )
+    assert copy["hasOwnTemplate"] is False
+    assert copy["startsAt"] == "10:00:00"
+
+
+def test_a_church_series_takes_its_times_from_its_template(client) -> None:
+    church = _church(client)
+    template = client.post(
+        f"/api/v1/events/session-templates/{church['id']}",
+        json={"name": "Vigil", "sessions": [{"name": "Vigil", "localStart": "21:00"}]},
+    ).json()
+
+    created = client.post(
+        f"{RECURRING}/church/{church['id']}",
+        json={**_fields("Vigil"), "sessionTemplateId": template["id"]},
+    )
+
+    assert created.status_code == 200, created.text
+    copies = _following(client, church["id"], created.json()["id"])
+    assert {item["startsAt"] for item in copies} == {"21:00:00"}

@@ -82,6 +82,9 @@ export const TeamCard = (props: TeamCardProps) => {
 			| "planning.ready"
 	}
 	const statusLabel = useSimpleLocalizedString(status.statusKey)
+	const shiftSessions = (props.event.sessions ?? []).filter((session) =>
+		props.team.shiftSessionIds?.includes(session.id),
+	)
 
 	return (
 		<Card
@@ -129,6 +132,14 @@ export const TeamCard = (props: TeamCardProps) => {
 				</div>
 			</CardHeader>
 			<CardContent>
+				{shiftSessions.length > 1 && (
+					<p className="mb-3 text-sm text-muted-foreground">
+						<Localized
+							str="shifts.invitationCovers"
+							values={{ sessions: shiftSessions.map((session) => session.name).join(", ") }}
+						/>
+					</p>
+				)}
 				{props.team.notes.map((note) => (
 					<p className="m-0 text-sm leading-6 text-muted-foreground" key={note}>
 						<ComputedText value={note} />
