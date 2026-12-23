@@ -11351,6 +11351,13 @@
             ],
             "title": "Invitationgroupid"
           },
+          "alsoOnSessionNames": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Alsoonsessionnames"
+          },
           "userId": {
             "type": "string",
             "format": "uuid",

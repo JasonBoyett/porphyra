@@ -298,6 +298,8 @@ class VolunteerRequestResponse(ApiModel, SyncModel[VolunteerRequestIdentity]):
 class VolunteerRequestRosterResponse(VolunteerRequestResponse):
     session_name: str | None = None
     invitation_group_id: UUID | None = None
+    # Sessions already accepted from the same invitation; declining drops them.
+    also_on_session_names: list[str] = Field(default_factory=list)
     user_id: UUID
     name: str
     email: str

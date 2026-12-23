@@ -324,6 +324,8 @@ export const porphyraCatalog = {
 			"shifts.useTemplate": "Use the template’s shifts",
 			"shifts.error": "Could not save the shifts. Please try again.",
 			"shifts.invitationCovers": "One invitation covers: {sessions}",
+			"shifts.declineAlsoDrops":
+				"You're already on: {sessions}. Declining takes you off those too.",
 			"shifts.oneAnswer": "One answer covers all of these.",
 			"shifts.unitTitle": "How this team is scheduled",
 			"shifts.bySession": "By session",

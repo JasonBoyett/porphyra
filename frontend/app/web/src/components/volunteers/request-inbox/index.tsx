@@ -104,6 +104,16 @@ export const RequestInbox = ({ requests }: RequestInboxProps) => {
 									)}
 								</div>
 								{invitation.length > 1 && <ShiftSessions requests={invitation} />}
+								{!!request.alsoOnSessionNames?.length && (
+									<p className="w-full text-sm text-muted-foreground">
+										<LocalizationScope name="volunteers.request-also-on">
+											<Localized
+												str="shifts.declineAlsoDrops"
+												values={{ sessions: request.alsoOnSessionNames.join(", ") }}
+											/>
+										</LocalizationScope>
+									</p>
+								)}
 								<div className="flex gap-2">
 									<Button
 										disabled={respondedRequestIds.includes(request.id)}

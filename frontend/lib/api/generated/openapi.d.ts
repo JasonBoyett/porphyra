@@ -4053,6 +4053,8 @@ export interface components {
             sessionName?: string | null;
             /** Invitationgroupid */
             invitationGroupId?: string | null;
+            /** Alsoonsessionnames */
+            alsoOnSessionNames?: string[];
             /**
              * Userid
              * Format: uuid

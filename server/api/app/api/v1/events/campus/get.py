@@ -126,6 +126,26 @@ def _accepted_group(assignment: CampusEventTeamVolunteer) -> UUID | None:
     )
 
 
+def _also_on(db: Session | None, request: VolunteerRequest) -> list[str]:
+    if db is None or request.invitation_group_id is None:
+        return []
+    accepted = db.scalars(
+        select(VolunteerRequest).where(
+            VolunteerRequest.invitation_group_id == request.invitation_group_id,
+            VolunteerRequest.status == "accepted",
+        )
+    ).all()
+    sessions = [
+        (item.event_team.session, item.event_team.event_ministry.event)
+        for item in accepted
+        if item.id != request.id
+    ]
+    return [
+        session.name
+        for session, _ in sorted(sessions, key=lambda pair: pair[0].window(pair[1])[0])
+    ]
+
+
 def _request_roster_item(
     request: VolunteerRequest,
 ) -> VolunteerRequestRosterResponse:
@@ -154,6 +174,9 @@ def _request_roster_item(
         ),
         session_name=event_team.session.name,
         invitation_group_id=request.invitation_group_id,
+        also_on_session_names=_also_on(object_session(request), request)
+        if request.status == "pending"
+        else [],
         time_zone=event.time_zone,
     )
 

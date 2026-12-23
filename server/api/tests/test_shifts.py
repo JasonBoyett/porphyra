@@ -310,3 +310,17 @@ def test_later_sessions_on_the_same_day_share_the_first_arrival(shifts) -> None:
     }
     start = datetime.fromisoformat(shifts.sessions()["Early"]["startsAt"])
     assert calls == {"Early": start, "Worship": start}
+
+
+def test_a_re_ask_says_what_declining_would_also_drop(shifts) -> None:
+    worship, rehearsal = shifts.serve("Worship"), shifts.serve("Rehearsal")
+    shifts.answer(worship, shifts.ask(worship)["id"], "accept")
+
+    moved = shifts.post(
+        f"{shifts.url}/sessions",
+        {**shifts.sessions()["Rehearsal"], "localStart": "18:00"},
+    )
+
+    assert moved.status_code == 200, moved.text
+    [again] = shifts.requests(rehearsal)
+    assert again["alsoOnSessionNames"] == ["Worship"]
