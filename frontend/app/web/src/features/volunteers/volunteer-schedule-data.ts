@@ -32,7 +32,11 @@ const toVolunteerAssignment = (
 		ministry: assignment.ministryName,
 		team: assignment.teamName,
 		roleName: assignment.roleName ?? undefined,
-		eventName: assignment.eventTitle,
+		// Say which part of the day this is when the event has several.
+		eventName:
+			assignment.sessionName && assignment.sessionName !== assignment.eventTitle
+				? `${assignment.eventTitle} · ${assignment.sessionName}`
+				: assignment.eventTitle,
 		eventStartsAt: assignment.eventStartsAt,
 		timeZone,
 		location: assignment.campusName,

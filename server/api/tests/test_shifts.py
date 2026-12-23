@@ -199,7 +199,7 @@ def test_removing_someone_removes_them_from_the_whole_shift(shifts) -> None:
     assert shifts.people(rehearsal) == []
 
 
-def test_the_shift_has_the_call_time_of_its_first_session(shifts) -> None:
+def test_a_shift_has_one_arrival_for_each_day(shifts) -> None:
     worship = shifts.serve("Worship")
     shifts.serve("Rehearsal")
     people = shifts.scheduled_team(worship)["eligibleVolunteers"]
@@ -221,7 +221,9 @@ def test_the_shift_has_the_call_time_of_its_first_session(shifts) -> None:
     }
     assert asked["id"] in {item["id"] for item in mine}
     rehearsal = datetime.fromisoformat(shifts.sessions()["Rehearsal"]["startsAt"])
-    assert calls == {"Worship": rehearsal, "Rehearsal": rehearsal}
+    # Rehearsal is two days earlier, so worship keeps its own arrival.
+    service = datetime.fromisoformat(shifts.sessions()["Worship"]["startsAt"])
+    assert calls == {"Worship": service, "Rehearsal": rehearsal}
 
 
 def test_a_declined_shift_is_replaced_as_a_whole(shifts) -> None:
@@ -279,3 +281,32 @@ def test_template_shifts_reach_the_dates_that_follow_it(shifts) -> None:
     assert [item["name"] for item in planned["shifts"]] == ["Sunday", "Friday"]
     sessions = shifts.sessions()
     assert planned["shifts"][0]["sessionIds"] == [sessions["Worship"]["id"]]
+
+
+def test_later_sessions_on_the_same_day_share_the_first_arrival(shifts) -> None:
+    early = {"name": "Early", "localStart": "08:00"}
+    shifts.save(sessions=[*shifts.template["sessions"], early])
+    # A newly added session stays out of invitations until confirmed.
+    added = shifts.sessions()["Early"]["id"]
+    assert shifts.post(f"{shifts.url}/sessions/{added}/confirm").status_code == 200
+    worship, first = shifts.serve("Worship"), shifts.serve("Early")
+    people = shifts.scheduled_team(worship)["eligibleVolunteers"]
+    me = next(
+        index
+        for index, person in enumerate(people)
+        if person["email"] == "dev@a244.tech"
+    )
+    shifts.ask(worship, me)
+    [invite] = shifts.requests(first)
+
+    mine = shifts.client.get(
+        "/api/v1/events/campus/volunteer-requests", headers=shifts.headers
+    ).json()
+
+    calls = {
+        item["sessionName"]: datetime.fromisoformat(item["callTime"])
+        for item in mine
+        if item["invitationGroupId"] == invite["invitationGroupId"]
+    }
+    start = datetime.fromisoformat(shifts.sessions()["Early"]["startsAt"])
+    assert calls == {"Early": start, "Worship": start}

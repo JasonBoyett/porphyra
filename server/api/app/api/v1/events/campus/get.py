@@ -1,6 +1,7 @@
 from datetime import datetime
 from typing import cast
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy.orm import Session, object_session
@@ -87,10 +88,16 @@ def _eligible_volunteer(
 def _call_time(
     db: Session | None, row: CampusEventTeam, group: UUID | None
 ) -> datetime | None:
-    """A shift has one call time: that of the first session in the invitation."""
+    """A shift has one arrival a day: that of its first session on that day."""
     if db is None or group is None:
         return row.call_time
     event = row.event_ministry.event
+    zone = ZoneInfo(event.time_zone)
+
+    def starts(item: CampusEventTeam) -> datetime:
+        return item.session.window(event)[0]
+
+    day = starts(row).astimezone(zone).date()
     first = min(
         (
             item.event_team
@@ -99,10 +106,11 @@ def _call_time(
                     VolunteerRequest.invitation_group_id == group
                 )
             ).all()
+            if starts(item.event_team).astimezone(zone).date() == day
         ),
-        key=lambda item: item.session.window(event)[0],
+        key=starts,
     )
-    return first.call_time or first.session.window(event)[0]
+    return first.call_time or starts(first)
 
 
 def _accepted_group(assignment: CampusEventTeamVolunteer) -> UUID | None:
