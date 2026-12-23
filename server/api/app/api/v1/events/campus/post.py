@@ -121,15 +121,16 @@ def _update_event_details(
         time_zone,
     )
 
-    # Older clients omit these fields. Explicit null clears the time.
-    if "building_opens_at" in payload.model_fields_set:
-        event.building_opens_at = resolve_optional_time_or_422(
-            payload.building_opens_at, time_zone
-        )
-    if "public_doors_at" in payload.model_fields_set:
-        event.public_doors_at = resolve_optional_time_or_422(
-            payload.public_doors_at, time_zone
-        )
+    # An omitted or unchanged door time was not chosen again, so it keeps moving
+    # with the service. An explicit null clears it.
+    previous_start = event.starts_at
+    chosen_doors = {}
+    for field in ("building_opens_at", "public_doors_at"):
+        if field not in payload.model_fields_set:
+            continue
+        value = resolve_optional_time_or_422(getattr(payload, field), time_zone)
+        if value != getattr(event, field):
+            chosen_doors[field] = value
     previous = {item.id: item.window(event)[0] for item in event.sessions}
     event.campus_id = campus.id
     event.campus = campus
@@ -145,6 +146,14 @@ def _update_event_details(
         sync_event_sessions(event)
     except ValueError as error:
         raise HTTPException(422, str(error)) from error
+    if chosen_doors:
+        event.doors_moved = False
+    else:
+        event.flag_moved_doors(previous_start)
+    if "building_opens_at" in chosen_doors:
+        event.set_building_opens_at(chosen_doors["building_opens_at"])
+    if "public_doors_at" in chosen_doors:
+        event.set_public_doors_at(chosen_doors["public_doors_at"])
     if event.primary_session.session_time != previous_timing:
         event.primary_session.template_session_id = None
     for item in event.sessions:
@@ -248,13 +257,13 @@ def _create_campus_event(
         time_zone=time_zone,
         starts_at=starts_at,
         ends_at=ends_at,
-        building_opens_at=resolve_optional_time_or_422(
-            payload.building_opens_at, time_zone
-        ),
-        public_doors_at=resolve_optional_time_or_422(
-            payload.public_doors_at, time_zone
-        ),
         status=event_status,
+    )
+    event.set_building_opens_at(
+        resolve_optional_time_or_422(payload.building_opens_at, time_zone)
+    )
+    event.set_public_doors_at(
+        resolve_optional_time_or_422(payload.public_doors_at, time_zone)
     )
     sync_event_sessions(event)
     db.add(event)

@@ -272,6 +272,8 @@ export const TeamCard = (props: TeamCardProps) => {
 											roleEmoji={volunteer.roleEmoji}
 											roleName={volunteer.roleName}
 											roles={props.team.roles}
+											secondaryRoleNames={volunteer.secondaryRoleNames}
+											droppedRoleNames={volunteer.droppedRoleNames}
 											status="accepted"
 										/>
 									))}
@@ -283,6 +285,7 @@ export const TeamCard = (props: TeamCardProps) => {
 											name={request.name}
 											roleEmoji={request.roleEmoji}
 											roleName={request.roleName}
+											secondaryRoleNames={request.secondaryRoleNames}
 											status="pending"
 										/>
 									))}

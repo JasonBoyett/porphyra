@@ -34,7 +34,9 @@ def replace_roles(team: CampusEventTeam, requirements: RoleTemplateData) -> bool
     """Swap the role requirements, unless that would push someone out."""
     assigned = [
         RoleAssignment(
-            role_name=v.role_name, user_id=v.team_membership.church_membership.user_id
+            role_name=v.role_name,
+            user_id=v.team_membership.church_membership.user_id,
+            extra=v.secondary_role_names,
         )
         for v in team.volunteers
     ]
@@ -43,6 +45,17 @@ def replace_roles(team: CampusEventTeam, requirements: RoleTemplateData) -> bool
         r.role_name
         for r in team.volunteer_requests
         if r.status == "pending" and r.role_name
+    )
+    occupied.update(
+        name
+        for v in team.volunteers
+        for name in v.secondary_role_names
+    )
+    occupied.update(
+        name
+        for r in team.volunteer_requests
+        if r.status == "pending"
+        for name in r.secondary_role_names
     )
     for name, count in occupied.items():
         if name not in requirements.root or count > requirements.root[name].count:
@@ -90,6 +103,7 @@ def sync_plan(
             raise HTTPException(409, "The new time has passed.")
         event.starts_at = target
     shift = event.starts_at - previous_start
+    event.flag_moved_doors(previous_start)
     if independent and old.duration_minutes != series.duration_minutes:
         event.ends_at = (
             event.starts_at + timedelta(minutes=series.duration_minutes)

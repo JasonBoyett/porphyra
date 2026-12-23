@@ -46,6 +46,9 @@ class EventSession(DatabaseModel, table=True):
     template_session_id: UUID | None = typed_field(
         default=None, nullable=True, foreign_key="templatesession.id"
     )
+    # Where it came from. Unlike the link above, customizing keeps this, so shifts
+    # still know which session it is.
+    origin_template_session_id: UUID | None = typed_field(default=None, nullable=True)
     name: str
     is_public: bool = False
     is_primary: bool = False

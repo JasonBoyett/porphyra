@@ -54,6 +54,7 @@ def campus_event_response(
     return CampusEventResponse(
         shifts=event_shift_responses(event),
         has_own_shifts=event.shifts is not None,
+        doors_moved=event.doors_moved,
         sessions=event_session_responses(event),
         session_template_id=event.session_template_id,
         series_revision=event.series_revision,

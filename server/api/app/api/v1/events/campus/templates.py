@@ -369,6 +369,7 @@ def materialize_sessions(event: CampusEvent, series: RecurringEvent) -> None:
             primary = event.primary_session
             primary.name = slot.name
             primary.is_public = slot.is_public
+            primary.origin_template_session_id = slot.id
             if primary.session_time == slot.session_time:
                 primary.template_session_id = slot.id
             continue
@@ -380,6 +381,7 @@ def materialize_sessions(event: CampusEvent, series: RecurringEvent) -> None:
         event.sessions.append(
             EventSession(
                 template_session_id=slot.id,
+                origin_template_session_id=slot.id,
                 name=slot.name,
                 is_public=slot.is_public,
                 timing=dict(slot.timing),

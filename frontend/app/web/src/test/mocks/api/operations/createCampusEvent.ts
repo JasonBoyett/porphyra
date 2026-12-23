@@ -50,6 +50,7 @@ export const mockOperation: ApiClientTransport["createCampusEvent"] = async (inp
 		isStaffed: false,
 		isFullyStaffed: true,
 		hasOwnShifts: false,
+		doorsMoved: false,
 		teamsNeedingConfirmation: [],
 	}
 }

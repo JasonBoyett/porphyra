@@ -93,6 +93,7 @@ def add_pending(
         local = window[0].astimezone(ZoneInfo(event.time_zone))
         session = EventSession(
             template_session_id=slot.id,
+            origin_template_session_id=slot.id,
             name=slot.name,
             is_public=slot.is_public,
             is_pending=True,
@@ -188,6 +189,7 @@ def _move(
     session.disambiguation = resolved_fold(local)
     if session.is_primary:
         event.starts_at, event.ends_at = start, end
+        event.flag_moved_doors(previous)
         db.add(event)
     retime_session_teams(
         db, session, previous_start=previous, delta=start - previous, now=now
@@ -224,6 +226,14 @@ def remove_template_sessions(
             select(EventSession).where(EventSession.template_session_id == slot.id)
         ).all():
             session.template_session_id = None
+            session.origin_template_session_id = None
+            db.add(session)
+        for session in db.exec(
+            select(EventSession).where(
+                EventSession.origin_template_session_id == slot.id
+            )
+        ).all():
+            session.origin_template_session_id = None
             db.add(session)
     db.flush()
 

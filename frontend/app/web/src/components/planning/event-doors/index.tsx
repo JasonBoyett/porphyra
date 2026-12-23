@@ -1,11 +1,21 @@
-import { KeyRound } from "lucide-react"
+import { useState } from "react"
+import { DoorOpen, KeyRound } from "lucide-react"
+import { toast } from "sonner"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Localized, LocalizationScope, useTranslation } from "@/localization"
+import { Button } from "@/components/ui/button"
+import {
+	Localized,
+	LocalizationScope,
+	useSimpleLocalizedString,
+	useTranslation,
+} from "@/localization"
 import type { EventDoorsProps } from "./types"
 
-export function EventDoors({ event }: EventDoorsProps) {
+export function EventDoors({ event, onAcknowledge }: EventDoorsProps) {
 	const { activeLocale } = useTranslation()
+	const [saving, setSaving] = useState(false)
+	const acknowledgeError = useSimpleLocalizedString("doors.acknowledgeError")
 	const { buildingOpensAt, publicDoorsAt } = event
 	if (!buildingOpensAt && !publicDoorsAt) return null
 
@@ -40,6 +50,35 @@ export function EventDoors({ event }: EventDoorsProps) {
 						str="planning.publicDoors"
 						values={{ time: format.format(new Date(publicDoorsAt)) }}
 					/>
+				)}
+				{event.doorsMoved && (
+					<Alert>
+						<DoorOpen aria-hidden="true" />
+						<AlertDescription className="flex flex-col items-start gap-2">
+							<p>
+								<Localized str="doors.moved" />
+							</p>
+							{onAcknowledge && (
+								<Button
+									disabled={saving}
+									onClick={async () => {
+										setSaving(true)
+										try {
+											await onAcknowledge()
+										} catch {
+											toast.error(acknowledgeError)
+										} finally {
+											setSaving(false)
+										}
+									}}
+									size="sm"
+									variant="outline"
+								>
+									<Localized str="doors.acknowledge" />
+								</Button>
+							)}
+						</AlertDescription>
+					</Alert>
 				)}
 				{needsKey && (
 					<Alert>

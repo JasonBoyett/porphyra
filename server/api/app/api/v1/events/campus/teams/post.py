@@ -191,6 +191,18 @@ def update_team_role_requirements(
     for assignment in retained_assignments:
         role = requirements.root[assignment.role_name or ""]
         assignment.role_emoji = role.emoji
+        assignment.secondary_role_names = [
+            name
+            for name in assignment.secondary_role_names
+            if name in requirements.root
+        ]
+    for request in event_team.volunteer_requests:
+        if request.status == "pending":
+            request.secondary_role_names = [
+                name
+                for name in request.secondary_role_names
+                if name in requirements.root
+            ]
 
     role_data = build_team_role_data(
         requirements,
@@ -198,6 +210,7 @@ def update_team_role_requirements(
             RoleAssignment(
                 role_name=assignment.role_name,
                 user_id=assignment.team_membership.church_membership.user_id,
+                extra=assignment.secondary_role_names,
             )
             for assignment in retained_assignments
         ],
@@ -212,7 +225,11 @@ def update_team_role_requirements(
     reserved_roles = {
         role_name: len(role.scheduled_users)
         + sum(
-            request.status == "pending" and request.role_name == role_name
+            request.status == "pending"
+            and (
+                request.role_name == role_name
+                or role_name in request.secondary_role_names
+            )
             for request in event_team.volunteer_requests
         )
         for role_name, role in role_data.root.items()
@@ -228,6 +245,20 @@ def update_team_role_requirements(
                 detail="The selected role has no remaining openings.",
             )
         reserved_roles[role_name] += 1
+    # Reassigned people keep the extra roles that still fit.
+    carried: dict[UUID, list[str]] = {}
+    for assignment in affected_assignments:
+        action = actions[assignment.id]
+        if action.action != "reassign":
+            continue
+        for name in assignment.secondary_role_names:
+            if (
+                name != action.role_name
+                and name in role_data.root
+                and reserved_roles[name] < role_data.root[name].count
+            ):
+                reserved_roles[name] += 1
+                carried.setdefault(assignment.id, []).append(name)
 
     event_team.roles = role_data.model_dump(mode="json")
     event_team.call_time = call_time
@@ -244,6 +275,7 @@ def update_team_role_requirements(
                 team_membership_id=assignment.team_membership_id,
                 role_name=action.role_name,
                 role_emoji=role.emoji,
+                secondary_role_names=carried.get(assignment.id, []),
             )
             db.add(request)
         db.delete(assignment)

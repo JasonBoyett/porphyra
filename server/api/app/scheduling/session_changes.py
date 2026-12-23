@@ -83,6 +83,7 @@ def _reinvite(db: Session, team: CampusEventTeam) -> None:
                 team_membership=membership,
                 role_name=assignment.role_name,
                 role_emoji=assignment.role_emoji,
+                secondary_role_names=list(assignment.secondary_role_names),
                 invitation_group_id=group,
             )
         )

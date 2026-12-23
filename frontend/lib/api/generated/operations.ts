@@ -620,6 +620,17 @@ export const apiOperations = {
 		syncResourceViews: [],
 		syncQueryTargets: [],
 	},
+	acknowledgeCampusEventDoorTimes: {
+		method: "post",
+		hasBody: false,
+		pathParams: ["event_id"],
+		queryParams: [],
+		requestContentType: null,
+		route: "/api/v1/events/campus/{event_id}/door-times/acknowledge",
+		syncTags: ["campus-events", "campus-event-planning"],
+		syncResourceViews: [],
+		syncQueryTargets: [],
+	},
 	saveCampusEventShifts: {
 		method: "post",
 		hasBody: true,

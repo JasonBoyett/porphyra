@@ -36,12 +36,12 @@ def create_church_event(
         time_zone=payload.time_zone,
         starts_at=starts_at,
         ends_at=ends_at,
-        building_opens_at=resolve_optional_time_or_422(
-            payload.building_opens_at, payload.time_zone
-        ),
-        public_doors_at=resolve_optional_time_or_422(
-            payload.public_doors_at, payload.time_zone
-        ),
+    )
+    event.set_building_opens_at(
+        resolve_optional_time_or_422(payload.building_opens_at, payload.time_zone)
+    )
+    event.set_public_doors_at(
+        resolve_optional_time_or_422(payload.public_doors_at, payload.time_zone)
     )
     sync_event_sessions(event)
     db.add(event)

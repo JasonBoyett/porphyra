@@ -4,6 +4,7 @@ type PlanningEvent = ApiOperationResponse<"getCampusEventPlanning">
 
 export type EventDoorsProps = {
 	event: PlanningEvent
+	onAcknowledge?: () => Promise<void>
 }
 
 export type DoorFieldsProps = {

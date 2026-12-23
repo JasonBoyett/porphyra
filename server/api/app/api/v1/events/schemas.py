@@ -141,6 +141,7 @@ class EventShift(ApiModel):
 
 class EventResponse(ApiModel):
     shifts: list[EventShift] = Field(default_factory=list)
+    doors_moved: bool = False
     # False while the date follows its template's shifts.
     has_own_shifts: bool = False
     sessions: list[EventSessionResponse] = Field(default_factory=list)
@@ -259,6 +260,7 @@ class MyVolunteerAssignmentResponse(ApiModel, SyncModel[VolunteerAssignmentIdent
             id=self.id,
             campus_event_team_id=self.campus_event_team_id,
         )
+    secondary_role_names: list[str] = Field(default_factory=list)
 
 
 class MyVolunteerAssignmentsResponse(ApiModel):
@@ -280,6 +282,7 @@ class VolunteerRequestResponse(ApiModel, SyncModel[VolunteerRequestIdentity]):
     role_emoji: str | None
     status: VolunteerRequestStatus
     replacing_id: UUID | None
+    secondary_role_names: list[str] = Field(default_factory=list)
 
     @classmethod
     def sync_identity_type(cls) -> type[VolunteerRequestIdentity]:
@@ -317,6 +320,8 @@ class ScheduledVolunteerResponse(ApiModel):
     role_name: str | None
     role_emoji: str | None
     conflict_confirmed_at: datetime | None
+    secondary_role_names: list[str] = Field(default_factory=list)
+    dropped_role_names: list[str] = Field(default_factory=list)
 
 
 class CampusEventTeamIdentity(ApiModel):

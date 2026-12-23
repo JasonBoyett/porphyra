@@ -100,6 +100,7 @@ export const mockOperation: ApiClientTransport["updateCampusEventDraftStructure"
 		isStaffed: planning.isStaffed,
 		isFullyStaffed: planning.isFullyStaffed,
 		hasOwnShifts: false,
+		doorsMoved: false,
 		teamsNeedingConfirmation: planning.teamsNeedingConfirmation,
 	}
 }

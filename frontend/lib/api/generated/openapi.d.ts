@@ -911,6 +911,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/events/campus/{event_id}/door-times/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Acknowledge Door Times
+         * @description The planner has seen that the doors moved with the service.
+         */
+        post: operations["acknowledgeCampusEventDoorTimes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/events/campus/{event_id}/shifts": {
         parameters: {
             query?: never;
@@ -1643,6 +1663,11 @@ export interface components {
             /** Shifts */
             shifts?: components["schemas"]["EventShift"][];
             /**
+             * Doorsmoved
+             * @default false
+             */
+            doorsMoved: boolean;
+            /**
              * Hasownshifts
              * @default false
              */
@@ -1712,6 +1737,11 @@ export interface components {
         CampusEventResponse: {
             /** Shifts */
             shifts?: components["schemas"]["EventShift"][];
+            /**
+             * Doorsmoved
+             * @default false
+             */
+            doorsMoved: boolean;
             /**
              * Hasownshifts
              * @default false
@@ -2476,6 +2506,11 @@ export interface components {
             /** Shifts */
             shifts?: components["schemas"]["EventShift"][];
             /**
+             * Doorsmoved
+             * @default false
+             */
+            doorsMoved: boolean;
+            /**
              * Hasownshifts
              * @default false
              */
@@ -2851,6 +2886,8 @@ export interface components {
             callTime: string | null;
             /** Notes */
             notes: string[];
+            /** Secondaryrolenames */
+            secondaryRoleNames?: string[];
         };
         /** MyVolunteerAssignmentsResponse */
         MyVolunteerAssignmentsResponse: {
@@ -3206,6 +3243,10 @@ export interface components {
             roleEmoji: string | null;
             /** Conflictconfirmedat */
             conflictConfirmedAt: string | null;
+            /** Secondaryrolenames */
+            secondaryRoleNames?: string[];
+            /** Droppedrolenames */
+            droppedRoleNames?: string[];
         };
         /** SchedulingLevelInput */
         SchedulingLevelInput: {
@@ -3975,6 +4016,8 @@ export interface components {
             status: "pending" | "accepted" | "rejected" | "cancelled" | "dropped" | "rejected_resolved" | "resolved";
             /** Replacingid */
             replacingId: string | null;
+            /** Secondaryrolenames */
+            secondaryRoleNames?: string[];
         };
         /** VolunteerRequestRosterResponse */
         VolunteerRequestRosterResponse: {
@@ -4004,6 +4047,8 @@ export interface components {
             status: "pending" | "accepted" | "rejected" | "cancelled" | "dropped" | "rejected_resolved" | "resolved";
             /** Replacingid */
             replacingId: string | null;
+            /** Secondaryrolenames */
+            secondaryRoleNames?: string[];
             /** Sessionname */
             sessionName?: string | null;
             /** Invitationgroupid */
@@ -5874,6 +5919,37 @@ export interface operations {
             path: {
                 event_id: string;
                 session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampusEventResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    acknowledgeCampusEventDoorTimes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
             };
             cookie?: never;
         };

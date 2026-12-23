@@ -36,7 +36,8 @@ def event_shifts(event: CampusEvent) -> list[ShiftData]:
             else None
         )
         by_slot = {
-            str(session.template_session_id): session.id for session in event.sessions
+            str(session.origin_template_session_id): session.id
+            for session in event.sessions
         }
         shifts = [
             ShiftData(

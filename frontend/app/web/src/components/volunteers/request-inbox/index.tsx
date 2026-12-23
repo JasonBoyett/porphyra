@@ -98,7 +98,9 @@ export const RequestInbox = ({ requests }: RequestInboxProps) => {
 									{request.roleName === null ? (
 										<Localized str="volunteers.volunteerRequest" />
 									) : (
-										<ComputedText value={`${request.roleEmoji ?? ""} ${request.roleName}`.trim()} />
+										<ComputedText
+											value={`${request.roleEmoji ?? ""} ${[request.roleName, ...(request.secondaryRoleNames ?? [])].join(" + ")}`.trim()}
+										/>
 									)}
 								</div>
 								{invitation.length > 1 && <ShiftSessions requests={invitation} />}

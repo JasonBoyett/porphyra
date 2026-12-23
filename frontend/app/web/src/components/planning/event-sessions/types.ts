@@ -32,6 +32,7 @@ export type EventSessionsProps = {
 	onConfirm?: (sessionId: string) => Promise<void>
 	/** Stop this date from receiving changes to its template. */
 	onDetach?: () => Promise<void>
+	onAcknowledgeDoors?: () => Promise<void>
 	/** `null` goes back to the template's shifts. */
 	onSaveShifts?: (shifts: SaveShifts) => Promise<void>
 	availableTeams?: TeamOption[]

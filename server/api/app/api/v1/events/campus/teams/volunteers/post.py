@@ -38,7 +38,11 @@ from app.scheduling.conflicts import get_schedule_conflicts
 from app.scheduling.event_sessions import confirm_session
 from app.scheduling.levels import rank, team_level
 from app.scheduling.requirements import unmet
-from app.scheduling.roles import assign_user_to_role, set_secondary_roles
+from app.scheduling.roles import (
+    assign_user_to_role,
+    places_taken,
+    set_secondary_roles,
+)
 from app.scheduling.shift_changes import extend_shifts, has_room
 from app.scheduling.shifts import shift_rows
 from app.scheduling.warnings import SchedulingWarning, assignment_warnings
@@ -88,6 +92,7 @@ def _request_response(request: VolunteerRequest) -> VolunteerRequestResponse:
         role_emoji=request.role_emoji,
         status=request.status,
         replacing_id=request.replacing_id,
+        secondary_role_names=request.secondary_role_names,
     )
 
 
@@ -189,12 +194,7 @@ def _validate_role_capacity(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="The selected role is not configured for this team.",
         )
-    reserved = sum(
-        assignment.role_name == role_name for assignment in event_team.volunteers
-    ) + sum(
-        request.role_name == role_name and request.status == "pending"
-        for request in _terminal_requests(db, event_team.id)
-    )
+    reserved = places_taken(event_team, role_name)
     if reserved >= role.count:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -217,13 +217,14 @@ def _validate_role_change_capacity(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="The selected role is not configured for this team.",
         )
+    # A planner moving someone overrides unanswered invitations for the role, but
+    # not an extra role held for someone who has to answer again.
     user_id = assignment.team_membership.church_membership.user_id
-    other_scheduled_users = [
-        scheduled_user_id
-        for scheduled_user_id in role.scheduled_users
-        if scheduled_user_id != user_id
-    ]
-    if len(other_scheduled_users) >= role.count:
+    taken = sum(item != user_id for item in role.scheduled_users) + sum(
+        request.status == "pending" and role_name in request.secondary_role_names
+        for request in event_team.volunteer_requests
+    )
+    if taken >= role.count:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="The selected role has no remaining openings.",
@@ -550,6 +551,31 @@ def create_replacement(
     return response
 
 
+def _restore_extra_roles(
+    event_team: CampusEventTeam,
+    request: VolunteerRequest,
+    assignment: CampusEventTeamVolunteer,
+) -> None:
+    """Give back what still fits. The rest is noted for the planner, so losing an
+    extra role never blocks the acceptance."""
+    role_data = event_team.role_data.model_copy(deep=True)
+    user_id = request.team_membership.church_membership.user_id
+    allowed = request.role_name is not None and rank(
+        team_level(event_team.team)
+    ) >= rank("team_roles")
+    kept, dropped = [], []
+    for name in request.secondary_role_names:
+        role = role_data.root.get(name)
+        if allowed and role and len(role.scheduled_users) < role.count:
+            role.scheduled_users.append(user_id)
+            kept.append(name)
+        else:
+            dropped.append(name)
+    event_team.roles = role_data.model_dump(mode="json")
+    assignment.secondary_role_names = kept
+    assignment.dropped_role_names = dropped
+
+
 def _accept(
     db: DatabaseSession,
     event_team: CampusEventTeam,
@@ -581,6 +607,8 @@ def _accept(
             role_name=request.role_name,
             user_id=team_membership.church_membership.user_id,
         ).model_dump(mode="json")
+    if request.secondary_role_names:
+        _restore_extra_roles(event_team, request, assignment)
     _resolve_superseded_requests(db, event_team, role_name=request.role_name)
     request.status = "accepted"
     request.response_note = payload.note if payload else None
@@ -600,6 +628,7 @@ def _accept(
         role_name=assignment.role_name,
         role_emoji=assignment.role_emoji,
         conflict_confirmed_at=assignment.conflict_confirmed_at,
+        secondary_role_names=assignment.secondary_role_names,
     )
     _publish_volunteer_schedule_change(assignment_response, assignment, event_team, db)
     response = publish(
@@ -750,6 +779,7 @@ def update_volunteer_role(
         assignment.role_emoji = payload.role_emoji or None
     assignment.role_name = role_name
     assignment.secondary_role_names = []  # Changing the main role resets extras.
+    assignment.dropped_role_names = []
     _resolve_superseded_requests(db, event_team, role_name=role_name)
     db.add(event_team)
     db.add(assignment)
@@ -1013,6 +1043,12 @@ def set_volunteer_secondary_roles(
             primary=assignment.role_name,
             secondary=payload.role_names,
             user_id=assignment.team_membership.church_membership.user_id,
+            held={
+                name: places_taken(
+                    event_team, name, excluding=assignment.team_membership_id
+                )
+                for name in payload.role_names
+            },
         )
     except ValueError as error:
         raise HTTPException(
@@ -1020,6 +1056,7 @@ def set_volunteer_secondary_roles(
         ) from error
     event_team.roles = role_data.model_dump(mode="json")
     assignment.secondary_role_names = list(dict.fromkeys(payload.role_names))
+    assignment.dropped_role_names = []
     db.add(event_team)
     db.add(assignment)
     db.flush()

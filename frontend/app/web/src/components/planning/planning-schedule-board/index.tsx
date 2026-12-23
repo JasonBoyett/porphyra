@@ -85,7 +85,7 @@ export const PlanningScheduleBoard = (props: PlanningScheduleBoardProps) => {
 							/>
 						</LocalizationScope>
 					</p>
-					<EventDoors event={props.event} />
+					<EventDoors event={props.event} onAcknowledge={props.sessions.onAcknowledgeDoors} />
 				</div>
 				<div className="flex items-end gap-2">
 					<label className="grid min-w-[min(100%,20rem)] gap-2 text-sm font-bold">

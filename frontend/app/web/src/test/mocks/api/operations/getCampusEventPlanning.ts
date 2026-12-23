@@ -107,6 +107,7 @@ export function planningResponse(eventId: string): ApiOperationResponse<"getCamp
 		isFullyStaffed,
 		shifts: event.shifts ?? [],
 		hasOwnShifts: Boolean(event.shifts),
+		doorsMoved: false,
 		teamsNeedingConfirmation: teams.filter((team) => !team.confirmedAt).map((team) => team.id),
 		ministries: ministries.map((ministry) => ({
 			id: ministry.id,

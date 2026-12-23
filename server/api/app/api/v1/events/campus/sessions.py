@@ -127,7 +127,9 @@ def save_campus_event_session(
     session.disambiguation = resolved_fold(start.astimezone(zone))
     session.local_day = start.astimezone(zone).date()
     if session.is_primary:
+        previous = event.starts_at
         event.starts_at, event.ends_at = start, end
+        event.flag_moved_doors(previous)
 
     return _commit(event, db)
 
@@ -175,6 +177,20 @@ def delete_campus_event_session(
     if session.window(event)[0] <= now:
         raise HTTPException(409, "Past sessions cannot be deleted.")
     delete_session(db, event, session)
+    return _commit(event, db)
+
+
+@router.post(
+    "/{event_id}/door-times/acknowledge",
+    operation_id="acknowledgeCampusEventDoorTimes",
+    openapi_extra=sync_tags("campus-events", "campus-event-planning"),
+)
+def acknowledge_door_times(
+    event_id: UUID, db: DatabaseSession, user: CurrentUser
+) -> CampusEventResponse:
+    """The planner has seen that the doors moved with the service."""
+    event = _editable_event(event_id, db, user)
+    event.doors_moved = False
     return _commit(event, db)
 
 

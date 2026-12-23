@@ -5,6 +5,7 @@ from datetime import datetime
 from sqlmodel import Session
 
 from app.db.models import CampusEvent, CampusEventTeam, VolunteerRequest
+from app.scheduling.roles import places_taken
 from app.scheduling.session_changes import tell_volunteers
 from app.scheduling.shifts import shift_rows
 
@@ -15,11 +16,7 @@ def has_room(row: CampusEventTeam, role_name: str | None) -> bool:
     role = row.role_data.root.get(role_name)
     if role is None:
         return False
-    taken = sum(item.role_name == role_name for item in row.volunteers) + sum(
-        item.role_name == role_name and item.status == "pending"
-        for item in row.volunteer_requests
-    )
-    return taken < role.count
+    return places_taken(row, role_name) < role.count
 
 
 def extend_shifts(db: Session, event: CampusEvent, now: datetime) -> None:
@@ -62,6 +59,11 @@ def extend_shifts(db: Session, event: CampusEvent, now: datetime) -> None:
                         team_membership=item.team_membership,
                         role_name=item.role_name,
                         role_emoji=item.role_emoji,
+                        secondary_role_names=[
+                            name
+                            for name in item.secondary_role_names
+                            if name != item.role_name and has_room(row, name)
+                        ],
                     )
                 )
         if asked:

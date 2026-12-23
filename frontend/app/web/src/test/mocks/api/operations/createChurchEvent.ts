@@ -29,6 +29,7 @@ export const mockOperation: ApiClientTransport["createChurchEvent"] = async (inp
 		isStaffed: false,
 		isFullyStaffed: true,
 		hasOwnShifts: false,
+		doorsMoved: false,
 		teamsNeedingConfirmation: [],
 	}
 }

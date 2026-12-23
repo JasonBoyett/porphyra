@@ -1,17 +1,20 @@
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping, Sequence
 from uuid import UUID
 
 from sqlmodel import Session, select
 
-from app.db.models import TeamRole
+from app.db.models import CampusEventTeam, TeamRole
 from app.db.schemas import RoleTemplateData, TeamRoleData
 
 
 class RoleAssignment:
 	"""The role metadata needed to build an event team's JSON role snapshot."""
 
-	def __init__(self, *, role_name: str | None, user_id: UUID) -> None:
+	def __init__(
+		self, *, role_name: str | None, user_id: UUID, extra: Sequence[str] = ()
+	) -> None:
 		self.role_name = role_name
+		self.extra = extra
 		self.user_id = user_id
 
 
@@ -31,8 +34,9 @@ def build_team_role_data(
 	}
 
 	for assignment in assignments:
-		if assignment.role_name in roles:
-			roles[assignment.role_name]["scheduled_users"].append(assignment.user_id)
+		for name in (assignment.role_name, *assignment.extra):
+			if name in roles:
+				roles[name]["scheduled_users"].append(assignment.user_id)
 
 	return TeamRoleData.model_validate(roles)
 
@@ -67,8 +71,12 @@ def set_secondary_roles(
 	primary: str | None,
 	secondary: list[str],
 	user_id: UUID,
+	held: Mapping[str, int] | None = None,
 ) -> TeamRoleData:
-	"""Place a user in their main role plus extra roles on the same team."""
+	"""Place a user in their main role plus extra roles on the same team.
+
+	`held` counts other people's places, including unanswered invitations.
+	"""
 	if primary is None:
 		raise ValueError("Choose a main role before adding secondary roles.")
 	names = list(dict.fromkeys(secondary))
@@ -79,10 +87,24 @@ def set_secondary_roles(
 		role = role_data.root.get(name)
 		if role is None:
 			raise ValueError("The selected role is not configured for this team.")
-		if len(role.scheduled_users) >= role.count:
+		if max(len(role.scheduled_users), (held or {}).get(name, 0)) >= role.count:
 			raise ValueError("The selected role has no remaining openings.")
 		role.scheduled_users.append(user_id)
 	return TeamRoleData.model_validate(role_data)
+
+
+def places_taken(
+	row: CampusEventTeam, role_name: str, *, excluding: UUID | None = None
+) -> int:
+	"""Places in a role that are filled, or held by an unanswered invitation."""
+	people = [*row.volunteers] + [
+		item for item in row.volunteer_requests if item.status == "pending"
+	]
+	return sum(
+		item.team_membership_id != excluding
+		and (item.role_name == role_name or role_name in item.secondary_role_names)
+		for item in people
+	)
 
 
 def same_requirements(left: RoleTemplateData, right: RoleTemplateData) -> bool:

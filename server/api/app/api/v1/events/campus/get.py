@@ -62,6 +62,8 @@ def _scheduled_volunteer(
         role_name=assignment.role_name,
         role_emoji=assignment.role_emoji,
         conflict_confirmed_at=assignment.conflict_confirmed_at,
+        secondary_role_names=assignment.secondary_role_names,
+        dropped_role_names=assignment.dropped_role_names,
     )
 
 
@@ -127,6 +129,7 @@ def _request_roster_item(
         campus_event_team_id=request.campus_event_team_id,
         team_membership_id=request.team_membership_id,
         role_name=request.role_name,
+        secondary_role_names=request.secondary_role_names,
         role_emoji=request.role_emoji,
         status=request.status,
         replacing_id=request.replacing_id,
@@ -168,6 +171,7 @@ def _my_volunteer_assignment(
         team_id=event_team.id,
         team_name=event_team.team.name,
         role_name=assignment.role_name,
+        secondary_role_names=assignment.secondary_role_names,
         role_emoji=assignment.role_emoji,
         call_time=_call_time(
             object_session(assignment), event_team, _accepted_group(assignment)
@@ -202,10 +206,11 @@ def _role_response(event_team, db: DatabaseSession) -> TeamRoleResponseData:
                 accepted_counts.get(assignment.role_name, 0) + 1
             )
     for request in terminal_requests:
-        if request.status == "pending" and request.role_name is not None:
-            pending_counts[request.role_name] = (
-                pending_counts.get(request.role_name, 0) + 1
-            )
+        if request.status != "pending":
+            continue
+        for name in (request.role_name, *request.secondary_role_names):
+            if name is not None:
+                pending_counts[name] = pending_counts.get(name, 0) + 1
     return TeamRoleResponseData.from_role_data(
         event_team.role_data,
         accepted_counts=accepted_counts,
@@ -220,6 +225,7 @@ def _planning_response(
     return CampusEventPlanningResponse(
         shifts=event_shift_responses(event),
         has_own_shifts=event.shifts is not None,
+        doors_moved=event.doors_moved,
         sessions=event_session_responses(event),
         session_template_id=event.session_template_id,
         series_revision=event.series_revision,

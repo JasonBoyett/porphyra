@@ -9,5 +9,8 @@ export type RosterVolunteerProps = {
 	roleEmoji: string | null
 	roleName: string | null
 	roles?: Record<string, TeamRole>
+	secondaryRoleNames?: string[]
+	/** Extra roles that could not be restored when they accepted again. */
+	droppedRoleNames?: string[]
 	status: "accepted" | "pending"
 }

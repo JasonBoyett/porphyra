@@ -24,6 +24,10 @@ class CampusEventTeamVolunteer(DatabaseModel, table=True):
 	secondary_role_names: list[str] = typed_field(
 		default_factory=list, sa_type=JSON, nullable=False
 	)
+	# Extra roles they held before answering again, which could not be restored.
+	dropped_role_names: list[str] = typed_field(
+		default_factory=list, sa_type=JSON, nullable=False
+	)
 	conflict_confirmed_at: datetime | None = typed_field(
 		default=None,
 		sa_type=DateTime(timezone=True),

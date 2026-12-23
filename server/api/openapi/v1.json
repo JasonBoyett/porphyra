@@ -2955,6 +2955,56 @@
         ]
       }
     },
+    "/api/v1/events/campus/{event_id}/door-times/acknowledge": {
+      "post": {
+        "summary": "Acknowledge Door Times",
+        "description": "The planner has seen that the doors moved with the service.",
+        "operationId": "acknowledgeCampusEventDoorTimes",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampusEventResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "campus-events",
+          "campus-event-planning"
+        ]
+      }
+    },
     "/api/v1/events/campus/{event_id}/shifts": {
       "post": {
         "summary": "Save Campus Event Shifts",
@@ -5168,6 +5218,11 @@
             "type": "array",
             "title": "Shifts"
           },
+          "doorsMoved": {
+            "type": "boolean",
+            "title": "Doorsmoved",
+            "default": false
+          },
           "hasOwnShifts": {
             "type": "boolean",
             "title": "Hasownshifts",
@@ -5368,6 +5423,11 @@
             },
             "type": "array",
             "title": "Shifts"
+          },
+          "doorsMoved": {
+            "type": "boolean",
+            "title": "Doorsmoved",
+            "default": false
           },
           "hasOwnShifts": {
             "type": "boolean",
@@ -7192,6 +7252,11 @@
             "type": "array",
             "title": "Shifts"
           },
+          "doorsMoved": {
+            "type": "boolean",
+            "title": "Doorsmoved",
+            "default": false
+          },
           "hasOwnShifts": {
             "type": "boolean",
             "title": "Hasownshifts",
@@ -8194,6 +8259,13 @@
             },
             "type": "array",
             "title": "Notes"
+          },
+          "secondaryRoleNames": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Secondaryrolenames"
           }
         },
         "type": "object",
@@ -9116,6 +9188,20 @@
               }
             ],
             "title": "Conflictconfirmedat"
+          },
+          "secondaryRoleNames": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Secondaryrolenames"
+          },
+          "droppedRoleNames": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Droppedrolenames"
           }
         },
         "type": "object",
@@ -11150,6 +11236,13 @@
               }
             ],
             "title": "Replacingid"
+          },
+          "secondaryRoleNames": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Secondaryrolenames"
           }
         },
         "type": "object",
@@ -11227,6 +11320,13 @@
               }
             ],
             "title": "Replacingid"
+          },
+          "secondaryRoleNames": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Secondaryrolenames"
           },
           "sessionName": {
             "anyOf": [
