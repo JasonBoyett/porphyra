@@ -30,6 +30,8 @@ function SeriesRoute() {
 		{ refetchInterval: seriesRefreshInterval },
 	)
 	const events = apiClient.getCampusEvents.useQuery()
+	const link = apiClient.linkSessionTemplate.useMutation()
+	const saveTemplate = apiClient.saveSessionTemplate.useMutation()
 	const saveSeries = apiClient.saveRecurringEvent.useMutation()
 	const editSeries = apiClient.editRecurringEvent.useMutation()
 	const syncEvent = apiClient.syncRecurringEvent.useMutation()
@@ -44,6 +46,15 @@ function SeriesRoute() {
 			churchId={churchId}
 			church={dashboard.data?.churches.find((church) => church.id === churchId)}
 			series={schedule.data?.series.find((series) => series.id === seriesId)}
+			templateActions={{
+				templates: schedule.data?.templates ?? [],
+				onLink: async (templateId) => {
+					await link.mutateAsync({ series_id: seriesId, templateId })
+				},
+				onSave: schedule.data?.canManageTemplates
+					? (input) => saveTemplate.mutateAsync({ ...input, church_id: churchId })
+					: undefined,
+			}}
 			volunteers={schedule.data?.volunteers ?? []}
 			events={(events.data ?? []).filter(
 				(event) => event.churchId === churchId && event.recurringEventId === seriesId,

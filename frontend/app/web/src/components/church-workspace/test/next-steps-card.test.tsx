@@ -211,6 +211,14 @@ describe("NextStepsCard", () => {
 		const startsAt = form?.querySelector<HTMLInputElement>("input[name='startsAt']")
 		act(() => {
 			if (title) setInputValue(title, "Easter Sunday")
+			setInputValue(
+				form!.querySelector<HTMLInputElement>('input[name="buildingOpensAt"]')!,
+				"2027-03-28T08:00",
+			)
+			setInputValue(
+				form!.querySelector<HTMLInputElement>('input[name="publicDoorsAt"]')!,
+				"2027-03-28T09:45",
+			)
 			if (startsAt) setInputValue(startsAt, "2027-03-28T10:00")
 		})
 		await submit(form)
@@ -218,6 +226,8 @@ describe("NextStepsCard", () => {
 		expect(actions.onCreateEvent).toHaveBeenCalledWith({
 			campusId: campus.id,
 			description: "",
+			buildingOpensAt: { local: "2027-03-28T08:00" },
+			publicDoorsAt: { local: "2027-03-28T09:45" },
 			endsAt: null,
 			startsAt: { local: "2027-03-28T10:00" },
 			timeZone: "America/Chicago",

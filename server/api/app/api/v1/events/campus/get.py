@@ -6,6 +6,7 @@ from sqlmodel import select
 
 from app.api.v1.campuses._responses import campus_location_response
 from app.api.v1.dependencies.database import DatabaseSession
+from app.api.v1.events._responses import event_session_responses
 from app.api.v1.events.campus.sync import (
     my_volunteer_assignments_refresh,
     volunteer_request_refresh,
@@ -96,7 +97,7 @@ def _request_roster_item(
         church_name=event.church.name,
         campus_name=event.campus.name,
         event_title=event.title,
-        event_starts_at=event.starts_at,
+        event_starts_at=event_team.session.window(event)[0],
         call_time=event_team.call_time,
         time_zone=event.time_zone,
     )
@@ -117,7 +118,7 @@ def _my_volunteer_assignment(
         event_id=event.id,
         event_title=event.title,
         time_zone=event.time_zone,
-        event_starts_at=event.starts_at,
+        event_starts_at=event_team.session.window(event)[0],
         ministry_id=event_ministry.ministry_id,
         ministry_name=event_ministry.ministry.name,
         team_id=event_team.id,
@@ -169,6 +170,8 @@ def _planning_response(
     event: CampusEvent,
 ) -> CampusEventPlanningResponse:
     return CampusEventPlanningResponse(
+        sessions=event_session_responses(event),
+        session_template_id=event.session_template_id,
         series_revision=event.series_revision,
         recurring_event_id=event.recurring_event_id,
         original_occurrence_at=event.original_occurrence_at,
@@ -181,6 +184,8 @@ def _planning_response(
         campus_location=campus_location_response(event.campus),
         title=event.title,
         description=event.description,
+        building_opens_at=event.building_opens_at,
+        public_doors_at=event.public_doors_at,
         time_zone=event.time_zone,
         starts_at=event.starts_at,
         ends_at=event.ends_at,
@@ -197,6 +202,7 @@ def _planning_response(
                 name=event_ministry.ministry.name,
                 teams=[
                     CampusEventTeamScheduleResponse(
+                        session_id=event_team.session_id,
                         id=event_team.id,
                         team_id=event_team.team_id,
                         name=event_team.team.name,
@@ -249,6 +255,7 @@ def _planning_response(
 
 def campus_event_list_item(event: CampusEvent) -> CampusEventListItem:
     return CampusEventListItem(
+        sessions=event_session_responses(event),
         series_revision=event.series_revision,
         recurring_event_id=event.recurring_event_id,
         original_occurrence_at=event.original_occurrence_at,

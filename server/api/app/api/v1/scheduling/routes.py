@@ -1202,12 +1202,14 @@ def _invite(
             now,
         )
         return
+    # The recurring series supplies teams only to the primary session.
     event_team: CampusEventTeam | None = next(
         (
             planned
             for ministry in existing.ministries
             for planned in ministry.teams
             if planned.team_id == role.team_id
+            and planned.session_id == existing.primary_session.id
         ),
         None,
     )

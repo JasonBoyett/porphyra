@@ -62,7 +62,14 @@ def schedule_team(
     team = db.get(Team, payload.team_id)
     if team is None or team.ministry_id != event_ministry.ministry_id:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT)
-    if any(planned_team.team_id == team.id for planned_team in event_ministry.teams):
+    event = event_ministry.event
+    session_id = payload.session_id or event.primary_session.id
+    if not any(item.id == session_id for item in event.sessions):
+        raise HTTPException(422, "Session does not belong to this event.")
+    if any(
+        planned_team.team_id == team.id and planned_team.session_id == session_id
+        for planned_team in event_ministry.teams
+    ):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT)
     call_time = (
         None
@@ -73,6 +80,7 @@ def schedule_team(
         )
     )
     event_team = CampusEventTeam(
+        session_id=session_id,
         campus_event_ministry_id=event_ministry.id,
         team_id=team.id,
         call_time=call_time,

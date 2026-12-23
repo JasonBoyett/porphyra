@@ -44,12 +44,13 @@ def _held_role(
     if role is None:
         return None
     event = event_team.event_ministry.event
+    start, end = event_team.session.window(event)
     return HeldRole(
         event_id=event.id,
         role_id=role.id,
         level=event_team.team.ministry.scheduling_level,
-        event_start=event.starts_at,
-        event_end=event.ends_at or event.starts_at + timedelta(hours=1),
+        event_start=start,
+        event_end=end or start + timedelta(hours=1),
         location=role.location,
         is_primary=role.is_primary,
         window_start_offset_minutes=role.window_start_offset_minutes,
@@ -86,10 +87,11 @@ def assignment_warnings(
     event = event_team.event_ministry.event
     warnings: list[SchedulingWarning] = []
     commitments = _commitments(db, user_id=user_id, church_id=event.church_id)
+    session_start, _ = event_team.session.window(event)
     nearby = [
         f"{item.event_ministry.event.title} ({item.team.name})"
         for item, _ in commitments
-        if abs(item.event_ministry.event.starts_at - event.starts_at)
+        if abs(item.session.window(item.event_ministry.event)[0] - session_start)
         <= timedelta(days=1)
         and item.id != event_team.id
     ]

@@ -1,3 +1,4 @@
+import { SessionTemplate } from "../session-template"
 import { Link } from "@tanstack/react-router"
 import { RepeatIcon } from "lucide-react"
 import { useState } from "react"
@@ -11,6 +12,7 @@ import { SeriesReminders } from "../series-reminders"
 import type { SeriesContentProps } from "./types"
 
 export function SeriesContent({
+	templateActions,
 	church,
 	campus,
 	series,
@@ -76,6 +78,7 @@ export function SeriesContent({
 					<Localized str="series.edit" />
 				</Button>
 			</header>
+			{templateActions && <SessionTemplate series={series} {...templateActions} />}
 			<SeriesReminders
 				church={church}
 				series={[series]}

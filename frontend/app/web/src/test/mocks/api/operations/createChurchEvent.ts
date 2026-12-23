@@ -19,6 +19,12 @@ export const mockOperation: ApiClientTransport["createChurchEvent"] = async (inp
 		timeZone: input.timeZone,
 		startsAt: resolveMockWallClock(input.startsAt, input.timeZone),
 		endsAt: input.endsAt ? resolveMockWallClock(input.endsAt, input.timeZone) : null,
+		buildingOpensAt: input.buildingOpensAt
+			? resolveMockWallClock(input.buildingOpensAt, input.timeZone)
+			: null,
+		publicDoorsAt: input.publicDoorsAt
+			? resolveMockWallClock(input.publicDoorsAt, input.timeZone)
+			: null,
 		status: "published",
 		isStaffed: false,
 		isFullyStaffed: true,

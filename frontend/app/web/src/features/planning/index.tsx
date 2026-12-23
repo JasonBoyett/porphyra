@@ -1,3 +1,4 @@
+import { useEventSessions } from "./use-event-sessions"
 import { useState } from "react"
 import { toast } from "sonner"
 
@@ -13,6 +14,8 @@ export const PlanningScheduleBoard = (props: {
 	apiClient: ApiClient
 	churchId: string
 	eventId: string
+	sessionId?: string
+	onSessionChange: (sessionId: string) => void
 	onEventChange: (churchId: string, eventId: string) => void
 }) => {
 	const { apiClient } = props
@@ -27,6 +30,8 @@ export const PlanningScheduleBoard = (props: {
 	const events = apiClient.getCampusEvents.useQuery()
 	const dashboard = apiClient.getDashboard.useQuery()
 	const permissions = apiClient.getChurchPermissions.useQuery({ church_id: props.churchId })
+	const scheduleMinistry = apiClient.scheduleCampusEventMinistry.useMutation()
+	const scheduleTeam = apiClient.scheduleCampusEventTeam.useMutation()
 	const updateEvent = apiClient.updateCampusEvent.useMutation()
 	const unableToSaveEvent = useSimpleLocalizedString("planning.unableToSaveEvent")
 
@@ -44,13 +49,46 @@ export const PlanningScheduleBoard = (props: {
 	)
 	const canEditEvent =
 		event !== undefined && manageableCampuses.some((campus) => campus.id === event.campusId)
+	const sessions = useEventSessions(
+		apiClient,
+		event,
+		props.sessionId,
+		props.onSessionChange,
+		canEditEvent,
+	)
+	const { selected } = sessions
+	const campusAccess = event && permissions.data?.campuses[event.campusId]
+	const canSchedule =
+		permissions.data?.permissions.includes("schedule.manage") ||
+		campusAccess?.permissions.includes("schedule.manage")
 	const teams =
 		event?.ministries.flatMap((eventMinistry) =>
-			eventMinistry.teams.map((team) => ({
-				ministry: eventMinistry.name,
-				team,
-			})),
+			eventMinistry.teams
+				.filter(
+					(team) =>
+						!selected || (team.sessionId ? team.sessionId === selected.id : selected.isPrimary),
+				)
+				.map((team) => ({
+					ministry: eventMinistry.name,
+					team,
+				})),
 		) ?? []
+	const availableTeams = church?.ministries.flatMap((ministry) =>
+		ministry.teams
+			.filter((team) => {
+				const canScheduleTeam =
+					canSchedule ||
+					(campusAccess?.teams[team.id]?.permissions.includes("schedule.manage") &&
+						event?.ministries.some((item) => item.ministryId === ministry.id))
+				return canScheduleTeam && !teams.some((planned) => planned.team.teamId === team.id)
+			})
+			.map((team) => ({
+				id: team.id,
+				name: team.name,
+				ministryId: ministry.id,
+				ministry: ministry.name,
+			})),
+	)
 	const visibleTeams = teams.filter(
 		({ ministry: teamMinistry, team }) =>
 			(ministry === "All ministries" || teamMinistry === ministry) &&
@@ -108,6 +146,28 @@ export const PlanningScheduleBoard = (props: {
 		<>
 			<PlanningScheduleBoardView
 				canEdit={canEditEvent}
+				sessions={{
+					...sessions,
+					availableTeams,
+					onAddTeam:
+						selected && availableTeams?.length
+							? async (team) => {
+									const ministry =
+										event.ministries.find((item) => item.ministryId === team.ministryId) ??
+										(await scheduleMinistry.mutateAsync({
+											event_id: event.id,
+											ministryId: team.ministryId,
+										}))
+									await scheduleTeam.mutateAsync({
+										event_ministry_id: ministry.id,
+										teamId: team.id,
+										sessionId: selected.id,
+									})
+									setMinistry("All ministries")
+									setFilter("all")
+								}
+							: undefined,
+				}}
 				event={event}
 				events={events.data ?? []}
 				filter={filter}

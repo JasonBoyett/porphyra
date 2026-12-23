@@ -1,0 +1,43 @@
+"""Reusable session definitions shared by a church's recurring schedules."""
+
+from typing import TYPE_CHECKING
+from uuid import UUID
+
+from sqlalchemy import JSON
+
+from app.db.field import typed_field
+from app.db.models.base_model import DatabaseModel
+from app.db.relationships import typed_relationship
+from app.db.schemas import SessionTime
+
+if TYPE_CHECKING:
+    from app.db.models.recurring_event import RecurringEvent
+
+
+class SessionTemplate(DatabaseModel, table=True):
+    church_id: UUID = typed_field(foreign_key="church.id", index=True)
+    name: str
+    revision: int = 1
+    sessions: list["TemplateSession"] = typed_relationship(
+        back_populates="template", sa_relationship_kwargs={"lazy": "selectin"}
+    )
+    series: list["RecurringEvent"] = typed_relationship(
+        back_populates="session_template"
+    )
+
+    @property
+    def primary(self) -> "TemplateSession":
+        return next(item for item in self.sessions if item.is_primary)
+
+
+class TemplateSession(DatabaseModel, table=True):
+    template_id: UUID = typed_field(foreign_key="sessiontemplate.id", index=True)
+    template: SessionTemplate = typed_relationship(back_populates="sessions")
+    name: str
+    is_public: bool = False
+    is_primary: bool = False
+    timing: dict[str, object] = typed_field(sa_type=JSON, nullable=False)
+
+    @property
+    def session_time(self) -> SessionTime:
+        return SessionTime.model_validate(self.timing)

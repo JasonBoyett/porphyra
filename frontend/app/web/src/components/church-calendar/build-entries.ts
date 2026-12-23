@@ -30,22 +30,41 @@ export const compareEntries = (a: CalendarEntry, b: CalendarEntry) =>
 export const buildEntries = (calendar: EventCalendarResponse): CalendarEntry[] => {
 	const manageable = new Set(calendar.manageableCampusIds)
 
-	const planned = calendar.planned.map((event): CalendarEntry => ({
-		kind: "planned",
-		key: `event-${event.id}`,
-		eventId: event.id,
-		title: event.title,
-		campusName: event.campusName,
-		timeZone: event.timeZone,
-		startsAt: event.startsAt,
-		dayKey: datePartInTimeZone(new Date(event.startsAt), event.timeZone),
-		status: event.status,
-		isFullyStaffed: event.isFullyStaffed,
-	}))
+	const planned = calendar.planned.flatMap((event) => {
+		const sessions = event.sessions?.length ? event.sessions : [undefined]
+		return sessions.map((session): CalendarEntry => {
+			const startsAt = session?.startsAt ?? event.startsAt
+			const showSession =
+				session && (sessions.length > 1 || !session.isPrimary || session.name !== event.title)
+			return {
+				kind: "planned",
+				key: session ? `session-${session.id}` : `event-${event.id}`,
+				eventId: event.id,
+				sessionId: showSession ? session.id : undefined,
+				sessionName: showSession && session.name !== event.title ? session.name : undefined,
+				anchorStartsAt: session?.dayOffset ? event.startsAt : undefined,
+				title: event.title,
+				campusName: event.campusName,
+				timeZone: event.timeZone,
+				startsAt,
+				dayKey: datePartInTimeZone(new Date(startsAt), event.timeZone),
+				status: event.status,
+				isFullyStaffed: event.isFullyStaffed,
+			}
+		})
+	})
 
 	const open = calendar.openDates.map((date): CalendarEntry => ({
 		kind: "open",
-		key: `series-${date.seriesId}-${date.startsAt}`,
+		key: `series-${date.seriesId}-${date.originalOccurrenceAt ?? date.startsAt}-${date.templateSessionId ?? ""}`,
+		originalOccurrenceAt: date.originalOccurrenceAt ?? undefined,
+		sessionName: date.sessionName ?? undefined,
+		anchorStartsAt:
+			date.originalOccurrenceAt &&
+			datePartInTimeZone(new Date(date.originalOccurrenceAt), date.timeZone) !==
+				datePartInTimeZone(new Date(date.startsAt), date.timeZone)
+				? date.originalOccurrenceAt
+				: undefined,
 		seriesId: date.seriesId,
 		title: date.title,
 		campusName: date.campusName,

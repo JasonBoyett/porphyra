@@ -5,6 +5,7 @@
 
 import type { ApiClientTransport } from "@/api/client-types"
 
+import { sessionWindow, sessionsFor } from "../event-sessions"
 import { mockDatabase as db } from "../database"
 import { resolveMockWallClock } from "../date-time"
 import { planningResponse } from "./getCampusEventPlanning"
@@ -22,7 +23,12 @@ export const mockOperation: ApiClientTransport["saveEventOccurrence"] = async (i
 	})
 	if (
 		!calendar.manageableCampusIds.includes(series.campusId) ||
-		!calendar.openDates.some((date) => date.seriesId === series.id)
+		!calendar.openDates.some(
+			(date) =>
+				date.seriesId === series.id &&
+				Date.parse(date.originalOccurrenceAt ?? date.startsAt) ===
+					Date.parse(input.originalOccurrenceAt),
+		)
 	)
 		throw new Error("Date unavailable")
 	const id = crypto.randomUUID()
@@ -47,6 +53,35 @@ export const mockOperation: ApiClientTransport["saveEventOccurrence"] = async (i
 			originalOccurrenceAt: input.originalOccurrenceAt,
 			recurringEventId: series.id,
 			seriesRevision: series.revision,
+		}
+		const event = db.campusEvents[id]
+		const template = series.sessionTemplateId
+			? db.sessionTemplates[churchId]?.[series.sessionTemplateId]
+			: undefined
+		if (template && input.status !== "cancelled") {
+			event.sessionTemplateId = template.id
+			const primary = sessionsFor(event)[0]
+			event.sessions = template.sessions.map((slot, i) =>
+				i === 0
+					? {
+							...primary,
+							name: slot.name,
+							isPublic: slot.isPublic,
+							templateSessionId:
+								primary.localStart === slot.localStart.slice(0, 5) &&
+								primary.durationMinutes === (slot.durationMinutes ?? null)
+									? slot.id
+									: null,
+						}
+					: {
+							...slot,
+							id: crypto.randomUUID(),
+							templateSessionId: slot.id,
+							isPrimary: false,
+							durationMinutes: slot.durationMinutes ?? null,
+							...sessionWindow(event, { ...slot, disambiguation: "earlier" }),
+						},
+			)
 		}
 		for (const item of input.teams ?? series.teams) {
 			const ministryId = db.teams[item.teamId].ministryId

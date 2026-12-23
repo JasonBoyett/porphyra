@@ -1,3 +1,4 @@
+import { teamStart } from "../event-sessions/team-start"
 import { Plus, Trash2 } from "lucide-react"
 import { useMemo, useState } from "react"
 import { toast } from "sonner"
@@ -36,7 +37,7 @@ const createRoleDraft = (role: Omit<RoleDraft, "id">): RoleDraft => ({
 
 const createInitialDraft = (props: EditTeamDialogProps) => {
 	const timeZone = props.event.timeZone
-	const serviceDate = datePartInTimeZone(new Date(props.event.startsAt), timeZone)
+	const serviceDate = datePartInTimeZone(new Date(teamStart(props.event, props.team)), timeZone)
 	const callDate =
 		props.team.callTime === null
 			? serviceDate
@@ -45,7 +46,10 @@ const createInitialDraft = (props: EditTeamDialogProps) => {
 	return {
 		arrivalMode: props.team.callTime === null ? ("event-start" as const) : ("call-time" as const),
 		callDate,
-		callTime: timePartInTimeZone(props.team.callTime ?? props.event.startsAt, timeZone),
+		callTime: timePartInTimeZone(
+			props.team.callTime ?? teamStart(props.event, props.team),
+			timeZone,
+		),
 		roles: Object.entries(props.team.roles).map(([name, role]) =>
 			createRoleDraft({
 				count: role.count,
@@ -253,7 +257,13 @@ export const EditTeamDialog = (props: EditTeamDialogProps) => {
 									<Localized str="planning.callTime" />
 								</ToggleGroupItem>
 								<ToggleGroupItem className="w-full" value="event-start">
-									<Localized str="planning.eventStartTime" />
+									<Localized
+										str={
+											(props.event.sessions?.length ?? 0) > 1
+												? "sessions.start"
+												: "planning.eventStartTime"
+										}
+									/>
 								</ToggleGroupItem>
 							</ToggleGroup>
 							{arrivalMode === "call-time" ? (
@@ -280,7 +290,7 @@ export const EditTeamDialog = (props: EditTeamDialogProps) => {
 												if (!usesDifferentDate)
 													setCallDate(
 														datePartInTimeZone(
-															new Date(props.event.startsAt),
+															new Date(teamStart(props.event, props.team)),
 															props.event.timeZone,
 														),
 													)
@@ -309,7 +319,13 @@ export const EditTeamDialog = (props: EditTeamDialogProps) => {
 								</div>
 							) : (
 								<p className="text-sm text-muted-foreground">
-									<Localized str="planning.eventStartArrivalDescription" />
+									<Localized
+										str={
+											(props.event.sessions?.length ?? 0) > 1
+												? "sessions.arrival"
+												: "planning.eventStartArrivalDescription"
+										}
+									/>
 								</p>
 							)}
 							<p className="text-xs text-muted-foreground">

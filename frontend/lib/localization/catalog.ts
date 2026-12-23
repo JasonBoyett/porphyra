@@ -179,23 +179,26 @@ export const porphyraCatalog = {
 				"Review each campus name, address, and time zone.",
 			"churchWorkspace.nextDescription":
 				"Your church is ready. These are good places to continue.",
-			"churchWorkspace.nextEvent":
-				"Plan your first event.",
+			"churchWorkspace.nextEvent": "Plan your first event.",
 			"series.create": "Set up a recurring event",
 			"series.edit": "Edit recurring event",
 			"series.customize": "Customize this date",
-			"series.explain": "Choose when this event repeats and which teams serve. Saved plans keep their own details.",
-			"series.oneDate": "Changes apply only to this date. Invite a volunteer to publish it, or save a draft to keep planning.",
+			"series.explain":
+				"Choose when this event repeats and which teams serve. Saved plans keep their own details.",
+			"series.oneDate":
+				"Changes apply only to this date. Invite a volunteer to publish it, or save a draft to keep planning.",
 			"series.recurring": "Recurring events",
 			"series.empty": "No recurring events yet.",
 			"series.badge": "Recurring",
 			"series.inherited": "From series",
-			"series.unavailable": "This series is unavailable or you don’t have access to it.",
+			"series.unavailable":
+				"This series is unavailable or you don’t have access to it.",
 			"series.noTeams": "No teams have been added to this series.",
 			"series.back": "Back to events",
 			"series.durationLabel": "{minutes} min",
 			"series.save": "Save recurring event",
-			"series.error": "Could not save this plan. Check the dates, teams and volunteer availability.",
+			"series.error":
+				"Could not save this plan. Check the dates, teams and volunteer availability.",
 			"series.loadError": "Could not load recurring events.",
 			"series.date": "Start date",
 			"series.description": "Description",
@@ -222,17 +225,21 @@ export const porphyraCatalog = {
 			"series.active": "Active schedule",
 			"series.reminderDays": "Warning (days before)",
 			"series.visibilityDays": "Show upcoming dates this many days ahead",
-			"series.visibilityHelp": "Choose 1–365 days, covering at least the warning window. Saved plans stay visible.",
+			"series.visibilityHelp":
+				"Choose 1–365 days, covering at least the warning window. Saved plans stay visible.",
 			"series.windowEmpty": "No dates in the current visibility window.",
 			"series.severeDays": "Severe (days before)",
-			"series.reminderHelp": "Severe alerts start closer to the event. Set Severe to 0 for warnings only, or Warning to 0 to turn off all reminders.",
+			"series.reminderHelp":
+				"Severe alerts start closer to the event. Set Severe to 0 for warnings only, or Warning to 0 to turn off all reminders.",
 			"series.reminderTitle": "Upcoming unplanned events",
 			"series.planDate": "Plan this date",
 			"series.view": "View series",
 			"series.warning": "Warning",
 			"series.urgencyHelp": {
-				singular: "This event starts within the next 24 hours. Create a plan and schedule volunteers.",
-				plural: "This event starts within the next {count} days. Create a plan and schedule volunteers.",
+				singular:
+					"This event starts within the next 24 hours. Create a plan and schedule volunteers.",
+				plural:
+					"This event starts within the next {count} days. Create a plan and schedule volunteers.",
 			},
 			"series.severe": "Severe",
 			"series.paused": "Paused",
@@ -304,6 +311,53 @@ export const porphyraCatalog = {
 			"churchWorkspace.continueToSetup": "Continue",
 			"churchWorkspace.unableToCreateEvent":
 				"Unable to create this event. Please try again.",
+			"templates.title": "Session template",
+			"templates.name": "Template name",
+			"templates.use": "Use for unplanned dates",
+			"templates.none": "Use the series time only",
+			"templates.edit": "Edit shared template",
+			"templates.new": "New template",
+			"templates.help":
+				"Choose a template to use its sessions in this campus’s time zone. Saved plans keep their own schedules.",
+			"templates.createHelp":
+				"Create a schedule for any campus in this church. After saving, select it on the series to start using it.",
+			"templates.editHelp":
+				"Changes apply to unplanned dates at every campus using this template. Saved plans stay as they are.",
+			"templates.primary": "Main session",
+			"templates.when": "Day {offset} · {time}",
+			"templates.remove": "Remove session",
+			"templates.error":
+				"Could not save the template change. Check the sessions and refresh if someone else edited the template.",
+			"sessions.title": "Sessions",
+			"sessions.draftTeams":
+				"Choose teams for {name}. After publishing, add teams to the other sessions in the planning board.",
+			"sessions.add": "Add session",
+			"sessions.edit": "Edit session",
+			"sessions.name": "Session name",
+			"sessions.day": "Days from event",
+			"sessions.dayHint":
+				"Use 0 for the event day, −1 for the day before or 1 for the day after.",
+			"sessions.primaryHint":
+				"The main session follows the event date. Edit the event to change the date.",
+			"sessions.duration": "Minutes (optional)",
+			"sessions.internal": "Internal",
+			"sessions.public": "Public",
+			"sessions.visibility": "Visibility",
+			"sessions.anchor": "Event date is {date}. Times use {zone}.",
+			"sessions.fold": "If clocks turn back and the time occurs twice",
+			"sessions.automatic": "Ask me to choose",
+			"sessions.earlier": "Use the first time",
+			"sessions.later": "Use the second time",
+			"sessions.failed":
+				"Could not save this session. Check the date and time. If the time occurs twice, choose which one to use.",
+			"sessions.addTeam": "Add team to session",
+			"sessions.teamError": "Could not add the team to this session.",
+			"sessions.start": "Session start",
+			"sessions.arrival":
+				"Volunteers will be asked to arrive when the session starts.",
+			"sessions.startsAt": "Session starts at {time}",
+			"sessions.forEvent": "{session}, for {event} on {day}",
+			"sessions.atEvent": "{session} · {event}",
 			"churchCalendar.title": "Events",
 			"churchCalendar.showingDate": "Showing {date}",
 			"churchCalendar.showAll": "Show all",
@@ -344,7 +398,8 @@ export const porphyraCatalog = {
 			"structure.rename": "Rename",
 			"structure.save": "Save",
 			"structure.saving": "Saving…",
-			"structure.unableToSave": "Unable to save. Check the details and try again.",
+			"structure.unableToSave":
+				"Unable to save. Check the details and try again.",
 			"structure.campuses.title": "Campuses",
 			"structure.campuses.description":
 				"Each campus keeps its own location, time zone and services.",
@@ -470,6 +525,12 @@ export const porphyraCatalog = {
 			"planning.back": "Back",
 			"planning.draft": "Draft",
 			"planning.resumeSetup": "Resume event setup",
+			"planning.buildingOpensOptional": "Building opens (optional)",
+			"planning.publicDoorsOptional": "Public doors open (optional)",
+			"planning.buildingOpens": "Building opens {time}",
+			"planning.publicDoors": "Public doors open {time}",
+			"planning.keyReminder":
+				"Someone arrives before the building opens. Make sure a keyholder will be there.",
 			"planning.endsAtOptional": "Ends (optional)",
 			"planning.eventTitle": "Event title",
 			"planning.eventStartsAt": "Event starts at {time}",

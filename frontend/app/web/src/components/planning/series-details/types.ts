@@ -1,3 +1,4 @@
+import type { TemplateActions } from "../session-template/types"
 import type { RecurringSchedule, SeriesResponse } from "@porphyra/frontend/api/types"
 import type { ChurchEventsProps, DashboardChurch } from "../church-events/types"
 
@@ -5,6 +6,7 @@ export type SeriesDetailsProps = Pick<
 	ChurchEventsProps,
 	"events" | "isLoading" | "onSaveSeries" | "onEditSeries" | "onSyncEvent" | "onSaveOccurrence"
 > & {
+	templateActions?: TemplateActions
 	churchId: string
 	church?: DashboardChurch
 	series?: SeriesResponse

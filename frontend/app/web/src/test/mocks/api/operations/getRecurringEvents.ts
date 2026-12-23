@@ -59,8 +59,11 @@ export function project(series: SeriesResponse): SeriesResponse {
 
 export const mockOperation: ApiClientTransport["getRecurringEvents"] = async (input) => {
 	const access = await permissions(input)
-	if (!access.permissions.includes("events.manage")) return { series: [], volunteers: [] }
+	if (!access.permissions.includes("events.manage"))
+		return { series: [], volunteers: [], canManageTemplates: false }
 	return {
+		canManageTemplates: true,
+		templates: Object.values(mockDatabase.sessionTemplates[input.church_id] ?? {}),
 		series: Object.values(mockDatabase.recurringEvents)
 			.filter((s) => mockDatabase.campuses[s.campusId].churchId === input.church_id)
 			.map(project),

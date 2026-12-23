@@ -1,3 +1,4 @@
+import { teamStart } from "../event-sessions/team-start"
 import { AlertTriangle, Check, Clock3, Pencil, Plus, UserPlus } from "lucide-react"
 import { useState } from "react"
 
@@ -98,9 +99,13 @@ export const TeamCard = (props: TeamCardProps) => {
 						<Clock3 aria-hidden="true" size={15} />
 						{props.team.callTime === null ? (
 							<Localized
-								str="planning.eventStartsAt"
+								str={
+									(props.event.sessions?.length ?? 0) > 1
+										? "sessions.startsAt"
+										: "planning.eventStartsAt"
+								}
 								values={{
-									time: formatTime(props.event.startsAt, props.event.timeZone),
+									time: formatTime(teamStart(props.event, props.team), props.event.timeZone),
 								}}
 							/>
 						) : (

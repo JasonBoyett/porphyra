@@ -586,3 +586,208 @@ def test_campus_event_list_keeps_in_flight_events_and_excludes_finished_events(
             )
         ).one()
         assert previous_event.has_ended(datetime.now(UTC)) is True
+
+
+def test_event_doors_are_independent_optional_local_times(set_now) -> None:
+    set_now(datetime(2026, 3, 1, tzinfo=UTC))
+    with TestClient(app) as client:
+        headers = _headers()
+        church = client.get("/api/v1/dashboard", headers=headers).json()["churches"][0]
+        url = "/api/v1/events/campus/"
+        details = {
+            "campusId": church["campuses"][0]["id"],
+            "title": "Early rehearsal",
+            "timeZone": "America/Chicago",
+            "startsAt": {"local": "2026-03-08T07:00"},
+        }
+        created = client.post(
+            url,
+            headers=headers,
+            json={
+                **details,
+                "churchId": church["id"],
+                "buildingOpensAt": {"local": "2026-03-08T08:00"},
+                "publicDoorsAt": {"local": "2026-03-08T09:30"},
+            },
+        )
+        assert created.status_code == 201, created.text
+        event_url = url + created.json()["id"]
+        updated = client.patch(event_url, headers=headers, json=details)
+        assert updated.status_code == 200, updated.text
+        assert updated.json()["buildingOpensAt"] == "2026-03-08T13:00:00Z"
+        assert updated.json()["publicDoorsAt"] == "2026-03-08T14:30:00Z"
+
+        invalid = client.patch(
+            event_url,
+            headers=headers,
+            json={
+                **details,
+                "buildingOpensAt": None,
+                "publicDoorsAt": {"local": "2026-03-08T02:30"},
+            },
+        )
+        assert invalid.status_code == 422
+        planning = client.get(event_url, headers=headers).json()
+        assert planning["buildingOpensAt"] == "2026-03-08T13:00:00Z"
+        assert planning["publicDoorsAt"] == "2026-03-08T14:30:00Z"
+        cleared = client.patch(
+            event_url, headers=headers, json={**details, "publicDoorsAt": None}
+        )
+        assert cleared.json()["publicDoorsAt"] is None
+        assert cleared.json()["buildingOpensAt"] == planning["buildingOpensAt"]
+
+
+def test_event_sessions_move_with_the_event_and_cross_calendar_windows(set_now) -> None:
+    set_now(datetime(2027, 3, 1, tzinfo=UTC))
+    with TestClient(app) as client:
+        headers = _headers()
+        church = client.get("/api/v1/dashboard", headers=headers).json()["churches"][0]
+        details = {
+            "churchId": church["id"],
+            "campusId": church["campuses"][0]["id"],
+            "title": "Sessions test weekend",
+            "timeZone": "America/Chicago",
+            "startsAt": {"local": "2027-03-14T10:00"},
+            "endsAt": {"local": "2027-03-14T11:30"},
+        }
+        event = client.post(
+            "/api/v1/events/campus/", headers=headers, json=details
+        ).json()
+        url = f"/api/v1/events/campus/{event['id']}"
+        (primary,) = event["sessions"]
+        assert primary["isPrimary"] and not primary["isPublic"]
+        assert primary["dayOffset"] == 0 and primary["durationMinutes"] == 90
+
+        def save(**changes):
+            return client.post(f"{url}/sessions", headers=headers, json=changes)
+
+        def in_window(day):
+            result = client.get(
+                f"/api/v1/events/calendar/{church['id']}",
+                headers=headers,
+                params={
+                    "range_start": f"{day}T00:00:00Z",
+                    "range_end": f"{day}T23:59:59Z",
+                },
+            )
+            assert result.status_code == 200, result.text
+            return any(item["id"] == event["id"] for item in result.json()["planned"])
+
+        assert not in_window("2027-03-13")
+        rehearsal = {
+            "name": "Sound check",
+            "dayOffset": -2,
+            "localStart": "19:00",
+            "durationMinutes": 60,
+        }
+        added = save(**rehearsal)
+        assert added.status_code == 200, added.text
+        sound, main = added.json()["sessions"]
+        assert sound["startsAt"] == "2027-03-13T01:00:00Z"
+        assert sound["endsAt"] == "2027-03-13T02:00:00Z"
+        assert main == primary
+        assert in_window("2027-03-13")
+        assert save(name="Missing hour", localStart="02:30").status_code == 422
+        assert (
+            save(name="Other", localStart="10:00", id=church["id"]).status_code == 404
+        )
+        assert (
+            save(name="Postmortem", localStart="11:00", dayOffset=2).status_code == 200
+        )
+        moved = client.patch(
+            url,
+            headers=headers,
+            json={
+                **details,
+                "startsAt": {"local": "2027-03-21T10:00"},
+                "endsAt": {"local": "2027-03-21T11:30"},
+            },
+        )
+        assert moved.status_code == 200, moved.text
+        before, main, after = moved.json()["sessions"]
+        assert before["id"] == sound["id"]
+        assert before["startsAt"] == "2027-03-20T00:00:00Z"
+        assert after["startsAt"] == "2027-03-23T16:00:00Z"
+        assert not in_window("2027-03-13")
+        assert in_window("2027-03-20")
+        edited = save(
+            **{**rehearsal, "id": sound["id"], "localStart": "19:15", "isPublic": True}
+        )
+        updated = edited.json()["sessions"][0]
+        assert updated["endsAt"] == "2027-03-20T01:15:00Z"
+        assert updated["isPublic"] is True
+        set_now(datetime(2027, 3, 22, tzinfo=UTC))
+        assert in_window("2027-03-23")
+
+
+def test_each_session_can_schedule_the_same_team_once(set_now) -> None:
+    set_now(datetime(2027, 1, 1, tzinfo=UTC))
+    with TestClient(app) as client:
+        headers = _headers()
+        church = client.get("/api/v1/dashboard", headers=headers).json()["churches"][0]
+        ministry = church["ministries"][0]
+        team_id = ministry["teams"][0]["id"]
+        event = client.post(
+            "/api/v1/events/campus/",
+            headers=headers,
+            json={
+                "churchId": church["id"],
+                "campusId": church["campuses"][0]["id"],
+                "title": "Two services",
+                "timeZone": "UTC",
+                "startsAt": {"local": "2027-01-10T09:30"},
+                "endsAt": {"local": "2027-01-10T11:00"},
+            },
+        ).json()
+        url = f"/api/v1/events/campus/{event['id']}"
+        result = client.post(
+            f"{url}/sessions",
+            headers=headers,
+            json={"name": "Noon", "localStart": "12:00", "durationMinutes": 90},
+        )
+        first, second = result.json()["sessions"]
+        planned = client.post(
+            f"{url}/ministries", headers=headers, json={"ministryId": ministry["id"]}
+        ).json()
+        endpoint = f"/api/v1/events/campus/ministries/{planned['id']}/teams"
+
+        def schedule(session_id):
+            return client.post(
+                endpoint,
+                headers=headers,
+                json={"teamId": team_id, "sessionId": session_id},
+            )
+
+        assert schedule(church["id"]).status_code == 422
+        assert schedule(first["id"]).status_code == 201
+        assert schedule(second["id"]).status_code == 201
+        assert schedule(second["id"]).status_code == 409
+        teams = client.get(url, headers=headers).json()["ministries"][0]["teams"]
+        assert {team["sessionId"] for team in teams} == {first["id"], second["id"]}
+
+
+def test_renaming_the_primary_session_preserves_the_selected_fold(set_now) -> None:
+    set_now(datetime(2027, 11, 1, tzinfo=UTC))
+    with TestClient(app) as client:
+        headers = _headers()
+        church = client.get("/api/v1/dashboard", headers=headers).json()["churches"][0]
+        event = client.post(
+            "/api/v1/events/campus/",
+            headers=headers,
+            json={
+                "churchId": church["id"],
+                "campusId": church["campuses"][0]["id"],
+                "title": "Overnight service",
+                "timeZone": "America/Chicago",
+                "startsAt": {"local": "2027-11-07T01:30", "disambiguation": "later"},
+            },
+        ).json()
+        primary = event["sessions"][0]
+        assert primary["disambiguation"] == "later"
+        renamed = client.post(
+            f"/api/v1/events/campus/{event['id']}/sessions",
+            headers=headers,
+            json={"id": primary["id"], "name": "Night watch", "localStart": "01:30"},
+        )
+        assert renamed.status_code == 200, renamed.text
+        assert renamed.json()["sessions"][0]["startsAt"] == "2027-11-07T07:30:00Z"

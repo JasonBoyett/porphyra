@@ -12,6 +12,11 @@ from app.api.v1.dependencies.church_membership import get_church_membership_or_4
 from app.api.v1.dependencies.database import DatabaseSession
 from app.api.v1.events._responses import campus_event_response
 from app.api.v1.events.campus.teams.volunteers.post import request_volunteer
+from app.api.v1.events.campus.templates import (
+    SessionTemplateDetails,
+    materialize_sessions,
+    template_details,
+)
 from app.api.v1.events.date_time import resolve_wall_clock_or_422
 from app.api.v1.events.schemas import AssignVolunteerRequest, CampusEventResponse
 from app.auth import CurrentUser
@@ -25,11 +30,13 @@ from app.db.models import (
     RecurringEventRevision,
     RecurringEventTeam,
     ServiceGroup,
+    SessionTemplate,
     Team,
     TeamMembership,
 )
 from app.db.schemas import RoleTemplateData
 from app.permissions import action_is_permitted, require_action
+from app.scheduling.event_sessions import sync_event_sessions
 from app.scheduling.recurrence import Recurrence
 from app.scheduling.requirements import unmet
 from app.scheduling.roles import build_team_role_data, ensure_team_roles
@@ -107,6 +114,7 @@ class SyncSeriesInput(ApiModel):
 
 
 class SeriesResponse(SeriesFields):
+    session_template_id: UUID | None = None
     id: UUID
     revision: int
     needs_customization: bool
@@ -131,6 +139,8 @@ class ServiceGroupResponse(ApiModel):
 
 
 class RecurringSchedule(ApiModel):
+    templates: list[SessionTemplateDetails] = Field(default_factory=list)
+    can_manage_templates: bool = False
     groups: list[ServiceGroupResponse] = Field(default_factory=list)
     series: list[SeriesResponse]
     volunteers: list[VolunteerChoice]
@@ -203,7 +213,7 @@ def unplanned_occurrences(
     rule = Recurrence.model_validate(series.recurrence)
     found: list[datetime] = []
     for occurrence in rule.occurrences(
-        series.start_date, series.starts_at, series.campus.time_zone, after
+        series.start_date, series.scheduled_start, series.campus.time_zone, after
     ):
         if occurrence > until:
             break
@@ -219,7 +229,7 @@ def _response(
     zone = series.campus.time_zone
     timezone = ZoneInfo(zone)
     saved = _saved_days(series, db, now)
-    projected = rule.occurrences(series.start_date, series.starts_at, zone, now)
+    projected = rule.occurrences(series.start_date, series.scheduled_start, zone, now)
     window = timedelta(days=series.visibility_days)
     cutoff = now + window
     upcoming: list[datetime] = []
@@ -234,14 +244,15 @@ def _response(
             upcoming.append(occurrence)
     urgency = occurrence_urgency(series, upcoming[0], now) if upcoming else None
     return SeriesResponse(
+        session_template_id=series.session_template_id,
         id=series.id,
         revision=series.revision,
         campus_id=series.campus_id,
         title=series.title,
         description=series.description,
         start_date=series.start_date,
-        starts_at=series.starts_at,
-        duration_minutes=series.duration_minutes,
+        starts_at=series.scheduled_start,
+        duration_minutes=series.scheduled_duration,
         recurrence=rule,
         teams=_team_defaults(series),
         group_id=series.group_id,
@@ -308,7 +319,25 @@ def get_recurring_events(
             select(ServiceGroup).where(ServiceGroup.campus_id == campus.id)
         )
     ]
-    return RecurringSchedule(groups=groups, series=series, volunteers=choices)
+    can_manage = action_is_permitted(
+        membership, db, action="events.manage", church_id=church_id
+    )
+    templates = (
+        db.exec(
+            select(SessionTemplate)
+            .where(SessionTemplate.church_id == church_id)
+            .order_by(col(SessionTemplate.name))
+        ).all()
+        if series or can_manage
+        else []
+    )
+    return RecurringSchedule(
+        groups=groups,
+        series=series,
+        volunteers=choices,
+        templates=[template_details(t) for t in templates],
+        can_manage_templates=can_manage,
+    )
 
 
 def _authorize(campus: Campus, db: DatabaseSession, user: CurrentUser) -> None:
@@ -376,6 +405,13 @@ def _save_template(
             raise HTTPException(404)
         if expected_revision is not None and series.revision != expected_revision:
             raise HTTPException(409, "This series has changed. Refresh before saving.")
+        if series.session_template_id and (
+            payload.starts_at != series.scheduled_start
+            or payload.duration_minutes != series.scheduled_duration
+        ):
+            raise HTTPException(
+                409, "Edit the linked session template to change its times."
+            )
         previous = SeriesFields.model_validate(_response(series, db, now).model_dump())
         # Display and reminder settings do not change any individual plan.
         defaults = {
@@ -416,8 +452,9 @@ def _save_template(
     series.title = payload.title.strip()
     series.description = payload.description
     series.start_date = payload.start_date
-    series.starts_at = payload.starts_at
-    series.duration_minutes = payload.duration_minutes
+    if not series.session_template_id:
+        series.starts_at = payload.starts_at
+        series.duration_minutes = payload.duration_minutes
     series.recurrence = payload.recurrence.model_dump(mode="json", exclude_none=True)
     series.is_active = payload.is_active
     series.exempt_user_ids = [str(item) for item in payload.exempt_user_ids]
@@ -570,7 +607,7 @@ def save_event_occurrence(
     origin = payload.original_occurrence_at.astimezone(UTC)
     rule = Recurrence.model_validate(series.recurrence)
     dates = rule.occurrences(
-        series.start_date, series.starts_at, campus.time_zone, origin
+        series.start_date, series.scheduled_start, campus.time_zone, origin
     )
     if not series.is_active or next(dates, None) != origin:
         raise HTTPException(422, "Not an occurrence of this series.")
@@ -593,7 +630,7 @@ def save_event_occurrence(
     duration = (
         payload.duration_minutes
         if "duration_minutes" in payload.model_fields_set
-        else series.duration_minutes
+        else series.scheduled_duration
     )
     defaults = _team_defaults(series)
     items = payload.teams if payload.teams is not None else defaults
@@ -616,6 +653,8 @@ def save_event_occurrence(
         original_occurrence_at=origin,
         status=payload.status,
     )
+    sync_event_sessions(event)
+    materialize_sessions(event, series)
     db.add(event)
     try:
         db.flush()
@@ -634,6 +673,7 @@ def save_event_occurrence(
             ministries[team.ministry_id] = ministry
         offset = item.call_time_offset_minutes
         snapshot = CampusEventTeam(
+            session_id=event.primary_session.id,
             campus_event_ministry_id=ministries[team.ministry_id].id,
             team_id=team.id,
             roles=build_team_role_data(item.roles, []).model_dump(mode="json"),

@@ -120,9 +120,7 @@ def test_a_planned_date_leaves_the_open_dates_and_drafts_stay_with_planners() ->
         assert target["startsAt"] not in remaining
         assert created.json()["id"] in {item["id"] for item in after["planned"]}
 
-        viewer = _calendar(
-            client, _seeded("elijah-foster", "Elijah Foster"), **window
-        )
+        viewer = _calendar(client, _seeded("elijah-foster", "Elijah Foster"), **window)
         assert created.json()["id"] not in {item["id"] for item in viewer["planned"]}
 
 
@@ -191,3 +189,99 @@ def test_open_date_urgency_is_a_function_of_the_injected_now(set_now) -> None:
         assert ours(occurrence - timedelta(days=9))[0]["urgency"] == "warning"
         assert ours(occurrence - timedelta(days=2))[0]["urgency"] == "severe"
         assert ours(occurrence - timedelta(days=11))[0]["urgency"] is None
+
+
+def test_linked_sessions_project_across_campuses_and_snapshot_once(set_now) -> None:
+    set_now(datetime(2030, 1, 1, tzinfo=UTC))
+    with TestClient(app) as client:
+        headers = _headers()
+        church = client.get("/api/v1/dashboard", headers=headers).json()["churches"][0]
+        church_id = church["id"]
+        base = "/api/v1/events/session-templates"
+        recurring = "/api/v1/events/recurring"
+        endpoint = f"{base}/{church_id}"
+        body = {
+            "name": "Sunday programme",
+            "sessions": [
+                {"name": "Worship", "localStart": "10:00", "isPublic": True},
+                {"name": "Rehearsal", "localStart": "19:00", "dayOffset": -2},
+                {"name": "Review", "localStart": "13:00", "dayOffset": 2},
+            ],
+        }
+        created = client.post(endpoint, headers=headers, json=body)
+        assert created.status_code == 200, created.text
+        template = created.json()
+        series_ids = []
+        for campus in church["campuses"][:2]:
+            result = client.post(
+                f"{recurring}/",
+                headers=headers,
+                json={
+                    "campusId": campus["id"],
+                    "title": "Weekend",
+                    "teams": [],
+                    "startsAt": "08:00",
+                    "startDate": "2030-01-06",
+                    "recurrence": {"freq": "WEEKLY", "count": 3},
+                },
+            )
+            series_id = result.json()["id"]
+            series_ids.append(series_id)
+            linked = client.put(
+                f"{base}/series/{series_id}",
+                headers=headers,
+                json={"templateId": template["id"]},
+            )
+            assert linked.status_code == 200, linked.text
+        assert len(series_ids) == 2
+
+        def dates():
+            result = _calendar(
+                client,
+                headers,
+                range_start="2030-01-04T00:00:00Z",
+                range_end="2030-01-05T23:59:59Z",
+            )
+            return [
+                item for item in result["openDates"] if item["seriesId"] in series_ids
+            ]
+
+        rehearsals = dates()
+        assert len(rehearsals) == 2
+        first = rehearsals[0]
+        assert first["sessionName"] == "Rehearsal"
+        assert first["originalOccurrenceAt"] != first["startsAt"]
+        saved = client.post(
+            f"{recurring}/{first['seriesId']}/occurrences",
+            headers=headers,
+            json={
+                "status": "draft",
+                "originalOccurrenceAt": first["originalOccurrenceAt"],
+            },
+        )
+        assert saved.status_code == 201, saved.text
+        event = saved.json()
+        assert event["sessionTemplateId"] == template["id"]
+        assert [item["name"] for item in event["sessions"]] == [
+            "Rehearsal",
+            "Worship",
+            "Review",
+        ]
+        assert all(item["templateSessionId"] for item in event["sessions"])
+        assert len(dates()) == 1
+        template["sessions"][1]["name"] = "Band practice"
+        edit = {**template, "expectedRevision": template["revision"]}
+        updated = client.post(endpoint, headers=headers, json=edit)
+        assert updated.status_code == 200, updated.text
+        assert client.post(endpoint, headers=headers, json=edit).status_code == 409
+        assert dates()[0]["sessionName"] == "Band practice"
+        url = f"/api/v1/events/campus/{event['id']}"
+        assert client.get(url, headers=headers).json()["sessions"] == event["sessions"]
+        changed = client.post(
+            f"{url}/sessions",
+            headers=headers,
+            json={**event["sessions"][0], "name": "One-off rehearsal"},
+        ).json()
+        assert changed["sessionTemplateId"] == template["id"]
+        assert changed["sessions"][0]["templateSessionId"] is None
+        assert changed["sessions"][1]["templateSessionId"] is not None

@@ -36,6 +36,7 @@ from app.db.models import (
 )
 from app.db.schemas import RoleTemplateData
 from app.permissions import ALL_PERMISSIONS
+from app.scheduling.event_sessions import sync_event_sessions
 from app.scheduling.recurrence import Recurrence
 from app.scheduling.requirements import materialize, review
 from app.scheduling.roles import (
@@ -750,6 +751,7 @@ def seed_database(db: Session, *, now: datetime | None = None) -> None:
                 event.starts_at = event_times.starts_at
                 event.ends_at = event_times.ends_at
 
+            sync_event_sessions(event)
             if series:
                 event.recurring_event_id = series.id
                 event.series_revision = 1
@@ -794,6 +796,7 @@ def seed_database(db: Session, *, now: datetime | None = None) -> None:
                             CampusEventTeam.campus_event_ministry_id
                             == event_ministry.id,
                             CampusEventTeam.team_id == team.id,
+                            CampusEventTeam.session_id == event.primary_session.id,
                         )
                     ).one_or_none()
                     call_time = event_times.call_time(
@@ -801,6 +804,7 @@ def seed_database(db: Session, *, now: datetime | None = None) -> None:
                     )
                     if event_team is None:
                         event_team = CampusEventTeam(
+                            session_id=event.primary_session.id,
                             campus_event_ministry_id=event_ministry.id,
                             team_id=team.id,
                             call_time=call_time,

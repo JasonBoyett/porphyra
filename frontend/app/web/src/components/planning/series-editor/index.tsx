@@ -107,7 +107,7 @@ export function SeriesEditor({
 					...details,
 					campusId,
 					startDate: date,
-					startsAt: time,
+					startsAt: series?.sessionTemplateId ? series.startsAt : time,
 					recurrence: rule,
 					isActive: active,
 					reminderDays: Number(form.get("reminderDays")),
@@ -229,6 +229,7 @@ export function SeriesEditor({
 								<Input
 									type="time"
 									id="series-time"
+									readOnly={!!series?.sessionTemplateId && !occurrence}
 									value={time}
 									required
 									onChange={(e) => setTime(e.target.value)}
@@ -240,6 +241,7 @@ export function SeriesEditor({
 								</FieldLabel>
 								<Input
 									id="series-duration"
+									readOnly={!!series?.sessionTemplateId && !occurrence}
 									name="duration"
 									type="number"
 									defaultValue={series ? (series.durationMinutes ?? "") : 60}

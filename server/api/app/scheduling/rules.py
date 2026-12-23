@@ -118,7 +118,7 @@ def plan_cascade(
             recurrence = Recurrence.model_validate(series.recurrence)
             zone = series.campus.time_zone
             for occurrence in recurrence.occurrences(
-                series.start_date, series.starts_at, zone, source_start
+                series.start_date, series.scheduled_start, zone, source_start
             ):
                 if occurrence > end:
                     break

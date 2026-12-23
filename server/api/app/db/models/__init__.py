@@ -15,6 +15,7 @@ from app.db.models.church_role import (
     ChurchRoleAssignment,
     ChurchRolePermission,
 )
+from app.db.models.event_session import EventSession
 from app.db.models.invitation import Invitation, InvitationRole, InvitationTeam
 from app.db.models.ministry import Ministry
 from app.db.models.ministry_leadership import MinistryLeadership
@@ -35,6 +36,7 @@ from app.db.models.role_template import (
     PublicRoleTemplate,
 )
 from app.db.models.service_group import ServiceGroup
+from app.db.models.session_template import SessionTemplate, TemplateSession
 from app.db.models.staff import StaffAssignment, StaffAssignmentRole, StaffOptOut
 from app.db.models.team import Team
 from app.db.models.team_membership import TeamMembership
@@ -61,6 +63,9 @@ __all__ = [
     "MembershipRequirement",
     "Ministry",
     "MinistryLeadership",
+    "EventSession",
+    "SessionTemplate",
+    "TemplateSession",
     "Invitation",
     "InvitationRequirement",
     "InvitationRole",

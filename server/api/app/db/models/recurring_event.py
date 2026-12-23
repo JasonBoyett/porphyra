@@ -10,9 +10,29 @@ from app.db.relationships import typed_relationship
 
 if TYPE_CHECKING:
     from app.db.models.campus import Campus
+    from app.db.models.session_template import SessionTemplate
 
 
 class RecurringEvent(DatabaseModel, table=True):
+    session_template_id: UUID | None = typed_field(
+        default=None, nullable=True, foreign_key="sessiontemplate.id"
+    )
+    session_template: "SessionTemplate" = typed_relationship(
+        back_populates="series", sa_relationship_kwargs={"lazy": "selectin"}
+    )
+
+    @property
+    def scheduled_start(self) -> time:
+        if self.session_template is None:
+            return self.starts_at
+        return self.session_template.primary.session_time.starts_at
+
+    @property
+    def scheduled_duration(self) -> int | None:
+        if self.session_template is None:
+            return self.duration_minutes
+        return self.session_template.primary.session_time.duration_minutes
+
     revision: int = typed_field(default=1)
     campus_id: UUID = typed_field(foreign_key="campus.id", index=True)
     title: str

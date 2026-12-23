@@ -1,3 +1,4 @@
+import { teamStart } from "../event-sessions/team-start"
 import { useState } from "react"
 import { toast } from "sonner"
 
@@ -82,9 +83,13 @@ export const SchedulingDialog = (props: SchedulingDialogProps) => {
 						{props.team.callTime === null ? (
 							<LocalizationScope name="planning.scheduling-dialog-event-start-time">
 								<Localized
-									str="planning.eventStartsAt"
+									str={
+										(props.event.sessions?.length ?? 0) > 1
+											? "sessions.startsAt"
+											: "planning.eventStartsAt"
+									}
 									values={{
-										time: formatTime(props.event.startsAt, props.event.timeZone),
+										time: formatTime(teamStart(props.event, props.team), props.event.timeZone),
 									}}
 								/>
 							</LocalizationScope>

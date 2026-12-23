@@ -1,7 +1,4 @@
-type WallClockDateTime = {
-	local: string
-	disambiguation?: "earlier" | "later" | null
-}
+import type { WallClockDateTime } from "@porphyra/frontend/api/types"
 
 const formatterFor = (timeZone: string) =>
 	new Intl.DateTimeFormat("en-CA", {
@@ -15,8 +12,8 @@ const formatterFor = (timeZone: string) =>
 		year: "numeric",
 	})
 
-const localKey = (date: Date, timeZone: string) => {
-	const parts = formatterFor(timeZone).formatToParts(date)
+const localKey = (date: Date, formatter: Intl.DateTimeFormat) => {
+	const parts = formatter.formatToParts(date)
 	const value = (type: Intl.DateTimeFormatPartTypes) =>
 		parts.find((part) => part.type === type)?.value ?? ""
 	return `${value("year")}-${value("month")}-${value("day")}T${value("hour")}:${value("minute")}:${value("second")}`
@@ -42,14 +39,15 @@ const normalizedLocal = (local: string) => {
 export const resolveMockWallClock = (value: WallClockDateTime, timeZone: string): string => {
 	const local = normalizedLocal(value.local)
 	const candidates: number[] = []
+	const formatter = formatterFor(timeZone)
 
 	for (let offsetMinutes = -26 * 60; offsetMinutes <= 26 * 60; offsetMinutes += 15) {
 		const candidate = local.utcGuess + offsetMinutes * 60_000
-		if (localKey(new Date(candidate), timeZone) === local.key) candidates.push(candidate)
+		if (localKey(new Date(candidate), formatter) === local.key) candidates.push(candidate)
 	}
 
 	if (candidates.length === 0) throw new Error(`Mock local time does not exist in ${timeZone}.`)
-	if (candidates.length > 1 && value.disambiguation === undefined) {
+	if (candidates.length > 1 && value.disambiguation == null) {
 		throw new Error(`Mock local time is ambiguous in ${timeZone}.`)
 	}
 

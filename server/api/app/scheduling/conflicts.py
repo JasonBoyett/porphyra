@@ -18,7 +18,8 @@ class ScheduleConflict:
 
 def _assignment_window(event_team: CampusEventTeam) -> tuple[datetime, datetime]:
 	event = event_team.event_ministry.event
-	return event_team.call_time or event.starts_at, event.ends_at or event.starts_at
+	start, end = event_team.session.window(event)
+	return event_team.call_time or start, end or start
 
 
 def get_schedule_conflicts(

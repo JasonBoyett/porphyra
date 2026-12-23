@@ -41,3 +41,9 @@ def resolve_event_range_or_422(
             },
         )
     return starts_at_utc, ends_at_utc
+
+
+def resolve_optional_time_or_422(
+    value: WallClockDateTime | None, time_zone: TimeZoneName
+) -> datetime | None:
+    return None if value is None else resolve_wall_clock_or_422(value, time_zone)

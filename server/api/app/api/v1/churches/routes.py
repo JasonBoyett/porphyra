@@ -60,8 +60,8 @@ def _weekly_services(campus: Campus) -> list[RecurringServiceResponse]:
         RecurringServiceResponse(
             id=series.id,
             name=series.title,
-            starts_at=series.starts_at,
-            duration_minutes=series.duration_minutes,
+            starts_at=series.scheduled_start,
+            duration_minutes=series.scheduled_duration,
             weekday=WEEKDAYS.index(day),
         )
         for series in campus.recurring_events

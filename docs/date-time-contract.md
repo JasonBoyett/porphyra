@@ -26,3 +26,24 @@ Porphyra separates local scheduling values from persisted instants.
 - Presentation preferences never mutate scheduling data.
 
 Recurring schedules must retain local wall time, recurrence rules, and IANA zone, then resolve each occurrence independently. They must not add fixed UTC intervals to generate local weekly occurrences.
+
+## Event sessions
+
+The primary session uses the event's local start date as day zero. A session's
+persisted `SessionTime` JSON contains a signed `day_offset` (default zero), a
+local `starts_at` time without a UTC offset, and optional positive
+`duration_minutes`. For example, a Friday evening rehearsal for a Sunday event
+has `{"day_offset": -2, "starts_at": "19:00:00", "duration_minutes": 60}`.
+A Tuesday debrief uses offset 2.
+
+Add the offset to the local date before resolving the time in the event zone.
+Apply the duration to the resulting UTC instant. A repeated time requires an
+explicit earlier or later choice, stored alongside the JSON. The indexed local
+day supports calendar queries and is recalculated when the event moves.
+The primary session preserves the original event instants for compatibility
+with existing events that have sub-minute precision.
+
+Building access and public admission are optional event-level instants. Both
+use the same wall-clock input policy as event times. Omitting a door field on
+update preserves it, and sending null clears it. A session or team call before
+building access is allowed and prompts a keyholder reminder.

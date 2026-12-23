@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, time
 from typing import ClassVar, Literal, Self
 from uuid import UUID
 
@@ -16,6 +16,30 @@ from app.schemas import (
 from app.sync.model import SyncableApiModel, SyncModel
 
 
+class SaveCampusEventSessionRequest(ApiModel):
+    id: UUID | None = None
+    name: str = Field(min_length=1, max_length=200)
+    is_public: bool = False
+    day_offset: int = 0
+    local_start: time
+    duration_minutes: int | None = Field(default=None, gt=0)
+    disambiguation: Literal["earlier", "later"] | None = None
+
+
+class EventSessionResponse(ApiModel):
+    template_session_id: UUID | None = None
+    id: UUID
+    name: str
+    is_public: bool
+    is_primary: bool
+    disambiguation: Literal["earlier", "later"] | None = None
+    day_offset: int
+    local_start: time
+    duration_minutes: int | None
+    starts_at: AwareDatetime
+    ends_at: AwareDatetime | None
+
+
 class CreateCampusEventRequest(ApiModel):
     church_id: UUID
     campus_id: UUID
@@ -24,6 +48,8 @@ class CreateCampusEventRequest(ApiModel):
     time_zone: TimeZoneName | None = None
     starts_at: WallClockDateTime
     ends_at: WallClockDateTime | None = None
+    building_opens_at: WallClockDateTime | None = None
+    public_doors_at: WallClockDateTime | None = None
 
 
 class UpdateCampusEventRequest(ApiModel):
@@ -34,6 +60,8 @@ class UpdateCampusEventRequest(ApiModel):
     timezone_change: Literal["preserve_wall_time"] | None = None
     starts_at: WallClockDateTime
     ends_at: WallClockDateTime | None = None
+    building_opens_at: WallClockDateTime | None = None
+    public_doors_at: WallClockDateTime | None = None
 
 
 class UpdateCampusEventDraftRequest(UpdateCampusEventRequest):
@@ -56,6 +84,8 @@ class CreateChurchEventRequest(ApiModel):
     time_zone: TimeZoneName
     starts_at: WallClockDateTime
     ends_at: WallClockDateTime | None = None
+    building_opens_at: WallClockDateTime | None = None
+    public_doors_at: WallClockDateTime | None = None
 
 
 class ScheduleMinistryRequest(ApiModel):
@@ -63,6 +93,7 @@ class ScheduleMinistryRequest(ApiModel):
 
 
 class ScheduleTeamRequest(ApiModel):
+    session_id: UUID | None = None
     team_id: UUID
     call_time: WallClockDateTime | None = None
     notes: list[str] = Field(default_factory=list)
@@ -100,12 +131,15 @@ class ConfirmScheduleRequest(ApiModel):
 
 
 class EventResponse(ApiModel):
+    sessions: list[EventSessionResponse] = Field(default_factory=list)
     id: UUID
     church_id: UUID
     title: str
     description: str
     time_zone: TimeZoneName
     starts_at: AwareDatetime
+    building_opens_at: AwareDatetime | None = None
+    public_doors_at: AwareDatetime | None = None
     ends_at: AwareDatetime | None
     status: EventStatus
     is_staffed: bool
@@ -114,6 +148,7 @@ class EventResponse(ApiModel):
 
 
 class CampusEventResponse(EventResponse, SyncableApiModel):
+    session_template_id: UUID | None = None
     series_revision: int | None = None
     recurring_event_id: UUID | None = None
     original_occurrence_at: AwareDatetime | None = None
@@ -273,6 +308,7 @@ class CampusEventTeamIdentity(ApiModel):
 
 
 class CampusEventTeamScheduleResponse(ApiModel, SyncModel[CampusEventTeamIdentity]):
+    session_id: UUID | None = None
     sync_tag: ClassVar[str] = "campus-event-teams"
     id: UUID
     team_id: UUID
@@ -310,6 +346,7 @@ class CampusEventPlanningResponse(CampusEventResponse):
 
 
 class CampusEventListItem(ApiModel):
+    sessions: list[EventSessionResponse] = Field(default_factory=list)
     series_revision: int | None = None
     recurring_event_id: UUID | None = None
     original_occurrence_at: AwareDatetime | None = None

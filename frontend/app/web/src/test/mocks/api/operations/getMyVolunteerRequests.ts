@@ -41,9 +41,11 @@ export const mockOperation: ApiClientTransport["getMyVolunteerRequests"] = async
 				churchName: mockDatabase.churches[event.churchId].name,
 				campusName: campus.name,
 				eventTitle: event.title,
-				eventStartsAt: event.startsAt,
+				eventStartsAt:
+					event.sessions?.find((item) => item.id === eventTeam.sessionId)?.startsAt ??
+					event.startsAt,
 				callTime: eventTeam.callTime,
-				timeZone: campus.location.timeZone,
+				timeZone: event.timeZone,
 			}
 		})
 }

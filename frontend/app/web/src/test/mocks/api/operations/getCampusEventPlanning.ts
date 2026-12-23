@@ -5,6 +5,7 @@
 
 import type { ApiClientTransport } from "@/api/client-types"
 import type { ApiOperationResponse } from "@porphyra/frontend/api/types"
+import { sessionsFor } from "../event-sessions"
 import { getMockViewer, mockDatabase } from "../database"
 
 type TeamWithConfirmation = (typeof mockDatabase.campusEventTeams)[string] & {
@@ -80,6 +81,7 @@ export function planningResponse(eventId: string): ApiOperationResponse<"getCamp
 	const teams = plannedTeams.filter((team) =>
 		ministries.some((ministry) => ministry.id === team.campusEventMinistryId),
 	)
+	const sessions = sessionsFor(event)
 	const isFullyStaffed = teams.every((team) => scheduledTeamResponse(team).isFullyStaffed)
 	return {
 		id: event.id,
@@ -93,6 +95,10 @@ export function planningResponse(eventId: string): ApiOperationResponse<"getCamp
 		timeZone: event.timeZone,
 		startsAt: event.startsAt,
 		endsAt: event.endsAt,
+		buildingOpensAt: event.buildingOpensAt,
+		publicDoorsAt: event.publicDoorsAt,
+		sessions,
+		sessionTemplateId: event.sessionTemplateId,
 		status: event.status,
 		recurringEventId: event.recurringEventId,
 		originalOccurrenceAt: event.originalOccurrenceAt,
@@ -108,6 +114,9 @@ export function planningResponse(eventId: string): ApiOperationResponse<"getCamp
 				.filter((team) => team.campusEventMinistryId === ministry.id)
 				.map((team) => {
 					const base = scheduledTeamResponse(team)
+					const session = sessions.find((item) =>
+						team.sessionId ? item.id === team.sessionId : item.isPrimary,
+					)
 					const assignedMembershipIds = new Set(
 						Object.values(mockDatabase.campusEventTeamVolunteers)
 							.filter((a) => a.campusEventTeamId === team.id)
@@ -143,6 +152,7 @@ export function planningResponse(eventId: string): ApiOperationResponse<"getCamp
 					}
 					return {
 						...base,
+						sessionId: session?.id,
 						name: mockDatabase.teams[team.teamId].name,
 						volunteers: Object.values(mockDatabase.campusEventTeamVolunteers)
 							.filter((a) => a.campusEventTeamId === team.id)
@@ -158,7 +168,7 @@ export function planningResponse(eventId: string): ApiOperationResponse<"getCamp
 								churchName: church.name,
 								campusName: campus.name,
 								eventTitle: event.title,
-								eventStartsAt: event.startsAt,
+								eventStartsAt: session?.startsAt ?? event.startsAt,
 								callTime: team.callTime,
 								timeZone: event.timeZone,
 							})),

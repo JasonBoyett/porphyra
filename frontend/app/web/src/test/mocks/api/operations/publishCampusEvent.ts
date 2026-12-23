@@ -15,6 +15,7 @@ export const mockOperation: ApiClientTransport["publishCampusEvent"] = async (in
 	const planning = planningResponse(event.id)
 	return {
 		id: event.id,
+		sessions: planning.sessions,
 		churchId: event.churchId,
 		campusId: event.campusId,
 		campusLocation: planning.campusLocation,
@@ -23,6 +24,8 @@ export const mockOperation: ApiClientTransport["publishCampusEvent"] = async (in
 		timeZone: event.timeZone,
 		startsAt: event.startsAt,
 		endsAt: event.endsAt,
+		buildingOpensAt: planning.buildingOpensAt,
+		publicDoorsAt: planning.publicDoorsAt,
 		status: event.status,
 		isStaffed: planning.isStaffed,
 		isFullyStaffed: planning.isFullyStaffed,

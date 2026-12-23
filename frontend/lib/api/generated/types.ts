@@ -117,6 +117,8 @@ export type EditSeriesInput = components["schemas"]["EditSeriesInput"];
 export type EventCalendarResponse =
 	components["schemas"]["EventCalendarResponse"];
 export type EventResponse = components["schemas"]["EventResponse"];
+export type EventSessionResponse =
+	components["schemas"]["EventSessionResponse"];
 export type EventStaffResponse = components["schemas"]["EventStaffResponse"];
 export type GroupSharedInput = components["schemas"]["GroupSharedInput"];
 export type HTTPValidationError = components["schemas"]["HTTPValidationError"];
@@ -148,6 +150,9 @@ export type RequirementSubmission =
 export type RoleRuleInput = components["schemas"]["RoleRuleInput"];
 export type RoleRuleResponse = components["schemas"]["RoleRuleResponse"];
 export type RoleTemplateData = components["schemas"]["RoleTemplateData"];
+export type SaveCampusEventSessionRequest =
+	components["schemas"]["SaveCampusEventSessionRequest"];
+export type SaveSessionTemplate = components["schemas"]["SaveSessionTemplate"];
 export type ScheduleMinistryRequest =
 	components["schemas"]["ScheduleMinistryRequest"];
 export type ScheduleTeamRequest = components["schemas"]["ScheduleTeamRequest"];
@@ -168,6 +173,8 @@ export type SeriesTeam = components["schemas"]["SeriesTeam"];
 export type ServiceGroupInput = components["schemas"]["ServiceGroupInput"];
 export type ServiceGroupResponse =
 	components["schemas"]["ServiceGroupResponse"];
+export type SessionTemplateDetails =
+	components["schemas"]["SessionTemplateDetails"];
 export type SetPrimaryCampusRequest =
 	components["schemas"]["SetPrimaryCampusRequest"];
 export type StaffInput = components["schemas"]["StaffInput"];
@@ -188,6 +195,8 @@ export type TeamResponse = components["schemas"]["TeamResponse"];
 export type TeamRoleResponse = components["schemas"]["TeamRoleResponse"];
 export type TeamRoleResponseData =
 	components["schemas"]["TeamRoleResponseData"];
+export type TemplateLink = components["schemas"]["TemplateLink"];
+export type TemplateSlot = components["schemas"]["TemplateSlot"];
 export type UpdateCampusEventDraftRequest =
 	components["schemas"]["UpdateCampusEventDraftRequest"];
 export type UpdateCampusEventDraftStructureRequest =

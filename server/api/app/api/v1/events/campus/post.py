@@ -6,7 +6,10 @@ from sqlmodel import select
 from app.api.v1.dependencies.church_membership import get_church_membership_or_404
 from app.api.v1.dependencies.database import DatabaseSession
 from app.api.v1.events._responses import campus_event_response
-from app.api.v1.events.date_time import resolve_event_range_or_422
+from app.api.v1.events.date_time import (
+    resolve_event_range_or_422,
+    resolve_optional_time_or_422,
+)
 from app.api.v1.events.schemas import (
     CampusEventResponse,
     CreateCampusEventRequest,
@@ -24,6 +27,7 @@ from app.db.models import (
     Team,
 )
 from app.permissions import require_action
+from app.scheduling.event_sessions import sync_event_sessions
 from app.schemas import EventStatus
 from app.sync.audience import church_member_user_ids, permitted_church_member_user_ids
 from app.sync.openapi import sync_tags
@@ -113,13 +117,38 @@ def _update_event_details(
         time_zone,
     )
 
+    # Older clients omit these fields. Explicit null clears the time.
+    if "building_opens_at" in payload.model_fields_set:
+        event.building_opens_at = resolve_optional_time_or_422(
+            payload.building_opens_at, time_zone
+        )
+    if "public_doors_at" in payload.model_fields_set:
+        event.public_doors_at = resolve_optional_time_or_422(
+            payload.public_doors_at, time_zone
+        )
+    previous = {item.id: item.window(event)[0] for item in event.sessions}
     event.campus_id = campus.id
     event.campus = campus
+    if event.primary_session.name == event.title:
+        event.primary_session.name = payload.title
     event.title = payload.title
     event.description = payload.description
     event.time_zone = time_zone
+    previous_timing = event.primary_session.session_time
     event.starts_at = starts_at
     event.ends_at = ends_at
+    try:
+        sync_event_sessions(event)
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+    if event.primary_session.session_time != previous_timing:
+        event.primary_session.template_session_id = None
+    for item in event.sessions:
+        shift = item.window(event)[0] - previous[item.id]
+        if shift:
+            for team in item.campus_teams:
+                if team.call_time is not None:
+                    team.call_time += shift
     db.add(event)
     db.flush()
     sync_recipient_ids = (
@@ -214,8 +243,15 @@ def _create_campus_event(
         time_zone=time_zone,
         starts_at=starts_at,
         ends_at=ends_at,
+        building_opens_at=resolve_optional_time_or_422(
+            payload.building_opens_at, time_zone
+        ),
+        public_doors_at=resolve_optional_time_or_422(
+            payload.public_doors_at, time_zone
+        ),
         status=event_status,
     )
+    sync_event_sessions(event)
     db.add(event)
     db.flush()
     db.refresh(event)
@@ -333,6 +369,13 @@ def update_campus_event_draft_structure(
     existing = {item.ministry_id: item for item in event.ministries}
     for ministry_id, event_ministry in existing.items():
         if ministry_id not in ministry_ids:
+            if any(
+                team.session_id != event.primary_session.id
+                for team in event_ministry.teams
+            ):
+                raise HTTPException(
+                    409, "This ministry is also used by another session."
+                )
             db.delete(event_ministry)
     for ministry, teams in selected:
         event_ministry = existing.get(ministry.id)
@@ -342,7 +385,11 @@ def update_campus_event_draft_structure(
             )
             db.add(event_ministry)
             db.flush()
-        retained = {item.team_id: item for item in event_ministry.teams}
+        retained = {
+            item.team_id: item
+            for item in event_ministry.teams
+            if item.session_id == event.primary_session.id
+        }
         selected_ids = {team.id for team in teams}
         for team_id, snapshot in retained.items():
             if team_id not in selected_ids:
@@ -352,6 +399,7 @@ def update_campus_event_draft_structure(
                 continue
             db.add(
                 CampusEventTeam(
+                    session_id=event.primary_session.id,
                     campus_event_ministry_id=event_ministry.id,
                     team_id=team.id,
                 )

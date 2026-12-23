@@ -17,6 +17,7 @@ from app.db.models import (
 )
 from app.db.schemas import RoleTemplateData
 from app.scheduling.conflicts import get_schedule_conflicts
+from app.scheduling.event_sessions import sync_event_sessions
 from app.scheduling.recurrence import Recurrence
 from app.scheduling.roles import (
     RoleAssignment,
@@ -63,7 +64,7 @@ def sync_plan(
     midnight = datetime.combine(day, datetime.min.time(), zone).astimezone(UTC)
     target = next(
         rule.occurrences(
-            series.start_date, series.starts_at, series.campus.time_zone, midnight
+            series.start_date, series.scheduled_start, series.campus.time_zone, midnight
         ),
         None,
     )
@@ -74,15 +75,19 @@ def sync_plan(
 
     previous_start = event.starts_at
     if old.title != series.title:
+        if event.primary_session.name == event.title:
+            event.primary_session.name = series.title
         event.title = series.title
     if old.description != series.description:
         event.description = series.description
-    if old.starts_at != series.starts_at:
+    # Linking a template never implicitly retimes a previously saved plan.
+    independent = not (series.session_template_id or event.session_template_id)
+    if independent and old.starts_at != series.starts_at:
         if target <= now:
             raise HTTPException(409, "The new time has passed.")
         event.starts_at = target
     shift = event.starts_at - previous_start
-    if old.duration_minutes != series.duration_minutes:
+    if independent and old.duration_minutes != series.duration_minutes:
         event.ends_at = (
             event.starts_at + timedelta(minutes=series.duration_minutes)
             if series.duration_minutes
@@ -91,10 +96,20 @@ def sync_plan(
     elif event.ends_at:
         event.ends_at += shift
 
+    try:
+        sync_event_sessions(event)
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+
     before = {item.team_id: item for item in old.teams}
     current = {item.team_id: item for item in series.teams}
     ministries = {m.ministry_id: m for m in event.ministries}
-    existing = {t.team_id: t for m in ministries.values() for t in m.teams}
+    existing = {
+        t.team_id: t
+        for m in ministries.values()
+        for t in m.teams
+        if t.session_id == event.primary_session.id
+    }
     removed = before.keys() - current.keys()
     for team_id, team in existing.items():
         if team_id in removed:
@@ -122,7 +137,9 @@ def sync_plan(
                 )
                 db.add(ministries[ministry_id])
             snapshot = CampusEventTeam(
-                campus_event_ministry_id=ministries[ministry_id].id, team_id=team_id
+                session_id=event.primary_session.id,
+                campus_event_ministry_id=ministries[ministry_id].id,
+                team_id=team_id,
             )
             db.add(snapshot)
         if not prior or prior.notes != default.notes:

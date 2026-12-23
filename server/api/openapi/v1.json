@@ -969,6 +969,122 @@
         ]
       }
     },
+    "/api/v1/events/session-templates/{church_id}": {
+      "post": {
+        "summary": "Save Template",
+        "operationId": "saveSessionTemplate",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "church_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Church Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveSessionTemplate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionTemplateDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "campus-events"
+        ]
+      }
+    },
+    "/api/v1/events/session-templates/series/{series_id}": {
+      "put": {
+        "summary": "Link Template",
+        "operationId": "linkSessionTemplate",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "series_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Series Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemplateLink"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateLink"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "campus-events"
+        ]
+      }
+    },
     "/api/v1/events/recurring/{church_id}": {
       "get": {
         "summary": "Get Recurring Events",
@@ -2460,6 +2576,65 @@
             "HTTPBearer": []
           }
         ],
+        "x-sync-tags": [
+          "campus-events",
+          "campus-event-planning"
+        ]
+      }
+    },
+    "/api/v1/events/campus/{event_id}/sessions": {
+      "post": {
+        "summary": "Save Campus Event Session",
+        "operationId": "saveCampusEventSession",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveCampusEventSessionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampusEventResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
         "x-sync-tags": [
           "campus-events",
           "campus-event-planning"
@@ -4194,6 +4369,41 @@
       },
       "CalendarOpenDate": {
         "properties": {
+          "originalOccurrenceAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Originaloccurrenceat"
+          },
+          "templateSessionId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Templatesessionid"
+          },
+          "sessionName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sessionname"
+          },
           "seriesId": {
             "type": "string",
             "format": "uuid",
@@ -4353,6 +4563,13 @@
       },
       "CampusEventListItem": {
         "properties": {
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/EventSessionResponse"
+            },
+            "type": "array",
+            "title": "Sessions"
+          },
           "seriesRevision": {
             "anyOf": [
               {
@@ -4510,6 +4727,13 @@
       },
       "CampusEventPlanningResponse": {
         "properties": {
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/EventSessionResponse"
+            },
+            "type": "array",
+            "title": "Sessions"
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -4536,6 +4760,30 @@
             "type": "string",
             "format": "date-time",
             "title": "Startsat"
+          },
+          "buildingOpensAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buildingopensat"
+          },
+          "publicDoorsAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publicdoorsat"
           },
           "endsAt": {
             "anyOf": [
@@ -4573,6 +4821,18 @@
             },
             "type": "array",
             "title": "Teamsneedingconfirmation"
+          },
+          "sessionTemplateId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sessiontemplateid"
           },
           "seriesRevision": {
             "anyOf": [
@@ -4656,6 +4916,13 @@
       },
       "CampusEventResponse": {
         "properties": {
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/EventSessionResponse"
+            },
+            "type": "array",
+            "title": "Sessions"
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -4682,6 +4949,30 @@
             "type": "string",
             "format": "date-time",
             "title": "Startsat"
+          },
+          "buildingOpensAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buildingopensat"
+          },
+          "publicDoorsAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publicdoorsat"
           },
           "endsAt": {
             "anyOf": [
@@ -4719,6 +5010,18 @@
             },
             "type": "array",
             "title": "Teamsneedingconfirmation"
+          },
+          "sessionTemplateId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sessiontemplateid"
           },
           "seriesRevision": {
             "anyOf": [
@@ -4784,6 +5087,18 @@
       },
       "CampusEventTeamScheduleResponse": {
         "properties": {
+          "sessionId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sessionid"
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -5389,6 +5704,26 @@
                 "type": "null"
               }
             ]
+          },
+          "buildingOpensAt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WallClockDateTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "publicDoorsAt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WallClockDateTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -5472,6 +5807,26 @@
             "$ref": "#/components/schemas/WallClockDateTime"
           },
           "endsAt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WallClockDateTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "buildingOpensAt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WallClockDateTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "publicDoorsAt": {
             "anyOf": [
               {
                 "$ref": "#/components/schemas/WallClockDateTime"
@@ -6133,6 +6488,13 @@
       },
       "EventResponse": {
         "properties": {
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/EventSessionResponse"
+            },
+            "type": "array",
+            "title": "Sessions"
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -6159,6 +6521,30 @@
             "type": "string",
             "format": "date-time",
             "title": "Startsat"
+          },
+          "buildingOpensAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buildingopensat"
+          },
+          "publicDoorsAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publicdoorsat"
           },
           "endsAt": {
             "anyOf": [
@@ -6213,6 +6599,104 @@
           "teamsNeedingConfirmation"
         ],
         "title": "EventResponse"
+      },
+      "EventSessionResponse": {
+        "properties": {
+          "templateSessionId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Templatesessionid"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "isPublic": {
+            "type": "boolean",
+            "title": "Ispublic"
+          },
+          "isPrimary": {
+            "type": "boolean",
+            "title": "Isprimary"
+          },
+          "disambiguation": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "earlier",
+                  "later"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disambiguation"
+          },
+          "dayOffset": {
+            "type": "integer",
+            "title": "Dayoffset"
+          },
+          "localStart": {
+            "type": "string",
+            "format": "time",
+            "title": "Localstart"
+          },
+          "durationMinutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Durationminutes"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Startsat"
+          },
+          "endsAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endsat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "isPublic",
+          "isPrimary",
+          "dayOffset",
+          "localStart",
+          "durationMinutes",
+          "startsAt",
+          "endsAt"
+        ],
+        "title": "EventSessionResponse"
       },
       "EventStaffResponse": {
         "properties": {
@@ -7129,6 +7613,18 @@
       },
       "RecurringSchedule": {
         "properties": {
+          "templates": {
+            "items": {
+              "$ref": "#/components/schemas/SessionTemplateDetails"
+            },
+            "type": "array",
+            "title": "Templates"
+          },
+          "canManageTemplates": {
+            "type": "boolean",
+            "title": "Canmanagetemplates",
+            "default": false
+          },
           "groups": {
             "items": {
               "$ref": "#/components/schemas/ServiceGroupResponse"
@@ -7455,6 +7951,124 @@
         "title": "RoleTemplateData",
         "description": "Reusable requirements keyed by their human-readable role name."
       },
+      "SaveCampusEventSessionRequest": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "isPublic": {
+            "type": "boolean",
+            "title": "Ispublic",
+            "default": false
+          },
+          "dayOffset": {
+            "type": "integer",
+            "title": "Dayoffset",
+            "default": 0
+          },
+          "localStart": {
+            "type": "string",
+            "format": "time",
+            "title": "Localstart"
+          },
+          "durationMinutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Durationminutes"
+          },
+          "disambiguation": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "earlier",
+                  "later"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disambiguation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "localStart"
+        ],
+        "title": "SaveCampusEventSessionRequest"
+      },
+      "SaveSessionTemplate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/TemplateSlot"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Sessions"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "expectedRevision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expectedrevision"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "sessions"
+        ],
+        "title": "SaveSessionTemplate"
+      },
       "ScheduleMinistryRequest": {
         "properties": {
           "ministryId": {
@@ -7471,6 +8085,18 @@
       },
       "ScheduleTeamRequest": {
         "properties": {
+          "sessionId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sessionid"
+          },
           "teamId": {
             "type": "string",
             "format": "uuid",
@@ -7942,6 +8568,18 @@
             "title": "Visibilitydays",
             "default": 30
           },
+          "sessionTemplateId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sessiontemplateid"
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -8107,6 +8745,42 @@
           "name"
         ],
         "title": "ServiceGroupResponse"
+      },
+      "SessionTemplateDetails": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/TemplateSlot"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Sessions"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "sessions",
+          "id",
+          "revision"
+        ],
+        "title": "SessionTemplateDetails"
       },
       "SetPrimaryCampusRequest": {
         "properties": {
@@ -8735,6 +9409,85 @@
         "title": "TeamRoleResponseData",
         "description": "Expose database role snapshots through the API's camel-case response model."
       },
+      "TemplateLink": {
+        "properties": {
+          "templateId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Templateid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "templateId"
+        ],
+        "title": "TemplateLink"
+      },
+      "TemplateSlot": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "dayOffset": {
+            "type": "integer",
+            "maximum": 366.0,
+            "minimum": -366.0,
+            "title": "Dayoffset",
+            "default": 0
+          },
+          "localStart": {
+            "type": "string",
+            "format": "time",
+            "title": "Localstart"
+          },
+          "durationMinutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1440.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Durationminutes"
+          },
+          "isPublic": {
+            "type": "boolean",
+            "title": "Ispublic",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "localStart"
+        ],
+        "title": "TemplateSlot"
+      },
       "UpdateCampusEventDraftRequest": {
         "properties": {
           "campusId": {
@@ -8778,6 +9531,26 @@
             "$ref": "#/components/schemas/WallClockDateTime"
           },
           "endsAt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WallClockDateTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "buildingOpensAt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WallClockDateTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "publicDoorsAt": {
             "anyOf": [
               {
                 "$ref": "#/components/schemas/WallClockDateTime"
@@ -8852,6 +9625,26 @@
             "$ref": "#/components/schemas/WallClockDateTime"
           },
           "endsAt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WallClockDateTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "buildingOpensAt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WallClockDateTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "publicDoorsAt": {
             "anyOf": [
               {
                 "$ref": "#/components/schemas/WallClockDateTime"

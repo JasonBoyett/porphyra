@@ -16,6 +16,9 @@ type CalendarEntryBase = {
 export type PlannedCalendarEntry = CalendarEntryBase & {
 	kind: "planned"
 	eventId: string
+	sessionId?: string
+	sessionName?: string
+	anchorStartsAt?: string
 	status: EventCalendarResponse["planned"][number]["status"]
 	isFullyStaffed: boolean
 }
@@ -24,6 +27,9 @@ export type PlannedCalendarEntry = CalendarEntryBase & {
 export type OpenCalendarEntry = CalendarEntryBase & {
 	kind: "open"
 	seriesId: string
+	originalOccurrenceAt?: string
+	sessionName?: string
+	anchorStartsAt?: string
 	/** Only set for people who can plan the campus. */
 	urgency: CalendarUrgency | null
 	canManage: boolean

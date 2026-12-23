@@ -1,5 +1,5 @@
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 from uuid import UUID
 
@@ -11,36 +11,62 @@ from app.db.relationships import typed_relationship
 from app.db.utc_datetime import UTCDateTime
 
 if TYPE_CHECKING:
-	from app.db.models.campus import Campus
-	from app.db.models.campus_event_ministry import CampusEventMinistry
-	from app.db.models.church import Church
+    from app.db.models.campus import Campus
+    from app.db.models.campus_event_ministry import CampusEventMinistry
+    from app.db.models.church import Church
+    from app.db.models.event_session import EventSession
 
 
 class CampusEvent(_EventBase, table=True):
-	__table_args__ = (
-		UniqueConstraint(
-			"recurring_event_id", "original_occurrence_at", name="uq_event_occurrence"
-		),
-		CheckConstraint(
-			"(recurring_event_id IS NULL) = (original_occurrence_at IS NULL)",
-			name="ck_event_origin",
-		),
-	)
-	series_revision: int | None = typed_field(default=None, nullable=True)
-	recurring_event_id: UUID | None = typed_field(
-		default=None, foreign_key="recurringevent.id", nullable=True
-	)
-	original_occurrence_at: datetime | None = typed_field(
-		default=None, sa_type=UTCDateTime(), nullable=True
-	)
-	campus_id: UUID = typed_field(foreign_key="campus.id")
-	church: "Church" = typed_relationship(back_populates="campus_events")
-	campus: "Campus" = typed_relationship(back_populates="events")
-	ministries: list["CampusEventMinistry"] = typed_relationship(
-		back_populates="event",
-		sa_relationship_kwargs={"cascade": "all, delete-orphan"},
-	)
+    __table_args__ = (
+        UniqueConstraint(
+            "recurring_event_id", "original_occurrence_at", name="uq_event_occurrence"
+        ),
+        CheckConstraint(
+            "(recurring_event_id IS NULL) = (original_occurrence_at IS NULL)",
+            name="ck_event_origin",
+        ),
+    )
+    session_template_id: UUID | None = typed_field(
+        default=None, nullable=True, foreign_key="sessiontemplate.id"
+    )
+    series_revision: int | None = typed_field(default=None, nullable=True)
+    recurring_event_id: UUID | None = typed_field(
+        default=None, foreign_key="recurringevent.id", nullable=True
+    )
+    original_occurrence_at: datetime | None = typed_field(
+        default=None, sa_type=UTCDateTime(), nullable=True
+    )
+    campus_id: UUID = typed_field(foreign_key="campus.id")
+    sessions: list["EventSession"] = typed_relationship(
+        back_populates="campus_event",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan", "lazy": "selectin"},
+    )
 
-	@property
-	def _planned_teams(self) -> Sequence[_EventTeamBase]:
-		return [team for ministry in self.ministries for team in ministry.teams]
+    @property
+    def primary_session(self) -> "EventSession":
+        return next(item for item in self.sessions if item.is_primary)
+
+    church: "Church" = typed_relationship(back_populates="campus_events")
+    campus: "Campus" = typed_relationship(back_populates="events")
+    ministries: list["CampusEventMinistry"] = typed_relationship(
+        back_populates="event",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"},
+    )
+
+    def has_ended(self, now: datetime) -> bool:
+        if not super().has_ended(now):
+            return False
+        for item in self.sessions:
+            if not item.is_primary:
+                start, end = item.window(self)
+                cutoff = (
+                    end + timedelta(hours=1) if end else start + timedelta(hours=24)
+                )
+                if cutoff >= now:
+                    return False
+        return True
+
+    @property
+    def _planned_teams(self) -> Sequence[_EventTeamBase]:
+        return [team for ministry in self.ministries for team in ministry.teams]

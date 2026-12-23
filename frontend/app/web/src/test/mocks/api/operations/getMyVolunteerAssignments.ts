@@ -43,7 +43,9 @@ export const mockOperation: ApiClientTransport["getMyVolunteerAssignments"] = as
 				eventId: event.id,
 				eventTitle: event.title,
 				timeZone: event.timeZone,
-				eventStartsAt: event.startsAt,
+				eventStartsAt:
+					event.sessions?.find((item) => item.id === eventTeam.sessionId)?.startsAt ??
+					event.startsAt,
 				ministryId: ministry.id,
 				ministryName: ministry.name,
 				teamId: team.id,

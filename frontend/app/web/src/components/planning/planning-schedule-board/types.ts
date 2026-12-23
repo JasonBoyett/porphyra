@@ -1,3 +1,4 @@
+import type { EventSessionsProps } from "../event-sessions/types"
 import type { CampusEventPlanning, CampusEventPlanningTeam } from "../../../api/client"
 
 export type ScheduleFilter = "all" | "attention" | "confirmed" | "my-teams"
@@ -14,6 +15,7 @@ export type TeamGroup = {
 
 export type PlanningScheduleBoardProps = {
 	canEdit: boolean
+	sessions: Omit<EventSessionsProps, "event">
 	event: CampusEventPlanning
 	events: readonly { id: string; title: string }[]
 	filter: ScheduleFilter

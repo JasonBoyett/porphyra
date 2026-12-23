@@ -63,6 +63,55 @@ describe("PlanningScheduleBoard", () => {
 		})
 	})
 
+	it("adds an internal session, follows its roster, and edits the selected session", async () => {
+		const event = Object.values(mockDatabase.campusEvents).find(
+			(item) => item.title === "Sunday Worship Service",
+		)!
+		originalPath = window.location.pathname + window.location.search
+		window.history.replaceState({}, "", `/app/planning/${event.churchId}/events/${event.id}`)
+		rendered = await renderApplication()
+		const button = (label: string) =>
+			[
+				...rendered!.container.querySelectorAll("button"),
+				...document.body.querySelectorAll("button"),
+			].find((item) => item.textContent?.trim() === label)
+		await waitFor(() => expect(button("Add session")).toBeDefined())
+		expect(rendered.container.querySelector('[aria-label="Planned teams"]')?.textContent).toContain(
+			"Band",
+		)
+		await act(async () => button("Add session")!.click())
+		const field = (name: string) =>
+			document.querySelector<HTMLInputElement>(`[role="dialog"] [name="${name}"]`)!
+		expect(field("visibility").value).toBe("internal")
+		expect(field("dayOffset").value).toBe("0")
+		field("name").value = "Lessons learned"
+		field("dayOffset").value = "2"
+		field("localStart").value = "19:00"
+		field("durationMinutes").value = "45"
+		await act(async () => button("Save")!.click())
+		const selected = () =>
+			rendered?.container.querySelector('[aria-label="Sessions"] [aria-checked="true"]')
+		await waitFor(() => expect(selected()?.textContent).toContain("Lessons learned"))
+		const session = mockDatabase.campusEvents[event.id].sessions?.find((item) => !item.isPrimary)
+		expect(session).toMatchObject({
+			dayOffset: 2,
+			localStart: "19:00",
+			durationMinutes: 45,
+			isPublic: false,
+		})
+		expect(new URLSearchParams(window.location.search).get("session")).toBe(session?.id)
+		expect(
+			rendered.container.querySelector('[aria-label="Planned teams"]')?.textContent,
+		).not.toContain("Band")
+		await act(async () => button("Edit session")!.click())
+		field("name").value = "Volunteer debrief"
+		field("visibility").value = "public"
+		await act(async () => button("Save")!.click())
+		await waitFor(() => expect(selected()?.textContent).toContain("Volunteer debrief"))
+		expect(selected()?.textContent).toContain("Public")
+		expect(mockDatabase.campusEvents[event.id].sessions).toHaveLength(2)
+	})
+
 	it("presents church identity and campus context without redundant metadata", async () => {
 		originalPath = `${window.location.pathname}${window.location.search}`
 		window.history.replaceState({}, "", "/app/planning")
@@ -225,6 +274,7 @@ describe("PlanningScheduleBoard", () => {
 			expect(rendered?.container.textContent).toContain("Sunday Worship Service")
 		})
 		expect(rendered.container.textContent).not.toContain("Event actions")
+		expect(rendered.container.textContent).not.toContain("Add session")
 	})
 
 	it("shows the church name, human-readable upcoming events, and event creation action", async () => {

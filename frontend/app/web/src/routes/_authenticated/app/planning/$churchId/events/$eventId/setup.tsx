@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
 
+import { useEventSessions } from "@/features/planning/use-event-sessions"
 import { EventSetup } from "@/components/planning/event-setup"
 import type { EventSetupStep } from "@/components/planning/event-setup/types"
 import { Localized, LocalizationScope } from "@/localization"
@@ -10,7 +11,10 @@ export const Route = createFileRoute(
 	"/_authenticated/app/planning/$churchId/events/$eventId/setup",
 )({
 	component: DraftEventSetupRoute,
-	validateSearch: (search: Record<string, unknown>): { step: EventSetupStep } => ({
+	validateSearch: (
+		search: Record<string, unknown>,
+	): { step: EventSetupStep; session?: string } => ({
+		...(typeof search.session === "string" && search.session ? { session: search.session } : {}),
 		step:
 			typeof search.step === "string" && eventSetupSteps.has(search.step as EventSetupStep)
 				? (search.step as EventSetupStep)
@@ -20,7 +24,7 @@ export const Route = createFileRoute(
 
 function DraftEventSetupRoute() {
 	const { churchId, eventId } = Route.useParams()
-	const { step } = Route.useSearch()
+	const { step, session } = Route.useSearch()
 	const navigate = Route.useNavigate()
 	const { apiClient } = Route.useRouteContext()
 	const dashboard = apiClient.getDashboard.useQuery()
@@ -42,6 +46,13 @@ function DraftEventSetupRoute() {
 					),
 				}
 	const draft = draftQuery.data
+	const sessions = useEventSessions(
+		apiClient,
+		draft,
+		session,
+		(sessionId) => void navigate({ search: { step, session: sessionId }, resetScroll: false }),
+		manageableChurch?.campuses.some((campus) => campus.id === draft?.campusId) ?? false,
+	)
 	const isPending = updateDetails.isPending || updateStructure.isPending || publishEvent.isPending
 
 	if (manageableChurch === undefined || draft === undefined) {
@@ -54,6 +65,12 @@ function DraftEventSetupRoute() {
 		)
 	}
 
+	const primary = draft.sessions?.find((item) => item.isPrimary)
+	// The setup checklist edits the main session. Other rosters are managed on the planning board.
+	const primaryMinistries = draft.ministries.map((ministry) => ({
+		...ministry,
+		teams: ministry.teams.filter((team) => !team.sessionId || team.sessionId === primary?.id),
+	}))
 	const navigateToStep = (nextStep: EventSetupStep) =>
 		navigate({
 			params: { churchId, eventId },
@@ -65,7 +82,8 @@ function DraftEventSetupRoute() {
 		<LocalizationScope name="planning.event-setup">
 			<EventSetup
 				church={manageableChurch}
-				draft={draft}
+				draft={{ ...draft, ministries: primaryMinistries }}
+				sessions={sessions}
 				isPending={isPending}
 				mode="edit"
 				onPublish={async () => {
@@ -73,6 +91,7 @@ function DraftEventSetupRoute() {
 					await navigate({
 						params: { churchId, eventId },
 						to: "/app/planning/$churchId/events/$eventId",
+						search: { session },
 					})
 				}}
 				onSaveDetails={async (input) => {
@@ -85,7 +104,7 @@ function DraftEventSetupRoute() {
 						ministries: ministryIds.map((ministryId) => ({
 							ministryId,
 							teamIds:
-								draft.ministries
+								primaryMinistries
 									.find((ministry) => ministry.ministryId === ministryId)
 									?.teams.map((team) => team.teamId) ?? [],
 						})),

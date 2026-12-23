@@ -24,6 +24,14 @@ export function CalendarEventRow({ churchId, entry, onHoverDay }: CalendarEventR
 	}).format(new Date(entry.startsAt))
 
 	const isPlanned = entry.kind === "planned"
+	const anchorDay = entry.anchorStartsAt
+		? new Intl.DateTimeFormat(activeLocale, {
+				weekday: "long",
+				month: "short",
+				day: "numeric",
+				timeZone: entry.timeZone,
+			}).format(new Date(entry.anchorStartsAt))
+		: null
 	const hasAction = isPlanned || entry.canManage
 	const hoverHandlers = {
 		onMouseEnter: () => onHoverDay(entry.dayKey),
@@ -36,7 +44,21 @@ export function CalendarEventRow({ churchId, entry, onHoverDay }: CalendarEventR
 		<div className="flex min-w-0 flex-col gap-0.5">
 			<span className="flex flex-wrap items-center gap-2 font-medium text-foreground">
 				{entry.kind === "open" && entry.urgency && <CalendarUrgencyBadge urgency={entry.urgency} />}
-				<ComputedText value={entry.title} />
+				{entry.sessionName ? (
+					anchorDay ? (
+						<Localized
+							str="sessions.forEvent"
+							values={{ session: entry.sessionName, event: entry.title, day: anchorDay }}
+						/>
+					) : (
+						<Localized
+							str="sessions.atEvent"
+							values={{ session: entry.sessionName, event: entry.title }}
+						/>
+					)
+				) : (
+					<ComputedText value={entry.title} />
+				)}
 			</span>
 			<time className="text-sm text-muted-foreground" dateTime={entry.startsAt}>
 				<ComputedText value={`${entry.campusName} · ${when}`} />
@@ -46,6 +68,7 @@ export function CalendarEventRow({ churchId, entry, onHoverDay }: CalendarEventR
 
 	const rowClassName = cn(
 		"flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3 transition-colors",
+		anchorDay && "border-primary/40 bg-primary/5",
 		!isPlanned && "border-dashed bg-muted/30",
 		hasAction && "hover:border-primary/40 hover:bg-accent/30",
 	)
@@ -59,7 +82,11 @@ export function CalendarEventRow({ churchId, entry, onHoverDay }: CalendarEventR
 						"outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
 					)}
 					params={{ churchId, eventId: entry.eventId }}
-					search={entry.status === "draft" ? { step: "details" } : undefined}
+					search={
+						entry.status === "draft"
+							? { step: entry.sessionId ? "teams" : "details", session: entry.sessionId }
+							: { session: entry.sessionId }
+					}
 					to={
 						entry.status === "draft"
 							? "/app/planning/$churchId/events/$eventId/setup"
@@ -86,7 +113,7 @@ export function CalendarEventRow({ churchId, entry, onHoverDay }: CalendarEventR
 				<Button asChild size="sm" variant="outline">
 					<Link
 						params={{ churchId, seriesId: entry.seriesId }}
-						search={{ occurrence: entry.startsAt }}
+						search={{ occurrence: entry.originalOccurrenceAt ?? entry.startsAt }}
 						to="/app/planning/$churchId/events/series/$seriesId"
 					>
 						<Localized str="churchCalendar.viewSeries" />

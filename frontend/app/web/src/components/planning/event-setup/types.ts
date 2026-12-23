@@ -1,5 +1,7 @@
 import type { ApiOperationInput, ApiOperationResponse } from "@porphyra/frontend/api/types"
 
+import type { EventSessionsProps } from "../event-sessions/types"
+
 export type EventSetupStep = "details" | "ministries" | "teams"
 export type EventSetupChurch = ApiOperationResponse<"getDashboard">["churches"][number]
 export type EventSetupDraft = ApiOperationResponse<"getCampusEventPlanning">
@@ -21,6 +23,7 @@ type NewEventSetupProps = EventSetupBaseProps & {
 type DraftEventSetupProps = EventSetupBaseProps & {
 	mode: "edit"
 	draft: EventSetupDraft
+	sessions?: Omit<EventSessionsProps, "event">
 	onPublish: () => Promise<void>
 	onSaveDetails: (input: EventDetailsInput) => Promise<void>
 	onSaveMinistries: (ministryIds: string[]) => Promise<void>

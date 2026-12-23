@@ -10,6 +10,8 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 
+import { EventDoors } from "@/components/planning/event-doors"
+import { EventSessions } from "../event-sessions"
 import { TeamCard } from "@/components/planning/team-card"
 import { ComputedText, Localized, LocalizationScope } from "@/localization"
 import type { PorphyraTranslationKey } from "@porphyra/frontend/localization"
@@ -83,6 +85,7 @@ export const PlanningScheduleBoard = (props: PlanningScheduleBoardProps) => {
 							/>
 						</LocalizationScope>
 					</p>
+					<EventDoors event={props.event} />
 				</div>
 				<div className="flex items-end gap-2">
 					<label className="grid min-w-[min(100%,20rem)] gap-2 text-sm font-bold">
@@ -106,6 +109,7 @@ export const PlanningScheduleBoard = (props: PlanningScheduleBoardProps) => {
 					</label>
 				</div>
 			</header>
+			<EventSessions event={props.event} {...props.sessions} />
 
 			<section
 				aria-label="Schedule filters"

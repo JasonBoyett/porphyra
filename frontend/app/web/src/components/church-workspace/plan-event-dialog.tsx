@@ -2,6 +2,8 @@ import { useState, type FormEvent } from "react"
 import { AlertCircle, ArrowRightIcon } from "lucide-react"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import { DoorFields } from "@/components/planning/event-doors/door-fields"
+import { doorsFromForm } from "@/components/planning/event-doors/input"
 import { Button } from "@/components/ui/button"
 import {
 	Dialog,
@@ -34,6 +36,7 @@ const inputFromForm = (
 	const endsAt = String(data.get("endsAt"))
 
 	return {
+		...doorsFromForm(data),
 		campusId,
 		description: "",
 		endsAt: endsAt === "" ? null : { local: endsAt },
@@ -62,7 +65,7 @@ export const PlanEventDialog = ({ campuses, onClose, onCreate }: PlanEventDialog
 
 	return (
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
-			<DialogContent>
+			<DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
 				<form className="flex flex-col gap-6" onSubmit={submit}>
 					<DialogHeader>
 						<DialogTitle>
@@ -117,6 +120,7 @@ export const PlanEventDialog = ({ campuses, onClose, onCreate }: PlanEventDialog
 								<Input id="workspace-event-ends-at" name="endsAt" type="datetime-local" />
 							</Field>
 						</div>
+						<DoorFields />
 					</FieldGroup>
 
 					{hasError && (

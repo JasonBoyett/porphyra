@@ -66,6 +66,12 @@ class _EventBase(DatabaseModel):
 		sa_type=UTCDateTime(),
 		nullable=True,
 	)
+	building_opens_at: datetime | None = typed_field(
+		default=None, sa_type=UTCDateTime(), nullable=True
+	)
+	public_doors_at: datetime | None = typed_field(
+		default=None, sa_type=UTCDateTime(), nullable=True
+	)
 	status: EventStatus = typed_field(
 		default="published",
 		sa_type=sql_enum_from_literal_list(

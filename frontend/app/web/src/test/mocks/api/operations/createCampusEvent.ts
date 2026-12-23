@@ -23,6 +23,10 @@ export const mockOperation: ApiClientTransport["createCampusEvent"] = async (inp
 		campusId: input.campusId,
 		title: input.title,
 		description: input.description,
+		buildingOpensAt: input.buildingOpensAt
+			? resolveMockWallClock(input.buildingOpensAt, timeZone)
+			: null,
+		publicDoorsAt: input.publicDoorsAt ? resolveMockWallClock(input.publicDoorsAt, timeZone) : null,
 		timeZone,
 		startsAt,
 		endsAt,
@@ -34,6 +38,9 @@ export const mockOperation: ApiClientTransport["createCampusEvent"] = async (inp
 		churchId: input.churchId,
 		campusId: input.campusId,
 		campusLocation: planning.campusLocation,
+		sessions: planning.sessions,
+		buildingOpensAt: planning.buildingOpensAt,
+		publicDoorsAt: planning.publicDoorsAt,
 		title: input.title,
 		description: input.description,
 		timeZone,

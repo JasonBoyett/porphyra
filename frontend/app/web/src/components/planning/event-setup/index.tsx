@@ -1,6 +1,9 @@
 import type { FormEvent } from "react"
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon } from "lucide-react"
 
+import { DoorFields } from "@/components/planning/event-doors/door-fields"
+import { doorsFromForm } from "@/components/planning/event-doors/input"
+import { EventSessions } from "../event-sessions"
 import { Button } from "@/components/ui/button"
 import {
 	Card,
@@ -54,6 +57,7 @@ const detailsFromForm = (
 	const timeZone = draft !== undefined && !campusChanged ? draft.timeZone : campus.location.timeZone
 
 	return {
+		...doorsFromForm(data),
 		campusId,
 		description: "",
 		endsAt: endsAt === "" ? null : { local: endsAt },
@@ -205,6 +209,7 @@ export const EventSetup = (props: EventSetupProps) => {
 										/>
 									</Field>
 								</div>
+								<DoorFields event={draft} />
 							</FieldGroup>
 						</CardContent>
 						<CardFooter className="justify-end">
@@ -278,6 +283,10 @@ export const EventSetup = (props: EventSetupProps) => {
 				</Card>
 			) : null}
 
+			{step === "teams" && props.mode === "edit" && props.sessions && (
+				<EventSessions event={props.draft} {...props.sessions} />
+			)}
+
 			{step === "teams" && draft !== undefined ? (
 				<Card>
 					<form className="flex flex-col" onSubmit={submitTeams}>
@@ -286,7 +295,17 @@ export const EventSetup = (props: EventSetupProps) => {
 								<Localized str="planning.chooseTeams" />
 							</CardTitle>
 							<CardDescription>
-								<Localized str="planning.chooseTeamsDescription" />
+								{(draft.sessions?.length ?? 0) > 1 ? (
+									<Localized
+										str="sessions.draftTeams"
+										values={{
+											name:
+												draft.sessions?.find((session) => session.isPrimary)?.name ?? draft.title,
+										}}
+									/>
+								) : (
+									<Localized str="planning.chooseTeamsDescription" />
+								)}
 							</CardDescription>
 						</CardHeader>
 						<CardContent className="flex flex-col gap-8">

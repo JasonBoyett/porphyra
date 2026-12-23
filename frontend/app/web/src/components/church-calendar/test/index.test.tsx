@@ -144,6 +144,44 @@ describe("ChurchCalendar", () => {
 		expect(rowTitles()).toEqual(["Kids ministry prep", "Sunday worship", "Christmas Eve"])
 	})
 
+	it("shows an earlier session on its own local day and links to the selected session", () => {
+		const event = planner.planned[0]
+		const sessions = [
+			{
+				id: "main",
+				isPrimary: true,
+				isPublic: true,
+				name: event.title,
+				dayOffset: 0,
+				localStart: "17:00:00",
+				durationMinutes: null,
+				startsAt: event.startsAt,
+				endsAt: null,
+			},
+			{
+				id: "sound-check",
+				isPrimary: false,
+				isPublic: false,
+				name: "Sound check",
+				dayOffset: -2,
+				localStart: "19:00:00",
+				durationMinutes: 60,
+				startsAt: "2026-12-23T01:00:00Z",
+				endsAt: "2026-12-23T02:00:00Z",
+			},
+		]
+		render({
+			calendar: { ...planner, planned: [{ ...event, sessions }] },
+			selectedDay: "2026-12-22",
+		})
+		expect(rowTitles()).toEqual(["Sound check, for Christmas Eve on Thursday, Dec 24"])
+		const link = container?.querySelector("li a")
+		expect(link?.getAttribute("href")).toBe("/app/planning/$churchId/events/$eventId")
+		expect(JSON.parse(link?.getAttribute("data-search") ?? "null")).toEqual({
+			session: "sound-check",
+		})
+	})
+
 	it("highlights today", () => {
 		render()
 

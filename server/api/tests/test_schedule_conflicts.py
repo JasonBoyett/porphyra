@@ -227,3 +227,44 @@ def test_dropping_a_volunteer_removes_them_from_the_role_roster() -> None:
 	finally:
 		SQLModel.metadata.drop_all(engine)
 		engine.dispose()
+
+
+def test_scheduling_conflicts_use_session_times_within_one_event() -> None:
+	from datetime import time
+
+	from app.db.models import EventSession
+	from app.db.schemas import SessionTime
+	from app.scheduling.conflicts import get_schedule_conflicts
+
+	engine = create_database_engine("sqlite://")
+	try:
+		SQLModel.metadata.create_all(engine)
+		with Session(engine) as db:
+			seed_database(db)
+			band = db.exec(
+				select(CampusEventTeam).join(Team).where(Team.name == "Band")
+			).one()
+			user = db.exec(select(User).where(User.email == "dev@a244.tech")).one()
+			assignment = _assign_development_user(band, "Worship leader", db, user)
+			event = band.event_ministry.event
+			different = SessionTime(starts_at=time(22), duration_minutes=30)
+			session = EventSession(
+				name="Evening",
+				timing=different.model_dump(mode="json"),
+				local_day=event.primary_session.local_day,
+			)
+			event.sessions.append(session)
+			later_team = CampusEventTeam(
+				team_id=band.team_id,
+				session_id=session.id,
+				campus_event_ministry_id=band.campus_event_ministry_id,
+			)
+			db.add(later_team)
+			db.flush()
+			person = assignment.team_membership
+			assert not get_schedule_conflicts(db, later_team, person)
+			session.timing = dict(event.primary_session.timing)
+			conflicts = get_schedule_conflicts(db, later_team, person)
+			assert any(conflict.event_id == event.id for conflict in conflicts)
+	finally:
+		engine.dispose()

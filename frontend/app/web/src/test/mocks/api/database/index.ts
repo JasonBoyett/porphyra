@@ -97,6 +97,7 @@ const emptyDatabase = (): MockDatabase => ({
 	teamMemberships: {},
 	ministryLeaderships: {},
 	campusEvents: {},
+	sessionTemplates: {},
 	recurringEvents: {},
 	onboarding: {},
 	campusEventMinistries: {},
