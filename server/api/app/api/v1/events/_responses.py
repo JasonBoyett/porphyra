@@ -13,6 +13,9 @@ def campus_event_response(
 	sync_recipient_ids: list[UUID],
 ) -> CampusEventResponse:
 	return CampusEventResponse(
+		series_revision=event.series_revision,
+		recurring_event_id=event.recurring_event_id,
+		original_occurrence_at=event.original_occurrence_at,
 		sync_recipient_ids=sync_recipient_ids,
 		id=event.id,
 		church_id=event.church_id,

@@ -6,5 +6,6 @@ export type ChurchOnboardingCampus = CreateChurchInput["campuses"][number]
 
 export type ChurchOnboardingProps = {
 	isPending: boolean
+	onCancel: () => void
 	onSubmit: (input: CreateChurchInput) => Promise<CreateChurchResponse>
 }

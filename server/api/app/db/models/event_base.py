@@ -75,8 +75,7 @@ class _EventBase(DatabaseModel):
 		nullable=False,
 	)
 
-	@property
-	def has_ended(self) -> bool:
+	def has_ended(self, now: datetime) -> bool:
 		"""Return whether the event's editable viewing window has closed."""
 		available_until = (
 			self.ends_at + timedelta(hours=1)
@@ -85,7 +84,7 @@ class _EventBase(DatabaseModel):
 		)
 		if available_until.tzinfo is None:
 			available_until = available_until.replace(tzinfo=UTC)
-		return available_until < datetime.now(UTC)
+		return available_until < now
 
 	@property
 	def _planned_teams(self) -> Sequence[_EventTeamBase]:

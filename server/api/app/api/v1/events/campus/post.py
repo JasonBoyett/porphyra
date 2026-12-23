@@ -328,17 +328,28 @@ def update_campus_event_draft_structure(
             teams.append(team)
         selected.append((ministry, teams))
 
-    for event_ministry in list(event.ministries):
-        db.delete(event_ministry)
-    db.flush()
+    # Keep the snapshot (roles, notes and call times) for retained teams when
+    # a planner revisits the ministry or team step of a recurring draft.
+    existing = {item.ministry_id: item for item in event.ministries}
+    for ministry_id, event_ministry in existing.items():
+        if ministry_id not in ministry_ids:
+            db.delete(event_ministry)
     for ministry, teams in selected:
-        event_ministry = CampusEventMinistry(
-            campus_event_id=event.id,
-            ministry_id=ministry.id,
-        )
-        db.add(event_ministry)
-        db.flush()
+        event_ministry = existing.get(ministry.id)
+        if event_ministry is None:
+            event_ministry = CampusEventMinistry(
+                campus_event_id=event.id, ministry_id=ministry.id
+            )
+            db.add(event_ministry)
+            db.flush()
+        retained = {item.team_id: item for item in event_ministry.teams}
+        selected_ids = {team.id for team in teams}
+        for team_id, snapshot in retained.items():
+            if team_id not in selected_ids:
+                db.delete(snapshot)
         for team in teams:
+            if team.id in retained:
+                continue
             db.add(
                 CampusEventTeam(
                     campus_event_ministry_id=event_ministry.id,
@@ -346,6 +357,7 @@ def update_campus_event_draft_structure(
                 )
             )
     db.flush()
+    db.expire(event, ["ministries"])
     response = publish(
         _draft_response(event, db),
         tags=("campus-events", "campus-event-planning"),

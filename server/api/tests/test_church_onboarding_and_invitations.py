@@ -13,7 +13,7 @@ from app.db.models import (
     ChurchRoleAssignment,
     Invitation,
     Ministry,
-    RecurringService,
+    RecurringEvent,
     Team,
     TeamMembership,
     User,
@@ -75,13 +75,13 @@ def test_onboarding_atomically_creates_campuses_service_and_creator_admin() -> N
         assert church is not None
         assert (
             db.exec(
-                select(RecurringService).where(
-                    RecurringService.campus_id == church.primary_campus_id
+                select(RecurringEvent).where(
+                    RecurringEvent.campus_id == church.primary_campus_id
                 )
             )
             .one()
-            .weekday
-            == 6
+            .recurrence["byday"]
+            == ["SU"]
         )
         creator = db.exec(
             select(User).where(User.auth_id == "onboarding-creator")

@@ -1,4 +1,10 @@
 import { Link } from "@tanstack/react-router"
+import { useState } from "react"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { SeriesEditor } from "../series-editor"
+import { SeriesReminders } from "../series-reminders"
+import { ProjectedCard } from "./projected-card"
+import { SeriesList } from "./series-list"
 import { CalendarDaysIcon, ClockIcon, MapPinIcon, PlusIcon } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
@@ -14,7 +20,7 @@ import {
 	EmptyTitle,
 } from "@/components/ui/empty"
 import { ComputedText, Localized, useTranslation } from "@/localization"
-import type { CampusEventListItem, ChurchEventsProps } from "./types"
+import type { CampusEventListItem, ChurchEventsProps, SeriesSelection } from "./types"
 
 const EventCard = ({ event }: { event: CampusEventListItem }) => {
 	const { activeLocale } = useTranslation()
@@ -37,8 +43,8 @@ const EventCard = ({ event }: { event: CampusEventListItem }) => {
 			search={event.status === "draft" ? { step: "details" } : undefined}
 			to={
 				event.status === "draft"
-					? "/app/planning/churches/$churchId/events/$eventId/setup"
-					: "/app/planning/churches/$churchId/events/$eventId"
+					? "/app/planning/$churchId/events/$eventId/setup"
+					: "/app/planning/$churchId/events/$eventId"
 			}
 		>
 			<DatedCard
@@ -52,6 +58,11 @@ const EventCard = ({ event }: { event: CampusEventListItem }) => {
 							<div className="flex min-w-0 flex-col gap-1.5">
 								<CardTitle className="font-serif text-xl">
 									<ComputedText value={event.title} />
+									{event.recurringEventId && (
+										<Badge variant="outline" className="ms-2">
+											<Localized str="series.badge" />
+										</Badge>
+									)}
 								</CardTitle>
 								<CardDescription className="flex flex-col gap-1.5">
 									<span className="flex items-center gap-2">
@@ -93,12 +104,29 @@ export const ChurchEvents = ({
 	events,
 	isLoading,
 	manageableCampusIds,
+	recurring,
+	recurringError,
+	onSaveSeries,
+	onEditSeries,
+	onSyncEvent,
+	onSaveOccurrence,
 }: ChurchEventsProps) => {
+	const [selection, setSelection] = useState<SeriesSelection | null>(null)
+	const [tab, setTab] = useState("upcoming")
+	const [limit, setLimit] = useState(12)
 	const manageableCampuses = church.campuses.filter((campus) => manageableCampusIds.has(campus.id))
 	const canCreateEvent = manageableCampuses.length > 0
+	const series = (recurring?.series ?? []).filter((item) => manageableCampusIds.has(item.campusId))
+	const projected = series
+		.flatMap((item) => item.upcoming.map((startsAt) => ({ startsAt, series: item })))
+		.sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))
+	const byDate = [
+		...events.map((event) => ({ startsAt: event.startsAt, event })),
+		...projected.slice(0, limit),
+	].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))
 	const createButton = (
 		<Button asChild>
-			<Link params={{ churchId: church.id }} to="/app/planning/churches/$churchId/events/new">
+			<Link params={{ churchId: church.id }} to="/app/planning/$churchId/events/new">
 				<PlusIcon data-icon="inline-start" />
 				<Localized str="planning.createEvent" />
 			</Link>
@@ -112,22 +140,90 @@ export const ChurchEvents = ({
 					<h1 className="font-serif text-3xl font-bold">
 						<ComputedText value={church.name} />
 					</h1>
-					<p className="text-muted-foreground">
-						<Localized str="planning.upcomingEvents" />
-					</p>
+					{!canCreateEvent && (
+						<p className="text-muted-foreground">
+							<Localized str="planning.upcomingEvents" />
+						</p>
+					)}
 				</div>
-				{canCreateEvent ? createButton : null}
+				{canCreateEvent && (
+					<div className="flex flex-wrap gap-2">
+						<Button variant="outline" onClick={() => setSelection({})}>
+							<Localized str="series.create" />
+						</Button>
+						{createButton}
+					</div>
+				)}
 			</header>
+			<SeriesReminders
+				church={church}
+				series={series}
+				onPlan={(series, origin) => setSelection({ series, origin })}
+			/>
+			{canCreateEvent && (
+				<Tabs value={tab} onValueChange={setTab}>
+					<TabsList>
+						<TabsTrigger value="upcoming">
+							<Localized str="planning.upcomingEvents" />
+						</TabsTrigger>
+						<TabsTrigger value="series">
+							<Localized str="series.recurring" />
+						</TabsTrigger>
+					</TabsList>
+				</Tabs>
+			)}
+			{recurringError && (
+				<p role="alert">
+					<Localized str="series.loadError" />
+				</p>
+			)}
+			{selection && canCreateEvent && (
+				<SeriesEditor
+					church={church}
+					campuses={manageableCampuses}
+					onClose={() => setSelection(null)}
+					onSave={onSaveSeries}
+					edit={{ onEdit: onEditSeries, onSync: onSyncEvent }}
+					series={selection.series}
+					occurrence={
+						selection.origin
+							? {
+									origin: selection.origin,
+									volunteers: recurring?.volunteers ?? [],
+									onSave: onSaveOccurrence,
+								}
+							: undefined
+					}
+				/>
+			)}
 
 			{isLoading ? (
 				<p className="text-muted-foreground">
 					<Localized str="planning.loadingEvents" />
 				</p>
-			) : events.length > 0 ? (
+			) : canCreateEvent && tab === "series" ? (
+				<SeriesList church={church} series={series} onEdit={setSelection} />
+			) : byDate.length > 0 ? (
 				<div className="flex flex-col gap-4">
-					{events.map((event) => (
-						<EventCard event={event} key={event.id} />
-					))}
+					{byDate.map((row) =>
+						"event" in row ? (
+							<EventCard event={row.event} key={row.event.id} />
+						) : (
+							<ProjectedCard
+								churchId={church.id}
+								key={`${row.series.id}-${row.startsAt}`}
+								series={row.series}
+								date={row.startsAt}
+								campusName={church.campuses.find((c) => c.id === row.series.campusId)?.name ?? ""}
+								onSelect={() => setSelection({ series: row.series, origin: row.startsAt })}
+							/>
+						),
+					)}
+					{projected.length > limit && (
+						<Button variant="outline" onClick={() => setLimit(limit + 12)}>
+							<Localized str="series.more" />
+						</Button>
+					)}
 				</div>
 			) : (
 				<Empty className="border">

@@ -38,6 +38,7 @@ type SeedVolunteerRequest = {
 type SeedMinistry = { name: string; teams: string[] }
 type SeedEventMinistry = { name: string; teams: SeedTeam[] }
 type SeedCampusEvent = {
+	seriesKey?: string
 	title: string
 	description: string
 	campus: string
@@ -45,6 +46,27 @@ type SeedCampusEvent = {
 	ministries: SeedEventMinistry[]
 }
 type SeedChurch = {
+	recurringEvents: Array<{
+		key: string
+		reminderDays?: number
+		revision?: number
+		visibilityDays?: number
+		severeDays?: number
+		campus: string
+		title: string
+		description?: string
+		startDate: string
+		startsAt: string
+		durationMinutes: number
+		recurrence: MockDatabase["recurringEvents"][string]["recurrence"]
+		teams: Array<{
+			ministry: string
+			name: string
+			notes?: string[]
+			callTimeOffsetMinutes: number
+			roles: Record<string, { count: number; emoji?: string }>
+		}>
+	}>
 	name: string
 	description: string
 	campuses: Array<{ name: string; location: MockCampus["location"] }>
@@ -75,6 +97,8 @@ const emptyDatabase = (): MockDatabase => ({
 	teamMemberships: {},
 	ministryLeaderships: {},
 	campusEvents: {},
+	recurringEvents: {},
+	onboarding: {},
 	campusEventMinistries: {},
 	campusEventTeams: {},
 	campusEventTeamVolunteers: {},
@@ -162,6 +186,36 @@ function buildInitialMockDatabase(data: SeedData): MockDatabase {
 			}
 		})
 
+		for (const series of churchData.recurringEvents) {
+			const campusId = recordId("campus", churchId, series.campus)
+			const id = recordId("series", churchId, series.key)
+			database.recurringEvents[id] = {
+				id,
+				campusId,
+				title: series.title,
+				description: series.description ?? "",
+				timeZone: database.campuses[campusId].location.timeZone,
+				isActive: true,
+				reminderDays: series.reminderDays ?? 7,
+				visibilityDays: series.visibilityDays ?? 30,
+				revision: series.revision ?? 1,
+				severeDays: series.severeDays ?? 3,
+				urgency: null,
+				needsCustomization: false,
+				startDate: series.startDate,
+				startsAt: series.startsAt,
+				durationMinutes: series.durationMinutes,
+				recurrence: series.recurrence,
+				upcoming: [],
+				teams: series.teams.map((item) => ({
+					teamId: recordId("team", recordId("ministry", churchId, item.ministry), item.name),
+					roles: item.roles,
+					notes: item.notes ?? [],
+					callTimeOffsetMinutes: item.callTimeOffsetMinutes,
+				})),
+			}
+		}
+
 		for (const eventData of churchData.campusEvents ?? []) {
 			const campus = Object.values(database.campuses).find(
 				(candidate) => candidate.churchId === churchId && candidate.name === eventData.campus,
@@ -173,6 +227,11 @@ function buildInitialMockDatabase(data: SeedData): MockDatabase {
 			const eventTimes = resolveSeedEventTimes(eventData.schedule, campus.location.timeZone)
 			const eventId = recordId("campus-event", campus.id, eventData.title)
 			database.campusEvents[eventId] = {
+				recurringEventId: eventData.seriesKey
+					? recordId("series", churchId, eventData.seriesKey)
+					: null,
+				originalOccurrenceAt: eventData.seriesKey ? eventTimes.startsAt.toISOString() : null,
+				seriesRevision: eventData.seriesKey ? 1 : null,
 				id: eventId,
 				churchId,
 				campusId: campus.id,

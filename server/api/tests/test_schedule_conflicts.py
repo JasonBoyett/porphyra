@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from typing import cast
 
 import pytest
@@ -29,6 +30,10 @@ from app.db.models import (
 from app.seed.load import seed_database
 
 
+def _now() -> datetime:
+	return datetime.now(UTC)
+
+
 def _assign_development_user(
 	event_team: CampusEventTeam,
 	role_name: str,
@@ -52,6 +57,7 @@ def _assign_development_user(
 		),
 		db,
 		user,
+		now=_now(),
 	)
 	assignment = accept_volunteer_request(event_team.id, request.id, db, user)
 	persisted_assignment = db.get(CampusEventTeamVolunteer, assignment.id)
@@ -98,6 +104,7 @@ def test_overlapping_assignment_requires_explicit_confirmation() -> None:
 					AssignVolunteerRequest(team_membership_id=choir_membership.id),
 					db,
 					user,
+					now=_now(),
 				)
 
 			assert error.value.status_code == 409
@@ -131,6 +138,7 @@ def test_overlapping_assignment_requires_explicit_confirmation() -> None:
 				),
 				db,
 				user,
+				now=_now(),
 			)
 
 			assert request.status == "pending"

@@ -1,3 +1,4 @@
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 import jwt
@@ -8,6 +9,12 @@ from app.db.session import SessionFactory
 from app.main import app
 from app.sync.audience import church_member_user_ids
 from app.sync.registry import SyncNotification, socket_registry
+
+
+def _future_local(*, days: int, hour: int = 15) -> str:
+    """Wall-clock start several days ahead so the event stays upcoming."""
+    day = datetime.now(UTC).date() + timedelta(days=days)
+    return f"{day.isoformat()}T{hour:02d}:00:00"
 
 
 def _headers() -> dict[str, str]:
@@ -48,7 +55,7 @@ def test_create_campus_event_publishes_exact_church_audience_and_tags(
                 "campusId": church["campuses"][0]["id"],
                 "title": "Realtime Test Gathering",
                 "timeZone": "UTC",
-                "startsAt": {"local": "2027-01-10T15:00:00"},
+                "startsAt": {"local": _future_local(days=7)},
             },
         )
 

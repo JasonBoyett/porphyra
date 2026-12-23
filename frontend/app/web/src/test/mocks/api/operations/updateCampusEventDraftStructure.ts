@@ -46,13 +46,14 @@ export const mockOperation: ApiClientTransport["updateCampusEventDraftStructure"
 			if (!team || team.ministryId !== ministry.id)
 				throw new Error("Mock team does not belong to the ministry.")
 			const eventTeamId = `campus-event-team:${crypto.randomUUID()}`
+			const snapshot = existingTeams.find((candidate) => candidate.teamId === team.id)
 			mockDatabase.campusEventTeams[eventTeamId] = {
 				id: eventTeamId,
 				campusEventMinistryId: eventMinistryId,
 				teamId: team.id,
-				callTime: null,
-				notes: [],
-				roleRequirements: {},
+				callTime: snapshot?.callTime ?? null,
+				notes: snapshot?.notes ?? [],
+				roleRequirements: snapshot?.roleRequirements ?? {},
 			}
 		}
 	}

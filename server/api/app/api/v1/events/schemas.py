@@ -83,6 +83,9 @@ class UpdateTeamRoleRequirementsRequest(ApiModel):
 class AssignVolunteerRequest(ApiModel):
     team_membership_id: UUID
     confirm_conflict: bool = False
+    # Proceed past level, role-conflict and requirement warnings (recorded).
+    confirm_warnings: bool = False
+    override_reason: str | None = Field(default=None, max_length=500)
     role_name: str | None = Field(default=None, max_length=100)
     role_emoji: str | None = Field(default=None, max_length=16)
 
@@ -111,6 +114,9 @@ class EventResponse(ApiModel):
 
 
 class CampusEventResponse(EventResponse, SyncableApiModel):
+    series_revision: int | None = None
+    recurring_event_id: UUID | None = None
+    original_occurrence_at: AwareDatetime | None = None
     campus_id: UUID
     campus_location: CampusLocationResponse
 
@@ -167,6 +173,7 @@ class VolunteerAssignmentResponse(SyncableApiModel):
     role_name: str | None
     role_emoji: str | None
     conflict_confirmed_at: datetime | None
+    secondary_role_names: list[str] = Field(default_factory=list)
 
 
 class VolunteerAssignmentIdentity(ApiModel):
@@ -303,6 +310,9 @@ class CampusEventPlanningResponse(CampusEventResponse):
 
 
 class CampusEventListItem(ApiModel):
+    series_revision: int | None = None
+    recurring_event_id: UUID | None = None
+    original_occurrence_at: AwareDatetime | None = None
     id: UUID
     church_id: UUID
     church_name: str

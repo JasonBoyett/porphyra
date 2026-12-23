@@ -13,6 +13,7 @@ export const mockOperation: ApiClientTransport["getCampusEvents"] = async () => 
 	return Object.values(mockDatabase.campusEvents)
 		.filter(
 			(event) =>
+				event.status !== "cancelled" &&
 				new Date(event.endsAt ?? event.startsAt).getTime() +
 					(event.endsAt === null ? 24 : 1) * 60 * 60 * 1000 >=
 					currentTime &&
@@ -25,6 +26,9 @@ export const mockOperation: ApiClientTransport["getCampusEvents"] = async () => 
 			const planning = planningResponse(event.id)
 			return {
 				id: event.id,
+				recurringEventId: event.recurringEventId,
+				originalOccurrenceAt: event.originalOccurrenceAt,
+				seriesRevision: event.seriesRevision,
 				churchId: event.churchId,
 				churchName: planning.churchName,
 				campusId: event.campusId,

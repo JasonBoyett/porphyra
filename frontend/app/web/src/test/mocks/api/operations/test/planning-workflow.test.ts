@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from "vitest"
 
+import { upcomingLocalDateTime } from "../../../../helpers/upcoming"
 import { mockDatabase, resetMockDatabase } from "../../database"
 import { mockOperation as confirmCampusEventTeam } from "../confirmCampusEventTeam"
 import { mockOperation as createCampusEvent } from "../createCampusEvent"
@@ -41,7 +42,7 @@ describe("planning operation mocks", () => {
 			campusId: campus.id,
 			title: "Mock planning event",
 			description: "",
-			startsAt: { local: "2030-01-01T10:00:00" },
+			startsAt: { local: `${upcomingLocalDateTime(14, 10)}:00` },
 			endsAt: null,
 		})
 		expect((await getCampusEvents()).map((item) => item.id)).toContain(event.id)

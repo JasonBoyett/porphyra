@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from app.db.models.church_event_team import ChurchEventTeam
     from app.db.models.ministry import Ministry
     from app.db.models.team_membership import TeamMembership
+    from app.db.models.team_role import TeamRole
 
 
 class Team(DatabaseModel, table=True):
@@ -20,6 +21,10 @@ class Team(DatabaseModel, table=True):
     name: str
     ministry_id: UUID = typed_field(foreign_key="ministry.id")
     ministry: "Ministry" = typed_relationship(back_populates="teams")
+    roles: list["TeamRole"] = typed_relationship(
+        back_populates="team",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"},
+    )
     memberships: list["TeamMembership"] = typed_relationship(
         back_populates="team",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"},

@@ -22,6 +22,7 @@ from app.api.v1.events.schemas import (
     VolunteerRequestRosterResponse,
 )
 from app.auth import CurrentUser
+from app.clock import Now
 from app.db.models import (
     CampusEvent,
     CampusEventTeam,
@@ -152,10 +153,7 @@ def _role_response(event_team, db: DatabaseSession) -> TeamRoleResponseData:
                 accepted_counts.get(assignment.role_name, 0) + 1
             )
     for request in terminal_requests:
-        if (
-            request.status == "pending"
-            and request.role_name is not None
-        ):
+        if request.status == "pending" and request.role_name is not None:
             pending_counts[request.role_name] = (
                 pending_counts.get(request.role_name, 0) + 1
             )
@@ -171,6 +169,9 @@ def _planning_response(
     event: CampusEvent,
 ) -> CampusEventPlanningResponse:
     return CampusEventPlanningResponse(
+        series_revision=event.series_revision,
+        recurring_event_id=event.recurring_event_id,
+        original_occurrence_at=event.original_occurrence_at,
         sync_recipient_ids=church_member_user_ids(db, event.church_id),
         id=event.id,
         church_id=event.church_id,
@@ -246,6 +247,27 @@ def _planning_response(
     )
 
 
+def campus_event_list_item(event: CampusEvent) -> CampusEventListItem:
+    return CampusEventListItem(
+        series_revision=event.series_revision,
+        recurring_event_id=event.recurring_event_id,
+        original_occurrence_at=event.original_occurrence_at,
+        id=event.id,
+        church_id=event.church_id,
+        church_name=event.church.name,
+        campus_id=event.campus_id,
+        campus_name=event.campus.name,
+        campus_location=campus_location_response(event.campus),
+        title=event.title,
+        time_zone=event.time_zone,
+        starts_at=event.starts_at,
+        ends_at=event.ends_at,
+        status=cast(EventStatus, event.status),
+        is_staffed=event.is_staffed,
+        is_fully_staffed=event.is_fully_staffed,
+    )
+
+
 @router.get(
     "/",
     operation_id="getCampusEvents",
@@ -254,30 +276,17 @@ def _planning_response(
 def get_campus_events(
     db: DatabaseSession,
     user: CurrentUser,
+    now: Now,
 ) -> list[CampusEventListItem]:
     memberships = db.exec(
         select(ChurchMembership).where(ChurchMembership.user_id == user.id)
     ).all()
     return sorted(
         [
-            CampusEventListItem(
-                id=event.id,
-                church_id=event.church_id,
-                church_name=event.church.name,
-                campus_id=event.campus_id,
-                campus_name=event.campus.name,
-                campus_location=campus_location_response(event.campus),
-                title=event.title,
-                time_zone=event.time_zone,
-                starts_at=event.starts_at,
-                ends_at=event.ends_at,
-                status=cast(EventStatus, event.status),
-                is_staffed=event.is_staffed,
-                is_fully_staffed=event.is_fully_staffed,
-            )
+            campus_event_list_item(event)
             for membership in memberships
             for event in membership.church.campus_events
-            if not event.has_ended
+            if not event.has_ended(now)
             and (
                 event.status == "published"
                 or event.status == "draft"

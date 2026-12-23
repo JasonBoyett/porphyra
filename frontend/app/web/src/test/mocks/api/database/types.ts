@@ -9,12 +9,18 @@ export type MockUser = {
 	name: string
 }
 
-export type MockChurch = { id: MockId; name: string; description: string }
+export type MockChurch = {
+	id: MockId
+	name: string
+	description: string
+	primaryCampusId?: MockId | null
+}
 
 export type MockCampus = {
 	id: MockId
 	churchId: MockId
 	name: string
+	campusType?: "physical" | "online" | "administrative" | "ministry_center"
 	location: {
 		addressLine1: string
 		addressLine2?: string
@@ -26,10 +32,20 @@ export type MockCampus = {
 	}
 }
 
-export type MockMinistry = { id: MockId; churchId: MockId; name: string }
+export type MockMinistry = {
+	id: MockId
+	churchId: MockId
+	name: string
+	schedulingLevel?: "basic" | "standard" | "team_roles" | "detailed"
+}
 export type MockTeam = { id: MockId; ministryId: MockId; name: string }
 
-export type MockChurchMembership = { id: MockId; userId: MockId; churchId: MockId }
+export type MockChurchMembership = {
+	id: MockId
+	userId: MockId
+	churchId: MockId
+	administrator?: boolean
+}
 export type MockTeamMembership = {
 	id: MockId
 	churchMembershipId: MockId
@@ -39,6 +55,9 @@ export type MockTeamMembership = {
 export type MockMinistryLeadership = { id: MockId; churchMembershipId: MockId; ministryId: MockId }
 
 export type MockCampusEvent = {
+	recurringEventId?: string | null
+	originalOccurrenceAt?: string | null
+	seriesRevision?: number | null
 	id: MockId
 	churchId: MockId
 	campusId: MockId
@@ -84,6 +103,8 @@ export type MockVolunteerRequest = {
 }
 
 export type MockDatabase = {
+	onboarding: Record<string, ApiOperationResponse<"createChurch">>
+	recurringEvents: Record<MockId, ApiOperationResponse<"saveRecurringEvent">>
 	users: Record<MockId, MockUser>
 	churches: Record<MockId, MockChurch>
 	campuses: Record<MockId, MockCampus>

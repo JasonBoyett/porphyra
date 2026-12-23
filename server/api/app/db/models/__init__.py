@@ -1,3 +1,4 @@
+from app.db.models.assignment_override import AssignmentOverride
 from app.db.models.campus import Campus
 from app.db.models.campus_event import CampusEvent
 from app.db.models.campus_event_ministry import CampusEventMinistry
@@ -17,18 +18,32 @@ from app.db.models.church_role import (
 from app.db.models.invitation import Invitation, InvitationRole, InvitationTeam
 from app.db.models.ministry import Ministry
 from app.db.models.ministry_leadership import MinistryLeadership
-from app.db.models.recurring_service import RecurringService
+from app.db.models.recurring_event import (
+    RecurringEvent,
+    RecurringEventRevision,
+    RecurringEventTeam,
+)
+from app.db.models.requirement import (
+    InvitationRequirement,
+    MembershipRequirement,
+    TeamRequirement,
+)
+from app.db.models.role_rule import RoleRule
 from app.db.models.role_template import (
     CampusRoleTemplate,
     ChurchRoleTemplate,
     PublicRoleTemplate,
 )
+from app.db.models.service_group import ServiceGroup
+from app.db.models.staff import StaffAssignment, StaffAssignmentRole, StaffOptOut
 from app.db.models.team import Team
 from app.db.models.team_membership import TeamMembership
+from app.db.models.team_role import TeamRole
 from app.db.models.user import User
 from app.db.models.volunteer_request import VolunteerRequest
 
 __all__ = [
+    "AssignmentOverride",
     "Campus",
     "CampusEvent",
     "CampusEventMinistry",
@@ -43,17 +58,28 @@ __all__ = [
     "ChurchRole",
     "ChurchRoleAssignment",
     "ChurchRolePermission",
+    "MembershipRequirement",
     "Ministry",
     "MinistryLeadership",
     "Invitation",
+    "InvitationRequirement",
     "InvitationRole",
     "InvitationTeam",
-    "RecurringService",
+    "RecurringEvent",
+    "RecurringEventRevision",
+    "RecurringEventTeam",
     "CampusRoleTemplate",
     "ChurchRoleTemplate",
     "PublicRoleTemplate",
+    "RoleRule",
+    "ServiceGroup",
+    "StaffAssignment",
+    "StaffAssignmentRole",
+    "StaffOptOut",
     "Team",
     "TeamMembership",
+    "TeamRequirement",
+    "TeamRole",
     "User",
     "VolunteerRequest",
 ]

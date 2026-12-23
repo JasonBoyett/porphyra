@@ -17,15 +17,19 @@ import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedAppKioskRouteImport } from './routes/_authenticated/app/kiosk'
 import { Route as AuthenticatedAppPlanningRouteRouteImport } from './routes/_authenticated/app/planning/route'
 import { Route as AuthenticatedAppVolunteersRouteImport } from './routes/_authenticated/app/volunteers'
-import { Route as AuthenticatedChurchIndexRouteImport } from './routes/_authenticated/church/index'
 import { Route as AuthenticatedAppPlanningIndexRouteImport } from './routes/_authenticated/app/planning/index'
-import { Route as AuthenticatedChurchChurchIdIndexRouteImport } from './routes/_authenticated/church/$churchId/index'
-import { Route as AuthenticatedAppPlanningChurchesChurchIdRouteRouteImport } from './routes/_authenticated/app/planning/churches/$churchId/route'
-import { Route as AuthenticatedAppPlanningChurchesChurchIdIndexRouteImport } from './routes/_authenticated/app/planning/churches/$churchId/index'
-import { Route as AuthenticatedAppPlanningChurchesChurchIdEventsEventIdRouteRouteImport } from './routes/_authenticated/app/planning/churches/$churchId/events/$eventId/route'
-import { Route as AuthenticatedAppPlanningChurchesChurchIdEventsNewRouteImport } from './routes/_authenticated/app/planning/churches/$churchId/events/new'
-import { Route as AuthenticatedAppPlanningChurchesChurchIdEventsEventIdIndexRouteImport } from './routes/_authenticated/app/planning/churches/$churchId/events/$eventId/index'
-import { Route as AuthenticatedAppPlanningChurchesChurchIdEventsEventIdSetupRouteImport } from './routes/_authenticated/app/planning/churches/$churchId/events/$eventId/setup'
+import { Route as AuthenticatedAppPlanningChurchIdRouteRouteImport } from './routes/_authenticated/app/planning/$churchId/route'
+import { Route as AuthenticatedAppPlanningNewRouteImport } from './routes/_authenticated/app/planning/new'
+import { Route as AuthenticatedAppPlanningChurchIdIndexRouteImport } from './routes/_authenticated/app/planning/$churchId/index'
+import { Route as AuthenticatedAppPlanningChurchIdCampusesRouteImport } from './routes/_authenticated/app/planning/$churchId/campuses'
+import { Route as AuthenticatedAppPlanningChurchIdMinistriesRouteImport } from './routes/_authenticated/app/planning/$churchId/ministries'
+import { Route as AuthenticatedAppPlanningChurchIdEventsIndexRouteImport } from './routes/_authenticated/app/planning/$churchId/events/index'
+import { Route as AuthenticatedAppPlanningChurchIdEventsEventIdRouteRouteImport } from './routes/_authenticated/app/planning/$churchId/events/$eventId/route'
+import { Route as AuthenticatedAppPlanningChurchIdEventsNewRouteImport } from './routes/_authenticated/app/planning/$churchId/events/new'
+import { Route as AuthenticatedAppPlanningChurchIdTeamsTeamIdRouteImport } from './routes/_authenticated/app/planning/$churchId/teams/$teamId'
+import { Route as AuthenticatedAppPlanningChurchIdEventsEventIdIndexRouteImport } from './routes/_authenticated/app/planning/$churchId/events/$eventId/index'
+import { Route as AuthenticatedAppPlanningChurchIdEventsEventIdSetupRouteImport } from './routes/_authenticated/app/planning/$churchId/events/$eventId/setup'
+import { Route as AuthenticatedAppPlanningChurchIdEventsSeriesSeriesIdRouteImport } from './routes/_authenticated/app/planning/$churchId/events/series/$seriesId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -68,61 +72,85 @@ const AuthenticatedAppVolunteersRoute =
     path: '/volunteers',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
-const AuthenticatedChurchIndexRoute =
-  AuthenticatedChurchIndexRouteImport.update({
-    id: '/church/',
-    path: '/church/',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
 const AuthenticatedAppPlanningIndexRoute =
   AuthenticatedAppPlanningIndexRouteImport.update({
     id: '/',
     path: '/',
     getParentRoute: () => AuthenticatedAppPlanningRouteRoute,
   } as any)
-const AuthenticatedChurchChurchIdIndexRoute =
-  AuthenticatedChurchChurchIdIndexRouteImport.update({
-    id: '/church/$churchId/',
-    path: '/church/$churchId/',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedAppPlanningChurchesChurchIdRouteRoute =
-  AuthenticatedAppPlanningChurchesChurchIdRouteRouteImport.update({
-    id: '/churches/$churchId',
-    path: '/churches/$churchId',
+const AuthenticatedAppPlanningChurchIdRouteRoute =
+  AuthenticatedAppPlanningChurchIdRouteRouteImport.update({
+    id: '/$churchId',
+    path: '/$churchId',
     getParentRoute: () => AuthenticatedAppPlanningRouteRoute,
   } as any)
-const AuthenticatedAppPlanningChurchesChurchIdIndexRoute =
-  AuthenticatedAppPlanningChurchesChurchIdIndexRouteImport.update({
+const AuthenticatedAppPlanningNewRoute =
+  AuthenticatedAppPlanningNewRouteImport.update({
+    id: '/new',
+    path: '/new',
+    getParentRoute: () => AuthenticatedAppPlanningRouteRoute,
+  } as any)
+const AuthenticatedAppPlanningChurchIdIndexRoute =
+  AuthenticatedAppPlanningChurchIdIndexRouteImport.update({
     id: '/',
     path: '/',
-    getParentRoute: () => AuthenticatedAppPlanningChurchesChurchIdRouteRoute,
+    getParentRoute: () => AuthenticatedAppPlanningChurchIdRouteRoute,
   } as any)
-const AuthenticatedAppPlanningChurchesChurchIdEventsEventIdRouteRoute =
-  AuthenticatedAppPlanningChurchesChurchIdEventsEventIdRouteRouteImport.update({
+const AuthenticatedAppPlanningChurchIdCampusesRoute =
+  AuthenticatedAppPlanningChurchIdCampusesRouteImport.update({
+    id: '/campuses',
+    path: '/campuses',
+    getParentRoute: () => AuthenticatedAppPlanningChurchIdRouteRoute,
+  } as any)
+const AuthenticatedAppPlanningChurchIdMinistriesRoute =
+  AuthenticatedAppPlanningChurchIdMinistriesRouteImport.update({
+    id: '/ministries',
+    path: '/ministries',
+    getParentRoute: () => AuthenticatedAppPlanningChurchIdRouteRoute,
+  } as any)
+const AuthenticatedAppPlanningChurchIdEventsIndexRoute =
+  AuthenticatedAppPlanningChurchIdEventsIndexRouteImport.update({
+    id: '/events/',
+    path: '/events/',
+    getParentRoute: () => AuthenticatedAppPlanningChurchIdRouteRoute,
+  } as any)
+const AuthenticatedAppPlanningChurchIdEventsEventIdRouteRoute =
+  AuthenticatedAppPlanningChurchIdEventsEventIdRouteRouteImport.update({
     id: '/events/$eventId',
     path: '/events/$eventId',
-    getParentRoute: () => AuthenticatedAppPlanningChurchesChurchIdRouteRoute,
+    getParentRoute: () => AuthenticatedAppPlanningChurchIdRouteRoute,
   } as any)
-const AuthenticatedAppPlanningChurchesChurchIdEventsNewRoute =
-  AuthenticatedAppPlanningChurchesChurchIdEventsNewRouteImport.update({
+const AuthenticatedAppPlanningChurchIdEventsNewRoute =
+  AuthenticatedAppPlanningChurchIdEventsNewRouteImport.update({
     id: '/events/new',
     path: '/events/new',
-    getParentRoute: () => AuthenticatedAppPlanningChurchesChurchIdRouteRoute,
+    getParentRoute: () => AuthenticatedAppPlanningChurchIdRouteRoute,
   } as any)
-const AuthenticatedAppPlanningChurchesChurchIdEventsEventIdIndexRoute =
-  AuthenticatedAppPlanningChurchesChurchIdEventsEventIdIndexRouteImport.update({
+const AuthenticatedAppPlanningChurchIdTeamsTeamIdRoute =
+  AuthenticatedAppPlanningChurchIdTeamsTeamIdRouteImport.update({
+    id: '/teams/$teamId',
+    path: '/teams/$teamId',
+    getParentRoute: () => AuthenticatedAppPlanningChurchIdRouteRoute,
+  } as any)
+const AuthenticatedAppPlanningChurchIdEventsEventIdIndexRoute =
+  AuthenticatedAppPlanningChurchIdEventsEventIdIndexRouteImport.update({
     id: '/',
     path: '/',
     getParentRoute: () =>
-      AuthenticatedAppPlanningChurchesChurchIdEventsEventIdRouteRoute,
+      AuthenticatedAppPlanningChurchIdEventsEventIdRouteRoute,
   } as any)
-const AuthenticatedAppPlanningChurchesChurchIdEventsEventIdSetupRoute =
-  AuthenticatedAppPlanningChurchesChurchIdEventsEventIdSetupRouteImport.update({
+const AuthenticatedAppPlanningChurchIdEventsEventIdSetupRoute =
+  AuthenticatedAppPlanningChurchIdEventsEventIdSetupRouteImport.update({
     id: '/setup',
     path: '/setup',
     getParentRoute: () =>
-      AuthenticatedAppPlanningChurchesChurchIdEventsEventIdRouteRoute,
+      AuthenticatedAppPlanningChurchIdEventsEventIdRouteRoute,
+  } as any)
+const AuthenticatedAppPlanningChurchIdEventsSeriesSeriesIdRoute =
+  AuthenticatedAppPlanningChurchIdEventsSeriesSeriesIdRouteImport.update({
+    id: '/events/series/$seriesId',
+    path: '/events/series/$seriesId',
+    getParentRoute: () => AuthenticatedAppPlanningChurchIdRouteRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -133,15 +161,19 @@ export interface FileRoutesByFullPath {
   '/app/kiosk': typeof AuthenticatedAppKioskRoute
   '/app/volunteers': typeof AuthenticatedAppVolunteersRoute
   '/app/': typeof AuthenticatedAppIndexRoute
-  '/church/': typeof AuthenticatedChurchIndexRoute
+  '/app/planning/$churchId': typeof AuthenticatedAppPlanningChurchIdRouteRouteWithChildren
+  '/app/planning/new': typeof AuthenticatedAppPlanningNewRoute
   '/app/planning/': typeof AuthenticatedAppPlanningIndexRoute
-  '/church/$churchId/': typeof AuthenticatedChurchChurchIdIndexRoute
-  '/app/planning/churches/$churchId': typeof AuthenticatedAppPlanningChurchesChurchIdRouteRouteWithChildren
-  '/app/planning/churches/$churchId/': typeof AuthenticatedAppPlanningChurchesChurchIdIndexRoute
-  '/app/planning/churches/$churchId/events/$eventId': typeof AuthenticatedAppPlanningChurchesChurchIdEventsEventIdRouteRouteWithChildren
-  '/app/planning/churches/$churchId/events/new': typeof AuthenticatedAppPlanningChurchesChurchIdEventsNewRoute
-  '/app/planning/churches/$churchId/events/$eventId/setup': typeof AuthenticatedAppPlanningChurchesChurchIdEventsEventIdSetupRoute
-  '/app/planning/churches/$churchId/events/$eventId/': typeof AuthenticatedAppPlanningChurchesChurchIdEventsEventIdIndexRoute
+  '/app/planning/$churchId/campuses': typeof AuthenticatedAppPlanningChurchIdCampusesRoute
+  '/app/planning/$churchId/ministries': typeof AuthenticatedAppPlanningChurchIdMinistriesRoute
+  '/app/planning/$churchId/': typeof AuthenticatedAppPlanningChurchIdIndexRoute
+  '/app/planning/$churchId/events/$eventId': typeof AuthenticatedAppPlanningChurchIdEventsEventIdRouteRouteWithChildren
+  '/app/planning/$churchId/events/new': typeof AuthenticatedAppPlanningChurchIdEventsNewRoute
+  '/app/planning/$churchId/teams/$teamId': typeof AuthenticatedAppPlanningChurchIdTeamsTeamIdRoute
+  '/app/planning/$churchId/events/': typeof AuthenticatedAppPlanningChurchIdEventsIndexRoute
+  '/app/planning/$churchId/events/$eventId/setup': typeof AuthenticatedAppPlanningChurchIdEventsEventIdSetupRoute
+  '/app/planning/$churchId/events/series/$seriesId': typeof AuthenticatedAppPlanningChurchIdEventsSeriesSeriesIdRoute
+  '/app/planning/$churchId/events/$eventId/': typeof AuthenticatedAppPlanningChurchIdEventsEventIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -149,13 +181,17 @@ export interface FileRoutesByTo {
   '/app/kiosk': typeof AuthenticatedAppKioskRoute
   '/app/volunteers': typeof AuthenticatedAppVolunteersRoute
   '/app': typeof AuthenticatedAppIndexRoute
-  '/church': typeof AuthenticatedChurchIndexRoute
+  '/app/planning/new': typeof AuthenticatedAppPlanningNewRoute
   '/app/planning': typeof AuthenticatedAppPlanningIndexRoute
-  '/church/$churchId': typeof AuthenticatedChurchChurchIdIndexRoute
-  '/app/planning/churches/$churchId': typeof AuthenticatedAppPlanningChurchesChurchIdIndexRoute
-  '/app/planning/churches/$churchId/events/new': typeof AuthenticatedAppPlanningChurchesChurchIdEventsNewRoute
-  '/app/planning/churches/$churchId/events/$eventId/setup': typeof AuthenticatedAppPlanningChurchesChurchIdEventsEventIdSetupRoute
-  '/app/planning/churches/$churchId/events/$eventId': typeof AuthenticatedAppPlanningChurchesChurchIdEventsEventIdIndexRoute
+  '/app/planning/$churchId/campuses': typeof AuthenticatedAppPlanningChurchIdCampusesRoute
+  '/app/planning/$churchId/ministries': typeof AuthenticatedAppPlanningChurchIdMinistriesRoute
+  '/app/planning/$churchId': typeof AuthenticatedAppPlanningChurchIdIndexRoute
+  '/app/planning/$churchId/events/new': typeof AuthenticatedAppPlanningChurchIdEventsNewRoute
+  '/app/planning/$churchId/teams/$teamId': typeof AuthenticatedAppPlanningChurchIdTeamsTeamIdRoute
+  '/app/planning/$churchId/events': typeof AuthenticatedAppPlanningChurchIdEventsIndexRoute
+  '/app/planning/$churchId/events/$eventId/setup': typeof AuthenticatedAppPlanningChurchIdEventsEventIdSetupRoute
+  '/app/planning/$churchId/events/series/$seriesId': typeof AuthenticatedAppPlanningChurchIdEventsSeriesSeriesIdRoute
+  '/app/planning/$churchId/events/$eventId': typeof AuthenticatedAppPlanningChurchIdEventsEventIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -167,15 +203,19 @@ export interface FileRoutesById {
   '/_authenticated/app/kiosk': typeof AuthenticatedAppKioskRoute
   '/_authenticated/app/volunteers': typeof AuthenticatedAppVolunteersRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
-  '/_authenticated/church/': typeof AuthenticatedChurchIndexRoute
+  '/_authenticated/app/planning/$churchId': typeof AuthenticatedAppPlanningChurchIdRouteRouteWithChildren
+  '/_authenticated/app/planning/new': typeof AuthenticatedAppPlanningNewRoute
   '/_authenticated/app/planning/': typeof AuthenticatedAppPlanningIndexRoute
-  '/_authenticated/church/$churchId/': typeof AuthenticatedChurchChurchIdIndexRoute
-  '/_authenticated/app/planning/churches/$churchId': typeof AuthenticatedAppPlanningChurchesChurchIdRouteRouteWithChildren
-  '/_authenticated/app/planning/churches/$churchId/': typeof AuthenticatedAppPlanningChurchesChurchIdIndexRoute
-  '/_authenticated/app/planning/churches/$churchId/events/$eventId': typeof AuthenticatedAppPlanningChurchesChurchIdEventsEventIdRouteRouteWithChildren
-  '/_authenticated/app/planning/churches/$churchId/events/new': typeof AuthenticatedAppPlanningChurchesChurchIdEventsNewRoute
-  '/_authenticated/app/planning/churches/$churchId/events/$eventId/setup': typeof AuthenticatedAppPlanningChurchesChurchIdEventsEventIdSetupRoute
-  '/_authenticated/app/planning/churches/$churchId/events/$eventId/': typeof AuthenticatedAppPlanningChurchesChurchIdEventsEventIdIndexRoute
+  '/_authenticated/app/planning/$churchId/campuses': typeof AuthenticatedAppPlanningChurchIdCampusesRoute
+  '/_authenticated/app/planning/$churchId/ministries': typeof AuthenticatedAppPlanningChurchIdMinistriesRoute
+  '/_authenticated/app/planning/$churchId/': typeof AuthenticatedAppPlanningChurchIdIndexRoute
+  '/_authenticated/app/planning/$churchId/events/$eventId': typeof AuthenticatedAppPlanningChurchIdEventsEventIdRouteRouteWithChildren
+  '/_authenticated/app/planning/$churchId/events/new': typeof AuthenticatedAppPlanningChurchIdEventsNewRoute
+  '/_authenticated/app/planning/$churchId/teams/$teamId': typeof AuthenticatedAppPlanningChurchIdTeamsTeamIdRoute
+  '/_authenticated/app/planning/$churchId/events/': typeof AuthenticatedAppPlanningChurchIdEventsIndexRoute
+  '/_authenticated/app/planning/$churchId/events/$eventId/setup': typeof AuthenticatedAppPlanningChurchIdEventsEventIdSetupRoute
+  '/_authenticated/app/planning/$churchId/events/series/$seriesId': typeof AuthenticatedAppPlanningChurchIdEventsSeriesSeriesIdRoute
+  '/_authenticated/app/planning/$churchId/events/$eventId/': typeof AuthenticatedAppPlanningChurchIdEventsEventIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -187,15 +227,19 @@ export interface FileRouteTypes {
     | '/app/kiosk'
     | '/app/volunteers'
     | '/app/'
-    | '/church/'
+    | '/app/planning/$churchId'
+    | '/app/planning/new'
     | '/app/planning/'
-    | '/church/$churchId/'
-    | '/app/planning/churches/$churchId'
-    | '/app/planning/churches/$churchId/'
-    | '/app/planning/churches/$churchId/events/$eventId'
-    | '/app/planning/churches/$churchId/events/new'
-    | '/app/planning/churches/$churchId/events/$eventId/setup'
-    | '/app/planning/churches/$churchId/events/$eventId/'
+    | '/app/planning/$churchId/campuses'
+    | '/app/planning/$churchId/ministries'
+    | '/app/planning/$churchId/'
+    | '/app/planning/$churchId/events/$eventId'
+    | '/app/planning/$churchId/events/new'
+    | '/app/planning/$churchId/teams/$teamId'
+    | '/app/planning/$churchId/events/'
+    | '/app/planning/$churchId/events/$eventId/setup'
+    | '/app/planning/$churchId/events/series/$seriesId'
+    | '/app/planning/$churchId/events/$eventId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -203,13 +247,17 @@ export interface FileRouteTypes {
     | '/app/kiosk'
     | '/app/volunteers'
     | '/app'
-    | '/church'
+    | '/app/planning/new'
     | '/app/planning'
-    | '/church/$churchId'
-    | '/app/planning/churches/$churchId'
-    | '/app/planning/churches/$churchId/events/new'
-    | '/app/planning/churches/$churchId/events/$eventId/setup'
-    | '/app/planning/churches/$churchId/events/$eventId'
+    | '/app/planning/$churchId/campuses'
+    | '/app/planning/$churchId/ministries'
+    | '/app/planning/$churchId'
+    | '/app/planning/$churchId/events/new'
+    | '/app/planning/$churchId/teams/$teamId'
+    | '/app/planning/$churchId/events'
+    | '/app/planning/$churchId/events/$eventId/setup'
+    | '/app/planning/$churchId/events/series/$seriesId'
+    | '/app/planning/$churchId/events/$eventId'
   id:
     | '__root__'
     | '/'
@@ -220,15 +268,19 @@ export interface FileRouteTypes {
     | '/_authenticated/app/kiosk'
     | '/_authenticated/app/volunteers'
     | '/_authenticated/app/'
-    | '/_authenticated/church/'
+    | '/_authenticated/app/planning/$churchId'
+    | '/_authenticated/app/planning/new'
     | '/_authenticated/app/planning/'
-    | '/_authenticated/church/$churchId/'
-    | '/_authenticated/app/planning/churches/$churchId'
-    | '/_authenticated/app/planning/churches/$churchId/'
-    | '/_authenticated/app/planning/churches/$churchId/events/$eventId'
-    | '/_authenticated/app/planning/churches/$churchId/events/new'
-    | '/_authenticated/app/planning/churches/$churchId/events/$eventId/setup'
-    | '/_authenticated/app/planning/churches/$churchId/events/$eventId/'
+    | '/_authenticated/app/planning/$churchId/campuses'
+    | '/_authenticated/app/planning/$churchId/ministries'
+    | '/_authenticated/app/planning/$churchId/'
+    | '/_authenticated/app/planning/$churchId/events/$eventId'
+    | '/_authenticated/app/planning/$churchId/events/new'
+    | '/_authenticated/app/planning/$churchId/teams/$teamId'
+    | '/_authenticated/app/planning/$churchId/events/'
+    | '/_authenticated/app/planning/$churchId/events/$eventId/setup'
+    | '/_authenticated/app/planning/$churchId/events/series/$seriesId'
+    | '/_authenticated/app/planning/$churchId/events/$eventId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -295,13 +347,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppVolunteersRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
-    '/_authenticated/church/': {
-      id: '/_authenticated/church/'
-      path: '/church'
-      fullPath: '/church/'
-      preLoaderRoute: typeof AuthenticatedChurchIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/app/planning/': {
       id: '/_authenticated/app/planning/'
       path: '/'
@@ -309,107 +354,159 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppPlanningIndexRouteImport
       parentRoute: typeof AuthenticatedAppPlanningRouteRoute
     }
-    '/_authenticated/church/$churchId/': {
-      id: '/_authenticated/church/$churchId/'
-      path: '/church/$churchId'
-      fullPath: '/church/$churchId/'
-      preLoaderRoute: typeof AuthenticatedChurchChurchIdIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/app/planning/churches/$churchId': {
-      id: '/_authenticated/app/planning/churches/$churchId'
-      path: '/churches/$churchId'
-      fullPath: '/app/planning/churches/$churchId'
-      preLoaderRoute: typeof AuthenticatedAppPlanningChurchesChurchIdRouteRouteImport
+    '/_authenticated/app/planning/$churchId': {
+      id: '/_authenticated/app/planning/$churchId'
+      path: '/$churchId'
+      fullPath: '/app/planning/$churchId'
+      preLoaderRoute: typeof AuthenticatedAppPlanningChurchIdRouteRouteImport
       parentRoute: typeof AuthenticatedAppPlanningRouteRoute
     }
-    '/_authenticated/app/planning/churches/$churchId/': {
-      id: '/_authenticated/app/planning/churches/$churchId/'
-      path: '/'
-      fullPath: '/app/planning/churches/$churchId/'
-      preLoaderRoute: typeof AuthenticatedAppPlanningChurchesChurchIdIndexRouteImport
-      parentRoute: typeof AuthenticatedAppPlanningChurchesChurchIdRouteRoute
+    '/_authenticated/app/planning/new': {
+      id: '/_authenticated/app/planning/new'
+      path: '/new'
+      fullPath: '/app/planning/new'
+      preLoaderRoute: typeof AuthenticatedAppPlanningNewRouteImport
+      parentRoute: typeof AuthenticatedAppPlanningRouteRoute
     }
-    '/_authenticated/app/planning/churches/$churchId/events/$eventId': {
-      id: '/_authenticated/app/planning/churches/$churchId/events/$eventId'
+    '/_authenticated/app/planning/$churchId/': {
+      id: '/_authenticated/app/planning/$churchId/'
+      path: '/'
+      fullPath: '/app/planning/$churchId/'
+      preLoaderRoute: typeof AuthenticatedAppPlanningChurchIdIndexRouteImport
+      parentRoute: typeof AuthenticatedAppPlanningChurchIdRouteRoute
+    }
+    '/_authenticated/app/planning/$churchId/campuses': {
+      id: '/_authenticated/app/planning/$churchId/campuses'
+      path: '/campuses'
+      fullPath: '/app/planning/$churchId/campuses'
+      preLoaderRoute: typeof AuthenticatedAppPlanningChurchIdCampusesRouteImport
+      parentRoute: typeof AuthenticatedAppPlanningChurchIdRouteRoute
+    }
+    '/_authenticated/app/planning/$churchId/ministries': {
+      id: '/_authenticated/app/planning/$churchId/ministries'
+      path: '/ministries'
+      fullPath: '/app/planning/$churchId/ministries'
+      preLoaderRoute: typeof AuthenticatedAppPlanningChurchIdMinistriesRouteImport
+      parentRoute: typeof AuthenticatedAppPlanningChurchIdRouteRoute
+    }
+    '/_authenticated/app/planning/$churchId/events/': {
+      id: '/_authenticated/app/planning/$churchId/events/'
+      path: '/events'
+      fullPath: '/app/planning/$churchId/events/'
+      preLoaderRoute: typeof AuthenticatedAppPlanningChurchIdEventsIndexRouteImport
+      parentRoute: typeof AuthenticatedAppPlanningChurchIdRouteRoute
+    }
+    '/_authenticated/app/planning/$churchId/events/$eventId': {
+      id: '/_authenticated/app/planning/$churchId/events/$eventId'
       path: '/events/$eventId'
-      fullPath: '/app/planning/churches/$churchId/events/$eventId'
-      preLoaderRoute: typeof AuthenticatedAppPlanningChurchesChurchIdEventsEventIdRouteRouteImport
-      parentRoute: typeof AuthenticatedAppPlanningChurchesChurchIdRouteRoute
+      fullPath: '/app/planning/$churchId/events/$eventId'
+      preLoaderRoute: typeof AuthenticatedAppPlanningChurchIdEventsEventIdRouteRouteImport
+      parentRoute: typeof AuthenticatedAppPlanningChurchIdRouteRoute
     }
-    '/_authenticated/app/planning/churches/$churchId/events/new': {
-      id: '/_authenticated/app/planning/churches/$churchId/events/new'
+    '/_authenticated/app/planning/$churchId/events/new': {
+      id: '/_authenticated/app/planning/$churchId/events/new'
       path: '/events/new'
-      fullPath: '/app/planning/churches/$churchId/events/new'
-      preLoaderRoute: typeof AuthenticatedAppPlanningChurchesChurchIdEventsNewRouteImport
-      parentRoute: typeof AuthenticatedAppPlanningChurchesChurchIdRouteRoute
+      fullPath: '/app/planning/$churchId/events/new'
+      preLoaderRoute: typeof AuthenticatedAppPlanningChurchIdEventsNewRouteImport
+      parentRoute: typeof AuthenticatedAppPlanningChurchIdRouteRoute
     }
-    '/_authenticated/app/planning/churches/$churchId/events/$eventId/': {
-      id: '/_authenticated/app/planning/churches/$churchId/events/$eventId/'
+    '/_authenticated/app/planning/$churchId/teams/$teamId': {
+      id: '/_authenticated/app/planning/$churchId/teams/$teamId'
+      path: '/teams/$teamId'
+      fullPath: '/app/planning/$churchId/teams/$teamId'
+      preLoaderRoute: typeof AuthenticatedAppPlanningChurchIdTeamsTeamIdRouteImport
+      parentRoute: typeof AuthenticatedAppPlanningChurchIdRouteRoute
+    }
+    '/_authenticated/app/planning/$churchId/events/$eventId/': {
+      id: '/_authenticated/app/planning/$churchId/events/$eventId/'
       path: '/'
-      fullPath: '/app/planning/churches/$churchId/events/$eventId/'
-      preLoaderRoute: typeof AuthenticatedAppPlanningChurchesChurchIdEventsEventIdIndexRouteImport
-      parentRoute: typeof AuthenticatedAppPlanningChurchesChurchIdEventsEventIdRouteRoute
+      fullPath: '/app/planning/$churchId/events/$eventId/'
+      preLoaderRoute: typeof AuthenticatedAppPlanningChurchIdEventsEventIdIndexRouteImport
+      parentRoute: typeof AuthenticatedAppPlanningChurchIdEventsEventIdRouteRoute
     }
-    '/_authenticated/app/planning/churches/$churchId/events/$eventId/setup': {
-      id: '/_authenticated/app/planning/churches/$churchId/events/$eventId/setup'
+    '/_authenticated/app/planning/$churchId/events/$eventId/setup': {
+      id: '/_authenticated/app/planning/$churchId/events/$eventId/setup'
       path: '/setup'
-      fullPath: '/app/planning/churches/$churchId/events/$eventId/setup'
-      preLoaderRoute: typeof AuthenticatedAppPlanningChurchesChurchIdEventsEventIdSetupRouteImport
-      parentRoute: typeof AuthenticatedAppPlanningChurchesChurchIdEventsEventIdRouteRoute
+      fullPath: '/app/planning/$churchId/events/$eventId/setup'
+      preLoaderRoute: typeof AuthenticatedAppPlanningChurchIdEventsEventIdSetupRouteImport
+      parentRoute: typeof AuthenticatedAppPlanningChurchIdEventsEventIdRouteRoute
+    }
+    '/_authenticated/app/planning/$churchId/events/series/$seriesId': {
+      id: '/_authenticated/app/planning/$churchId/events/series/$seriesId'
+      path: '/events/series/$seriesId'
+      fullPath: '/app/planning/$churchId/events/series/$seriesId'
+      preLoaderRoute: typeof AuthenticatedAppPlanningChurchIdEventsSeriesSeriesIdRouteImport
+      parentRoute: typeof AuthenticatedAppPlanningChurchIdRouteRoute
     }
   }
 }
 
-interface AuthenticatedAppPlanningChurchesChurchIdEventsEventIdRouteRouteChildren {
-  AuthenticatedAppPlanningChurchesChurchIdEventsEventIdSetupRoute: typeof AuthenticatedAppPlanningChurchesChurchIdEventsEventIdSetupRoute
-  AuthenticatedAppPlanningChurchesChurchIdEventsEventIdIndexRoute: typeof AuthenticatedAppPlanningChurchesChurchIdEventsEventIdIndexRoute
+interface AuthenticatedAppPlanningChurchIdEventsEventIdRouteRouteChildren {
+  AuthenticatedAppPlanningChurchIdEventsEventIdSetupRoute: typeof AuthenticatedAppPlanningChurchIdEventsEventIdSetupRoute
+  AuthenticatedAppPlanningChurchIdEventsEventIdIndexRoute: typeof AuthenticatedAppPlanningChurchIdEventsEventIdIndexRoute
 }
 
-const AuthenticatedAppPlanningChurchesChurchIdEventsEventIdRouteRouteChildren: AuthenticatedAppPlanningChurchesChurchIdEventsEventIdRouteRouteChildren =
+const AuthenticatedAppPlanningChurchIdEventsEventIdRouteRouteChildren: AuthenticatedAppPlanningChurchIdEventsEventIdRouteRouteChildren =
   {
-    AuthenticatedAppPlanningChurchesChurchIdEventsEventIdSetupRoute:
-      AuthenticatedAppPlanningChurchesChurchIdEventsEventIdSetupRoute,
-    AuthenticatedAppPlanningChurchesChurchIdEventsEventIdIndexRoute:
-      AuthenticatedAppPlanningChurchesChurchIdEventsEventIdIndexRoute,
+    AuthenticatedAppPlanningChurchIdEventsEventIdSetupRoute:
+      AuthenticatedAppPlanningChurchIdEventsEventIdSetupRoute,
+    AuthenticatedAppPlanningChurchIdEventsEventIdIndexRoute:
+      AuthenticatedAppPlanningChurchIdEventsEventIdIndexRoute,
   }
 
-const AuthenticatedAppPlanningChurchesChurchIdEventsEventIdRouteRouteWithChildren =
-  AuthenticatedAppPlanningChurchesChurchIdEventsEventIdRouteRoute._addFileChildren(
-    AuthenticatedAppPlanningChurchesChurchIdEventsEventIdRouteRouteChildren,
+const AuthenticatedAppPlanningChurchIdEventsEventIdRouteRouteWithChildren =
+  AuthenticatedAppPlanningChurchIdEventsEventIdRouteRoute._addFileChildren(
+    AuthenticatedAppPlanningChurchIdEventsEventIdRouteRouteChildren,
   )
 
-interface AuthenticatedAppPlanningChurchesChurchIdRouteRouteChildren {
-  AuthenticatedAppPlanningChurchesChurchIdIndexRoute: typeof AuthenticatedAppPlanningChurchesChurchIdIndexRoute
-  AuthenticatedAppPlanningChurchesChurchIdEventsEventIdRouteRoute: typeof AuthenticatedAppPlanningChurchesChurchIdEventsEventIdRouteRouteWithChildren
-  AuthenticatedAppPlanningChurchesChurchIdEventsNewRoute: typeof AuthenticatedAppPlanningChurchesChurchIdEventsNewRoute
+interface AuthenticatedAppPlanningChurchIdRouteRouteChildren {
+  AuthenticatedAppPlanningChurchIdCampusesRoute: typeof AuthenticatedAppPlanningChurchIdCampusesRoute
+  AuthenticatedAppPlanningChurchIdMinistriesRoute: typeof AuthenticatedAppPlanningChurchIdMinistriesRoute
+  AuthenticatedAppPlanningChurchIdIndexRoute: typeof AuthenticatedAppPlanningChurchIdIndexRoute
+  AuthenticatedAppPlanningChurchIdEventsEventIdRouteRoute: typeof AuthenticatedAppPlanningChurchIdEventsEventIdRouteRouteWithChildren
+  AuthenticatedAppPlanningChurchIdEventsNewRoute: typeof AuthenticatedAppPlanningChurchIdEventsNewRoute
+  AuthenticatedAppPlanningChurchIdTeamsTeamIdRoute: typeof AuthenticatedAppPlanningChurchIdTeamsTeamIdRoute
+  AuthenticatedAppPlanningChurchIdEventsIndexRoute: typeof AuthenticatedAppPlanningChurchIdEventsIndexRoute
+  AuthenticatedAppPlanningChurchIdEventsSeriesSeriesIdRoute: typeof AuthenticatedAppPlanningChurchIdEventsSeriesSeriesIdRoute
 }
 
-const AuthenticatedAppPlanningChurchesChurchIdRouteRouteChildren: AuthenticatedAppPlanningChurchesChurchIdRouteRouteChildren =
+const AuthenticatedAppPlanningChurchIdRouteRouteChildren: AuthenticatedAppPlanningChurchIdRouteRouteChildren =
   {
-    AuthenticatedAppPlanningChurchesChurchIdIndexRoute:
-      AuthenticatedAppPlanningChurchesChurchIdIndexRoute,
-    AuthenticatedAppPlanningChurchesChurchIdEventsEventIdRouteRoute:
-      AuthenticatedAppPlanningChurchesChurchIdEventsEventIdRouteRouteWithChildren,
-    AuthenticatedAppPlanningChurchesChurchIdEventsNewRoute:
-      AuthenticatedAppPlanningChurchesChurchIdEventsNewRoute,
+    AuthenticatedAppPlanningChurchIdCampusesRoute:
+      AuthenticatedAppPlanningChurchIdCampusesRoute,
+    AuthenticatedAppPlanningChurchIdMinistriesRoute:
+      AuthenticatedAppPlanningChurchIdMinistriesRoute,
+    AuthenticatedAppPlanningChurchIdIndexRoute:
+      AuthenticatedAppPlanningChurchIdIndexRoute,
+    AuthenticatedAppPlanningChurchIdEventsEventIdRouteRoute:
+      AuthenticatedAppPlanningChurchIdEventsEventIdRouteRouteWithChildren,
+    AuthenticatedAppPlanningChurchIdEventsNewRoute:
+      AuthenticatedAppPlanningChurchIdEventsNewRoute,
+    AuthenticatedAppPlanningChurchIdTeamsTeamIdRoute:
+      AuthenticatedAppPlanningChurchIdTeamsTeamIdRoute,
+    AuthenticatedAppPlanningChurchIdEventsIndexRoute:
+      AuthenticatedAppPlanningChurchIdEventsIndexRoute,
+    AuthenticatedAppPlanningChurchIdEventsSeriesSeriesIdRoute:
+      AuthenticatedAppPlanningChurchIdEventsSeriesSeriesIdRoute,
   }
 
-const AuthenticatedAppPlanningChurchesChurchIdRouteRouteWithChildren =
-  AuthenticatedAppPlanningChurchesChurchIdRouteRoute._addFileChildren(
-    AuthenticatedAppPlanningChurchesChurchIdRouteRouteChildren,
+const AuthenticatedAppPlanningChurchIdRouteRouteWithChildren =
+  AuthenticatedAppPlanningChurchIdRouteRoute._addFileChildren(
+    AuthenticatedAppPlanningChurchIdRouteRouteChildren,
   )
 
 interface AuthenticatedAppPlanningRouteRouteChildren {
+  AuthenticatedAppPlanningChurchIdRouteRoute: typeof AuthenticatedAppPlanningChurchIdRouteRouteWithChildren
+  AuthenticatedAppPlanningNewRoute: typeof AuthenticatedAppPlanningNewRoute
   AuthenticatedAppPlanningIndexRoute: typeof AuthenticatedAppPlanningIndexRoute
-  AuthenticatedAppPlanningChurchesChurchIdRouteRoute: typeof AuthenticatedAppPlanningChurchesChurchIdRouteRouteWithChildren
 }
 
 const AuthenticatedAppPlanningRouteRouteChildren: AuthenticatedAppPlanningRouteRouteChildren =
   {
+    AuthenticatedAppPlanningChurchIdRouteRoute:
+      AuthenticatedAppPlanningChurchIdRouteRouteWithChildren,
+    AuthenticatedAppPlanningNewRoute: AuthenticatedAppPlanningNewRoute,
     AuthenticatedAppPlanningIndexRoute: AuthenticatedAppPlanningIndexRoute,
-    AuthenticatedAppPlanningChurchesChurchIdRouteRoute:
-      AuthenticatedAppPlanningChurchesChurchIdRouteRouteWithChildren,
   }
 
 const AuthenticatedAppPlanningRouteRouteWithChildren =
@@ -439,14 +536,10 @@ const AuthenticatedAppRouteRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAppRouteRoute: typeof AuthenticatedAppRouteRouteWithChildren
-  AuthenticatedChurchIndexRoute: typeof AuthenticatedChurchIndexRoute
-  AuthenticatedChurchChurchIdIndexRoute: typeof AuthenticatedChurchChurchIdIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAppRouteRoute: AuthenticatedAppRouteRouteWithChildren,
-  AuthenticatedChurchIndexRoute: AuthenticatedChurchIndexRoute,
-  AuthenticatedChurchChurchIdIndexRoute: AuthenticatedChurchChurchIdIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

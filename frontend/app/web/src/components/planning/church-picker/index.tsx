@@ -1,12 +1,22 @@
 import { Link } from "@tanstack/react-router"
-import { AlertCircle, MapPin } from "lucide-react"
+import { AlertCircle, Building2, MapPin, Plus } from "lucide-react"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import {
+	Empty,
+	EmptyContent,
+	EmptyDescription,
+	EmptyHeader,
+	EmptyMedia,
+	EmptyTitle,
+} from "@/components/ui/empty"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { ComputedText, Localized, LocalizationScope } from "@/localization"
+import { ChurchPickerActions } from "./church-picker-actions"
 import type { ChurchPickerProps } from "./types"
 
 type Campus = ChurchPickerProps["churches"][number]["campuses"][number]
@@ -37,13 +47,15 @@ const CampusDetails = ({
 	return campuses.map((campus) => (
 		<span className="flex items-center gap-1 text-sm text-muted-foreground" key={campus.id}>
 			<MapPin className="size-4 shrink-0 text-primary" />
-			<ComputedText
-				value={
-					campuses.length === 1
-						? campusAddress(campus)
-						: [campus.name, campus.location.city].filter(Boolean).join(" · ")
-				}
-			/>
+			<span className="min-w-0 truncate">
+				<ComputedText
+					value={
+						campuses.length === 1
+							? campusAddress(campus)
+							: [campus.name, campus.location.city].filter(Boolean).join(" · ")
+					}
+				/>
+			</span>
 		</span>
 	))
 }
@@ -86,19 +98,24 @@ const EventCountLabel = ({ count }: { count: number }) =>
 export const ChurchPicker = ({
 	churches,
 	eventCountByChurchId,
-	hasNoEvents,
 	isError,
 	isLoading,
 }: ChurchPickerProps) => (
 	<LocalizationScope name="planning.church-picker">
 		<main className="mx-auto max-w-310 px-6 py-12">
-			<header className="max-w-2xl">
-				<h1 className="font-serif text-4xl font-bold tracking-tight md:text-5xl">
-					<Localized str="navigation.planning" />
-				</h1>
-				<p className="mt-3 text-muted-foreground">
-					<Localized str="planning.churchPickerDescription" />
-				</p>
+			<header className="flex items-start justify-between gap-6">
+				<div className="max-w-2xl">
+					<h1 className="font-serif text-4xl font-bold tracking-tight md:text-5xl">
+						<Localized str="navigation.planning" />
+					</h1>
+					{churches.length > 0 && (
+						<p className="mt-3 text-muted-foreground">
+							<Localized str="planning.churchPickerDescription" />
+						</p>
+					)}
+				</div>
+
+				{churches.length > 0 && <ChurchPickerActions />}
 			</header>
 
 			{isLoading && (
@@ -116,12 +133,28 @@ export const ChurchPicker = ({
 				</Alert>
 			)}
 
-			{hasNoEvents && (
-				<Alert className="mt-8">
-					<AlertDescription>
-						<Localized str="planning.noEvents" />
-					</AlertDescription>
-				</Alert>
+			{!isLoading && !isError && churches.length === 0 && (
+				<Empty className="mt-8 min-h-96 border bg-card">
+					<EmptyHeader>
+						<EmptyMedia variant="icon">
+							<Building2 />
+						</EmptyMedia>
+						<EmptyTitle>
+							<Localized str="churchOnboarding.emptyTitle" />
+						</EmptyTitle>
+						<EmptyDescription>
+							<Localized str="churchOnboarding.emptyDescription" />
+						</EmptyDescription>
+					</EmptyHeader>
+					<EmptyContent>
+						<Button asChild>
+							<Link to="/app/planning/new">
+								<Plus data-icon="inline-start" />
+								<Localized str="churchOnboarding.createChurch" />
+							</Link>
+						</Button>
+					</EmptyContent>
+				</Empty>
 			)}
 
 			<LocalizationScope name="dashboard.church-cards">
@@ -133,7 +166,7 @@ export const ChurchPicker = ({
 								className="group h-96 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:h-88"
 								key={church.id}
 								params={{ churchId: church.id }}
-								to="/app/planning/churches/$churchId"
+								to="/app/planning/$churchId"
 							>
 								<Card className="h-full gap-4 overflow-hidden border-t-3 border-t-primary py-5 transition-[transform,box-shadow,border-color] group-hover:-translate-y-0.5 group-hover:border-primary/40 group-hover:shadow-lg">
 									<CardHeader className="px-5">
@@ -145,10 +178,10 @@ export const ChurchPicker = ({
 										</Avatar>
 										<div className="mt-3">
 											<EventCountLabel count={eventCount} />
-											<CardTitle className="font-serif text-2xl transition-colors group-hover:text-primary">
+											<CardTitle className="line-clamp-2 font-serif text-2xl transition-colors group-hover:text-primary">
 												<ComputedText value={church.name} />
 											</CardTitle>
-											<CardDescription className="mt-2 leading-6">
+											<CardDescription className="mt-2 line-clamp-2 leading-6">
 												{church.description ? (
 													<ComputedText value={church.description} />
 												) : (

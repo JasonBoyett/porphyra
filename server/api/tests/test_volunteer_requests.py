@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -37,6 +38,10 @@ from app.sync.contracts import SyncTarget
 from app.sync.registry import socket_registry
 
 
+def _now() -> datetime:
+	return datetime.now(UTC)
+
+
 def test_accepting_a_replacement_resolves_rejected_request_history() -> None:
 	engine = create_database_engine("sqlite://")
 	SQLModel.metadata.create_all(engine)
@@ -59,6 +64,7 @@ def test_accepting_a_replacement_resolves_rejected_request_history() -> None:
 				),
 				db,
 				user,
+				now=_now(),
 			)
 			decline_volunteer_request(team.id, rejected.id, db, user)
 			successor = create_replacement(
@@ -70,6 +76,7 @@ def test_accepting_a_replacement_resolves_rejected_request_history() -> None:
 				),
 				db,
 				user,
+				now=_now(),
 			)
 			assignment = accept_volunteer_request(team.id, successor.id, db, user)
 
@@ -113,6 +120,7 @@ def test_changing_call_time_refreshes_accepted_volunteer_schedules(monkeypatch) 
 				),
 				db,
 				user,
+				now=_now(),
 			)
 			accepted = accept_volunteer_request(team.id, request.id, db, user)
 			assignment = db.get(CampusEventTeamVolunteer, accepted.id)
@@ -191,6 +199,7 @@ def test_my_volunteer_assignments_returns_accepted_schedule_details() -> None:
 				),
 				db,
 				user,
+				now=_now(),
 			)
 			accept_volunteer_request(team.id, request.id, db, user)
 
@@ -234,6 +243,7 @@ def test_volunteer_can_cancel_only_their_own_assignment() -> None:
 				),
 				db,
 				user,
+				now=_now(),
 			)
 			accepted = accept_volunteer_request(team.id, request.id, db, user)
 			other_user = db.exec(select(User).where(User.id != user.id)).first()

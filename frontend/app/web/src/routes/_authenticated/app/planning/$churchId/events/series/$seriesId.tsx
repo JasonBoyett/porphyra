@@ -1,0 +1,65 @@
+import { createFileRoute } from "@tanstack/react-router"
+import { SeriesDetails } from "@/components/planning/series-details"
+import { seriesRefreshInterval } from "@/lib/series-reminders"
+
+export const Route = createFileRoute(
+	"/_authenticated/app/planning/$churchId/events/series/$seriesId",
+)({
+	component: SeriesRoute,
+	validateSearch: (search: Record<string, unknown>): SeriesSearch => ({
+		...(isInstant(search.occurrence) ? { occurrence: search.occurrence } : {}),
+	}),
+})
+
+type SeriesSearch = {
+	/** The instant of the date the person came here to plan. */
+	occurrence?: string
+}
+
+const isInstant = (value: unknown): value is string =>
+	typeof value === "string" && !Number.isNaN(Date.parse(value))
+
+function SeriesRoute() {
+	const { churchId, seriesId } = Route.useParams()
+	const { occurrence } = Route.useSearch()
+	const navigate = Route.useNavigate()
+	const { apiClient } = Route.useRouteContext()
+	const dashboard = apiClient.getDashboard.useQuery()
+	const schedule = apiClient.getRecurringEvents.useQuery(
+		{ church_id: churchId },
+		{ refetchInterval: seriesRefreshInterval },
+	)
+	const events = apiClient.getCampusEvents.useQuery()
+	const saveSeries = apiClient.saveRecurringEvent.useMutation()
+	const editSeries = apiClient.editRecurringEvent.useMutation()
+	const syncEvent = apiClient.syncRecurringEvent.useMutation()
+	const saveOccurrence = apiClient.saveEventOccurrence.useMutation()
+
+	return (
+		<SeriesDetails
+			// A new target date starts from a fresh page, so no stale editor stays open.
+			key={`${seriesId}:${occurrence ?? ""}`}
+			occurrence={occurrence}
+			onCloseOccurrence={() => navigate({ search: {}, replace: true })}
+			churchId={churchId}
+			church={dashboard.data?.churches.find((church) => church.id === churchId)}
+			series={schedule.data?.series.find((series) => series.id === seriesId)}
+			volunteers={schedule.data?.volunteers ?? []}
+			events={(events.data ?? []).filter(
+				(event) => event.churchId === churchId && event.recurringEventId === seriesId,
+			)}
+			isLoading={dashboard.isLoading || schedule.isLoading || events.isLoading}
+			isError={dashboard.isError || schedule.isError || events.isError}
+			onSaveSeries={async (input) => {
+				await saveSeries.mutateAsync(input)
+			}}
+			onEditSeries={(input) => editSeries.mutateAsync(input)}
+			onSyncEvent={async (input) => {
+				await syncEvent.mutateAsync(input)
+			}}
+			onSaveOccurrence={async (input) => {
+				await saveOccurrence.mutateAsync(input)
+			}}
+		/>
+	)
+}

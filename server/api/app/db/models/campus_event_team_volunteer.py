@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from sqlalchemy import DateTime, UniqueConstraint
+from sqlalchemy import JSON, DateTime, UniqueConstraint
 
 from app.db.field import typed_field
 from app.db.models.base_model import DatabaseModel
@@ -20,6 +20,10 @@ class CampusEventTeamVolunteer(DatabaseModel, table=True):
 	team_membership_id: UUID = typed_field(foreign_key="teammembership.id")
 	role_name: str | None = typed_field(default=None, nullable=True)
 	role_emoji: str | None = typed_field(default=None, nullable=True)
+	# Extra roles held on the same team (Team roles level), such as MD + guitar.
+	secondary_role_names: list[str] = typed_field(
+		default_factory=list, sa_type=JSON, nullable=False
+	)
 	conflict_confirmed_at: datetime | None = typed_field(
 		default=None,
 		sa_type=DateTime(timezone=True),

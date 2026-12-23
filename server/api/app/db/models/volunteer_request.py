@@ -24,6 +24,11 @@ class VolunteerRequest(DatabaseModel, table=True):
 	team_membership_id: UUID = typed_field(foreign_key="teammembership.id")
 	role_name: str | None = typed_field(default=None, nullable=True)
 	role_emoji: str | None = typed_field(default=None, nullable=True)
+	response_note: str | None = typed_field(default=None, nullable=True)
+	# Set when a rule cascaded this request from another one.
+	derived_from_id: UUID | None = typed_field(
+		default=None, foreign_key="volunteerrequest.id", nullable=True
+	)
 	status: VolunteerRequestStatus = typed_field(
 		default="pending",
 		sa_type=sql_enum_from_literal_list(

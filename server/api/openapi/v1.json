@@ -76,6 +76,64 @@
         }
       }
     },
+    "/api/v1/churches/{church_id}/campuses": {
+      "post": {
+        "summary": "Create Campus",
+        "operationId": "createCampus",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "church_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Church Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCampusRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampusResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "dashboard"
+        ]
+      }
+    },
     "/api/v1/churches/": {
       "post": {
         "summary": "Create Church",
@@ -297,6 +355,424 @@
         ]
       }
     },
+    "/api/v1/churches/{church_id}/ministries": {
+      "post": {
+        "summary": "Create Ministry",
+        "operationId": "createMinistry",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "church_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Church Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMinistryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MinistryResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "dashboard"
+        ]
+      }
+    },
+    "/api/v1/churches/{church_id}/ministries/{ministry_id}/teams": {
+      "post": {
+        "summary": "Create Team",
+        "operationId": "createTeam",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "church_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Church Id"
+            }
+          },
+          {
+            "name": "ministry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Ministry Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTeamRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "dashboard"
+        ]
+      }
+    },
+    "/api/v1/churches/{church_id}/ministries/{ministry_id}": {
+      "patch": {
+        "summary": "Rename Ministry",
+        "operationId": "renameMinistry",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "church_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Church Id"
+            }
+          },
+          {
+            "name": "ministry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Ministry Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MinistryResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "dashboard"
+        ]
+      },
+      "delete": {
+        "summary": "Delete Ministry",
+        "description": "Remove a ministry that nothing depends on; otherwise explain what does.",
+        "operationId": "deleteMinistry",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "church_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Church Id"
+            }
+          },
+          {
+            "name": "ministry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Ministry Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "dashboard"
+        ]
+      }
+    },
+    "/api/v1/churches/{church_id}/teams/{team_id}": {
+      "patch": {
+        "summary": "Rename Team",
+        "operationId": "renameTeam",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "church_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Church Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "dashboard"
+        ]
+      },
+      "delete": {
+        "summary": "Delete Team",
+        "description": "Remove an unused team; a team with people or history is refused.",
+        "operationId": "deleteTeam",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "church_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Church Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "dashboard"
+        ]
+      },
+      "get": {
+        "summary": "Get Team",
+        "operationId": "getTeam",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "church_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Church Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "dashboard"
+        ]
+      }
+    },
     "/api/v1/invitations/": {
       "post": {
         "summary": "Create Invitation",
@@ -490,6 +966,1503 @@
         ],
         "x-sync-tags": [
           "dashboard"
+        ]
+      }
+    },
+    "/api/v1/events/recurring/{church_id}": {
+      "get": {
+        "summary": "Get Recurring Events",
+        "operationId": "getRecurringEvents",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "church_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Church Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringSchedule"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "campus-events"
+        ]
+      }
+    },
+    "/api/v1/events/recurring/": {
+      "post": {
+        "summary": "Save Recurring Event",
+        "operationId": "saveRecurringEvent",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeriesInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeriesResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "x-sync-tags": [
+          "campus-events"
+        ]
+      }
+    },
+    "/api/v1/events/recurring/{series_id}": {
+      "patch": {
+        "summary": "Edit Recurring Event",
+        "description": "Commit the template only. Return plans for explicit, per-date review.",
+        "operationId": "editRecurringEvent",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "series_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Series Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditSeriesInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CampusEventResponse"
+                  },
+                  "title": "Response Editrecurringevent"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "campus-events"
+        ]
+      }
+    },
+    "/api/v1/events/recurring/{series_id}/events/{event_id}/sync": {
+      "post": {
+        "summary": "Sync Recurring Event",
+        "operationId": "syncRecurringEvent",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "series_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Series Id"
+            }
+          },
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncSeriesInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampusEventResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "campus-events",
+          "campus-event-planning"
+        ]
+      }
+    },
+    "/api/v1/events/recurring/{series_id}/occurrences": {
+      "post": {
+        "summary": "Save Event Occurrence",
+        "operationId": "saveEventOccurrence",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "series_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Series Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OccurrenceInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampusEventResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "campus-events",
+          "campus-event-planning"
+        ]
+      }
+    },
+    "/api/v1/events/calendar/{church_id}": {
+      "get": {
+        "summary": "Get Event Calendar",
+        "operationId": "getEventCalendar",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "church_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Church Id"
+            }
+          },
+          {
+            "name": "range_start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "Range Start"
+            }
+          },
+          {
+            "name": "range_end",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "Range End"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventCalendarResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "campus-events"
+        ]
+      }
+    },
+    "/api/v1/scheduling/groups": {
+      "post": {
+        "summary": "Save Service Group",
+        "operationId": "saveServiceGroup",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceGroupInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceGroupResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "x-sync-tags": [
+          "campus-events"
+        ]
+      }
+    },
+    "/api/v1/scheduling/groups/{group_id}/shared": {
+      "post": {
+        "summary": "Edit Group Shared",
+        "description": "Apply shared changes to each service, versioning each series as usual.\n\nReturns every upcoming plan affected so the planner can sync, edit or skip\nthem per event, exactly as when editing one series.",
+        "operationId": "editServiceGroupShared",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupSharedInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CampusEventResponse"
+                  },
+                  "title": "Response Editservicegroupshared"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "campus-events"
+        ]
+      }
+    },
+    "/api/v1/scheduling/ministries/{ministry_id}/level": {
+      "patch": {
+        "summary": "Set Ministry Level",
+        "operationId": "setMinistrySchedulingLevel",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ministry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Ministry Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchedulingLevelInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchedulingLevelResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "dashboard"
+        ]
+      }
+    },
+    "/api/v1/scheduling/teams/{team_id}/roles": {
+      "get": {
+        "summary": "List Team Roles",
+        "operationId": "listTeamRoles",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LibraryRoleResponse"
+                  },
+                  "title": "Response Listteamroles"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scheduling/roles/{role_id}": {
+      "patch": {
+        "summary": "Save Team Role",
+        "operationId": "saveTeamRole",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "role_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Role Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LibraryRoleInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryRoleResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scheduling/teams/{team_id}/requirements": {
+      "get": {
+        "summary": "List Team Requirements",
+        "operationId": "listTeamRequirements",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TeamRequirementResponse"
+                  },
+                  "title": "Response Listteamrequirements"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Save Team Requirement",
+        "operationId": "saveTeamRequirement",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamRequirementInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamRequirementResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scheduling/requirements/{requirement_id}": {
+      "delete": {
+        "summary": "Remove Team Requirement",
+        "operationId": "removeTeamRequirement",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requirement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Requirement Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scheduling/teams/{team_id}/membership-requirements": {
+      "get": {
+        "summary": "List Membership Requirements",
+        "description": "The review queue: everyone's progress on this team's requirements.",
+        "operationId": "listMembershipRequirements",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MembershipRequirementResponse"
+                  },
+                  "title": "Response Listmembershiprequirements"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scheduling/me/{church_id}/requirements": {
+      "get": {
+        "summary": "List My Requirements",
+        "operationId": "listMyRequirements",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "church_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Church Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MembershipRequirementResponse"
+                  },
+                  "title": "Response Listmyrequirements"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scheduling/membership-requirements/{requirement_id}/submit": {
+      "post": {
+        "summary": "Submit Requirement",
+        "description": "The person reports they completed it (an audition done, a form sent).",
+        "operationId": "submitMembershipRequirement",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requirement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Requirement Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequirementSubmission"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembershipRequirementResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scheduling/membership-requirements/{requirement_id}/review": {
+      "post": {
+        "summary": "Review Requirement",
+        "description": "Approve, reject or explicitly waive. Every decision names its reviewer.",
+        "operationId": "reviewMembershipRequirement",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requirement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Requirement Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequirementReview"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembershipRequirementResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scheduling/staff/{church_id}": {
+      "get": {
+        "summary": "List Staff",
+        "operationId": "listStaffAssignments",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "church_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Church Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StaffResponse"
+                  },
+                  "title": "Response Liststaffassignments"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scheduling/staff": {
+      "post": {
+        "summary": "Save Staff",
+        "operationId": "saveStaffAssignment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "x-sync-tags": [
+          "campus-events",
+          "campus-event-planning"
+        ]
+      }
+    },
+    "/api/v1/scheduling/staff/{staff_id}": {
+      "delete": {
+        "summary": "Remove Staff",
+        "operationId": "removeStaffAssignment",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "staff_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Staff Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "campus-events",
+          "campus-event-planning"
+        ]
+      }
+    },
+    "/api/v1/scheduling/staff/{staff_id}/opt-outs": {
+      "post": {
+        "summary": "Opt Out Staff",
+        "operationId": "optOutStaff",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "staff_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Staff Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffOptOutInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffOptOutResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "campus-events",
+          "campus-event-planning"
+        ]
+      }
+    },
+    "/api/v1/scheduling/events/{event_id}/staff": {
+      "get": {
+        "summary": "Get Event Staff",
+        "operationId": "getEventStaff",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EventStaffResponse"
+                  },
+                  "title": "Response Geteventstaff"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scheduling/staff/me/{church_id}/schedule": {
+      "get": {
+        "summary": "Get My Staff Schedule",
+        "description": "Every upcoming event the caller is on staff for, planned or not yet.",
+        "operationId": "getMyStaffSchedule",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "church_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Church Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StaffScheduleItem"
+                  },
+                  "title": "Response Getmystaffschedule"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scheduling/rules": {
+      "post": {
+        "summary": "Save Role Rule",
+        "operationId": "saveRoleRule",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleRuleInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleRuleResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/scheduling/rules/{series_id}": {
+      "get": {
+        "summary": "List Role Rules",
+        "operationId": "listRoleRules",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "series_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Series Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RoleRuleResponse"
+                  },
+                  "title": "Response Listrolerules"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scheduling/rules/{rule_id}": {
+      "delete": {
+        "summary": "Remove Role Rule",
+        "operationId": "removeRoleRule",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rule Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scheduling/rules/cascade-preview": {
+      "post": {
+        "summary": "Preview Cascade",
+        "description": "What assigning this person would add, for the planner to confirm.",
+        "operationId": "previewRoleCascade",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CascadePreviewInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CascadeEntry"
+                  },
+                  "type": "array",
+                  "title": "Response Previewrolecascade"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/scheduling/rules/cascade": {
+      "post": {
+        "summary": "Apply Cascade",
+        "description": "Invite the person to each confirmed target, reporting what could not apply.\n\nEach target is independent: one that fails (a conflict, a missing team\nmembership) never stops the others, and nothing is added silently.",
+        "operationId": "applyRoleCascade",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CascadeApplyInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CascadeApplyResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "x-sync-tags": [
+          "campus-events",
+          "campus-event-planning"
         ]
       }
     },
@@ -1467,6 +3440,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/VolunteerResponseInput"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1525,6 +3515,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/VolunteerResponseInput"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1742,6 +3749,120 @@
         ]
       }
     },
+    "/api/v1/events/campus/volunteer-requests/respond": {
+      "post": {
+        "summary": "Respond To Volunteer Requests",
+        "description": "Accept or decline every request in an invitation, reporting each outcome.\n\nResponses stay per role. This is the default \"accept all / decline all\" path;\na volunteer who customizes calls the single-request routes instead.",
+        "operationId": "respondToVolunteerRequests",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkResponseInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkResponseResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/events/campus/{event_team_id}/volunteers/{volunteer_id}/secondary-roles": {
+      "post": {
+        "summary": "Set Volunteer Secondary Roles",
+        "description": "Let someone hold extra roles on their own team (the Team roles level).\n\nBelow that level a person fills one role. The team lead decides whether the\ncombination makes sense; cross-team combinations belong to Detailed.",
+        "operationId": "setVolunteerSecondaryRoles",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Event Team Id"
+            }
+          },
+          {
+            "name": "volunteer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Volunteer Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SecondaryRolesInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VolunteerAssignmentResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "campus-events",
+          "campus-event-planning"
+        ]
+      }
+    },
     "/api/v1/events/campus/{event_team_id}/confirmation": {
       "post": {
         "summary": "Confirm Schedule",
@@ -1937,6 +4058,23 @@
             "title": "Confirmconflict",
             "default": false
           },
+          "confirmWarnings": {
+            "type": "boolean",
+            "title": "Confirmwarnings",
+            "default": false
+          },
+          "overrideReason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overridereason"
+          },
           "roleName": {
             "anyOf": [
               {
@@ -1967,6 +4105,150 @@
           "teamMembershipId"
         ],
         "title": "AssignVolunteerRequest"
+      },
+      "BulkResponseInput": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "accept",
+              "decline"
+            ],
+            "title": "Action"
+          },
+          "responses": {
+            "items": {
+              "$ref": "#/components/schemas/BulkResponseItem"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Responses"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action",
+          "responses"
+        ],
+        "title": "BulkResponseInput",
+        "description": "Answer every request in an invitation at once, with one shared note."
+      },
+      "BulkResponseItem": {
+        "properties": {
+          "eventTeamId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Eventteamid"
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Requestid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "eventTeamId",
+          "requestId"
+        ],
+        "title": "BulkResponseItem"
+      },
+      "BulkResponseResult": {
+        "properties": {
+          "succeeded": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Succeeded"
+          },
+          "failed": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Failed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "succeeded",
+          "failed"
+        ],
+        "title": "BulkResponseResult"
+      },
+      "CalendarOpenDate": {
+        "properties": {
+          "seriesId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Seriesid"
+          },
+          "campusId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Campusid"
+          },
+          "campusName": {
+            "type": "string",
+            "title": "Campusname"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "timeZone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Startsat"
+          },
+          "urgency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "warning",
+                  "severe"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Urgency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seriesId",
+          "campusId",
+          "campusName",
+          "title",
+          "timeZone",
+          "startsAt",
+          "urgency"
+        ],
+        "title": "CalendarOpenDate",
+        "description": "A date a recurring series expects, with no plan saved for it yet."
       },
       "CampusAddressRequest": {
         "properties": {
@@ -2071,6 +4353,41 @@
       },
       "CampusEventListItem": {
         "properties": {
+          "seriesRevision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seriesrevision"
+          },
+          "recurringEventId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recurringeventid"
+          },
+          "originalOccurrenceAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Originaloccurrenceat"
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -2257,6 +4574,41 @@
             "type": "array",
             "title": "Teamsneedingconfirmation"
           },
+          "seriesRevision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seriesrevision"
+          },
+          "recurringEventId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recurringeventid"
+          },
+          "originalOccurrenceAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Originaloccurrenceat"
+          },
           "campusId": {
             "type": "string",
             "format": "uuid",
@@ -2367,6 +4719,41 @@
             },
             "type": "array",
             "title": "Teamsneedingconfirmation"
+          },
+          "seriesRevision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seriesrevision"
+          },
+          "recurringEventId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recurringeventid"
+          },
+          "originalOccurrenceAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Originaloccurrenceat"
           },
           "campusId": {
             "type": "string",
@@ -2612,6 +4999,10 @@
             "type": "string",
             "title": "Name"
           },
+          "avatarUrl": {
+            "type": "string",
+            "title": "Avatarurl"
+          },
           "campusType": {
             "type": "string",
             "enum": [
@@ -2637,11 +5028,205 @@
         "required": [
           "id",
           "name",
+          "avatarUrl",
           "campusType",
           "location",
           "recurringServices"
         ],
         "title": "CampusResponse"
+      },
+      "CascadeApplyInput": {
+        "properties": {
+          "seriesId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Seriesid"
+          },
+          "roleId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Roleid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Userid"
+          },
+          "occurrenceAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Occurrenceat"
+          },
+          "sourceRequestId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourcerequestid"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/CascadeTarget"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Targets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seriesId",
+          "roleId",
+          "userId",
+          "occurrenceAt",
+          "targets"
+        ],
+        "title": "CascadeApplyInput",
+        "description": "Apply the cascade for the targets a planner confirmed from the preview."
+      },
+      "CascadeApplyResult": {
+        "properties": {
+          "applied": {
+            "items": {
+              "$ref": "#/components/schemas/CascadeTarget"
+            },
+            "type": "array",
+            "title": "Applied"
+          },
+          "failed": {
+            "items": {
+              "$ref": "#/components/schemas/CascadeFailure"
+            },
+            "type": "array",
+            "title": "Failed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "applied",
+          "failed"
+        ],
+        "title": "CascadeApplyResult"
+      },
+      "CascadeEntry": {
+        "properties": {
+          "seriesId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Seriesid"
+          },
+          "occurrenceAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Occurrenceat"
+          },
+          "roleId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Roleid"
+          },
+          "skippedReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skippedreason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seriesId",
+          "occurrenceAt",
+          "roleId"
+        ],
+        "title": "CascadeEntry"
+      },
+      "CascadeFailure": {
+        "properties": {
+          "seriesId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Seriesid"
+          },
+          "occurrenceAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Occurrenceat"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seriesId",
+          "occurrenceAt",
+          "reason"
+        ],
+        "title": "CascadeFailure"
+      },
+      "CascadePreviewInput": {
+        "properties": {
+          "seriesId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Seriesid"
+          },
+          "roleId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Roleid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Userid"
+          },
+          "occurrenceAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Occurrenceat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seriesId",
+          "roleId",
+          "userId",
+          "occurrenceAt"
+        ],
+        "title": "CascadePreviewInput"
+      },
+      "CascadeTarget": {
+        "properties": {
+          "seriesId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Seriesid"
+          },
+          "occurrenceAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Occurrenceat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seriesId",
+          "occurrenceAt"
+        ],
+        "title": "CascadeTarget"
       },
       "ChurchMembership": {
         "properties": {
@@ -2989,6 +5574,14 @@
             "format": "duration",
             "title": "Expiresin",
             "default": "P7D"
+          },
+          "requirements": {
+            "items": {
+              "$ref": "#/components/schemas/InvitationRequirementInput"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Requirements"
           }
         },
         "type": "object",
@@ -2996,6 +5589,21 @@
           "churchId"
         ],
         "title": "CreateInvitationRequest"
+      },
+      "CreateMinistryRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CreateMinistryRequest"
       },
       "CreateRecurringServiceRequest": {
         "properties": {
@@ -3038,6 +5646,21 @@
           "startsAt"
         ],
         "title": "CreateRecurringServiceRequest"
+      },
+      "CreateTeamRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CreateTeamRequest"
       },
       "CreatedInvitationResponse": {
         "properties": {
@@ -3083,6 +5706,13 @@
             },
             "type": "array",
             "title": "Roleids"
+          },
+          "requirements": {
+            "items": {
+              "$ref": "#/components/schemas/InvitationRequirementInput"
+            },
+            "type": "array",
+            "title": "Requirements"
           },
           "createdAt": {
             "type": "string",
@@ -3163,6 +5793,26 @@
             "type": "string",
             "title": "Name"
           },
+          "avatarUrl": {
+            "type": "string",
+            "title": "Avatarurl"
+          },
+          "campusType": {
+            "type": "string",
+            "enum": [
+              "physical",
+              "online",
+              "administrative",
+              "ministry_center"
+            ],
+            "title": "Campustype",
+            "default": "physical"
+          },
+          "isPrimary": {
+            "type": "boolean",
+            "title": "Isprimary",
+            "default": false
+          },
           "location": {
             "$ref": "#/components/schemas/CampusLocationResponse"
           }
@@ -3171,6 +5821,7 @@
         "required": [
           "id",
           "name",
+          "avatarUrl",
           "location"
         ],
         "title": "DashboardCampusResponse"
@@ -3231,6 +5882,17 @@
             "type": "string",
             "title": "Name"
           },
+          "schedulingLevel": {
+            "type": "string",
+            "enum": [
+              "basic",
+              "standard",
+              "team_roles",
+              "detailed"
+            ],
+            "title": "Schedulinglevel",
+            "default": "basic"
+          },
           "teams": {
             "items": {
               "$ref": "#/components/schemas/DashboardTeamResponse"
@@ -3277,6 +5939,11 @@
           "name": {
             "type": "string",
             "title": "Name"
+          },
+          "memberCount": {
+            "type": "integer",
+            "title": "Membercount",
+            "default": 0
           }
         },
         "type": "object",
@@ -3314,6 +5981,155 @@
           "name"
         ],
         "title": "DashboardViewerResponse"
+      },
+      "EditSeriesInput": {
+        "properties": {
+          "campusId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Campusid"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "default": ""
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "title": "Startdate"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "time",
+            "title": "Startsat"
+          },
+          "durationMinutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1440.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Durationminutes"
+          },
+          "recurrence": {
+            "$ref": "#/components/schemas/Recurrence"
+          },
+          "teams": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesTeam"
+            },
+            "type": "array",
+            "title": "Teams"
+          },
+          "groupId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Groupid"
+          },
+          "exemptUserIds": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Exemptuserids"
+          },
+          "isActive": {
+            "type": "boolean",
+            "title": "Isactive",
+            "default": true
+          },
+          "reminderDays": {
+            "type": "integer",
+            "maximum": 365.0,
+            "minimum": 0.0,
+            "title": "Reminderdays",
+            "description": "Days before an unplanned occurrence to remind planners; 0 is off.",
+            "default": 7
+          },
+          "severeDays": {
+            "type": "integer",
+            "maximum": 364.0,
+            "minimum": 0.0,
+            "title": "Severedays",
+            "default": 3
+          },
+          "visibilityDays": {
+            "type": "integer",
+            "maximum": 365.0,
+            "minimum": 1.0,
+            "title": "Visibilitydays",
+            "default": 30
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expectedrevision"
+          }
+        },
+        "type": "object",
+        "required": [
+          "campusId",
+          "title",
+          "startDate",
+          "startsAt",
+          "recurrence",
+          "teams",
+          "expectedRevision"
+        ],
+        "title": "EditSeriesInput"
+      },
+      "EventCalendarResponse": {
+        "properties": {
+          "manageableCampusIds": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Manageablecampusids"
+          },
+          "planned": {
+            "items": {
+              "$ref": "#/components/schemas/CampusEventListItem"
+            },
+            "type": "array",
+            "title": "Planned"
+          },
+          "openDates": {
+            "items": {
+              "$ref": "#/components/schemas/CalendarOpenDate"
+            },
+            "type": "array",
+            "title": "Opendates"
+          }
+        },
+        "type": "object",
+        "required": [
+          "manageableCampusIds",
+          "planned",
+          "openDates"
+        ],
+        "title": "EventCalendarResponse"
       },
       "EventResponse": {
         "properties": {
@@ -3398,6 +6214,97 @@
         ],
         "title": "EventResponse"
       },
+      "EventStaffResponse": {
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Userid"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "eventTeamId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Eventteamid"
+          },
+          "staffAssignmentId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Staffassignmentid"
+          },
+          "filledRoleIds": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Filledroleids"
+          },
+          "optedOutRoleIds": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Optedoutroleids"
+          },
+          "floating": {
+            "type": "boolean",
+            "title": "Floating"
+          },
+          "optedOut": {
+            "type": "boolean",
+            "title": "Optedout"
+          }
+        },
+        "type": "object",
+        "required": [
+          "userId",
+          "name",
+          "eventTeamId",
+          "staffAssignmentId",
+          "filledRoleIds",
+          "optedOutRoleIds",
+          "floating",
+          "optedOut"
+        ],
+        "title": "EventStaffResponse"
+      },
+      "GroupSharedInput": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 5000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "durationMinutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1440.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Durationminutes"
+          }
+        },
+        "type": "object",
+        "title": "GroupSharedInput",
+        "description": "Fields shared by every service in a group. Times stay per service."
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -3410,6 +6317,71 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "InvitationRequirementInput": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "background_check",
+              "audition",
+              "interview",
+              "training",
+              "reference",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Description",
+            "default": ""
+          },
+          "teamId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Teamid"
+          },
+          "blocking": {
+            "type": "boolean",
+            "title": "Blocking",
+            "default": true
+          },
+          "validForDays": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 3650.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validfordays"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "name"
+        ],
+        "title": "InvitationRequirementInput",
+        "description": "An optional extra for one invitation, such as a background check."
       },
       "InvitationResponse": {
         "properties": {
@@ -3455,6 +6427,13 @@
             },
             "type": "array",
             "title": "Roleids"
+          },
+          "requirements": {
+            "items": {
+              "$ref": "#/components/schemas/InvitationRequirementInput"
+            },
+            "type": "array",
+            "title": "Requirements"
           },
           "createdAt": {
             "type": "string",
@@ -3518,6 +6497,333 @@
           "claimedByUserId"
         ],
         "title": "InvitationResponse"
+      },
+      "LibraryRoleInput": {
+        "properties": {
+          "emoji": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 16
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emoji"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "isPrimary": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Isprimary"
+          },
+          "windowStartOffsetMinutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1440.0,
+                "minimum": -1440.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Windowstartoffsetminutes"
+          },
+          "windowEndOffsetMinutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1440.0,
+                "minimum": -1440.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Windowendoffsetminutes"
+          }
+        },
+        "type": "object",
+        "title": "LibraryRoleInput"
+      },
+      "LibraryRoleResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "teamId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Teamid"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "emoji": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emoji"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "isPrimary": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Isprimary"
+          },
+          "windowStartOffsetMinutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Windowstartoffsetminutes"
+          },
+          "windowEndOffsetMinutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Windowendoffsetminutes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "teamId",
+          "name",
+          "emoji",
+          "location",
+          "isPrimary",
+          "windowStartOffsetMinutes",
+          "windowEndOffsetMinutes"
+        ],
+        "title": "LibraryRoleResponse"
+      },
+      "MembershipRequirementResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "teamMembershipId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Teammembershipid"
+          },
+          "teamId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Teamid"
+          },
+          "teamName": {
+            "type": "string",
+            "title": "Teamname"
+          },
+          "personName": {
+            "type": "string",
+            "title": "Personname"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "background_check",
+              "audition",
+              "interview",
+              "training",
+              "reference",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "blocking": {
+            "type": "boolean",
+            "title": "Blocking"
+          },
+          "validForDays": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validfordays"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "isMet": {
+            "type": "boolean",
+            "title": "Ismet"
+          },
+          "submittedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submittedat"
+          },
+          "reviewedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewedat"
+          },
+          "expiresAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiresat"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "teamMembershipId",
+          "teamId",
+          "teamName",
+          "personName",
+          "kind",
+          "name",
+          "description",
+          "blocking",
+          "validForDays",
+          "status",
+          "isMet",
+          "submittedAt",
+          "reviewedAt",
+          "expiresAt",
+          "note"
+        ],
+        "title": "MembershipRequirementResponse"
+      },
+      "MinistryResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "schedulingLevel": {
+            "type": "string",
+            "enum": [
+              "basic",
+              "standard",
+              "team_roles",
+              "detailed"
+            ],
+            "title": "Schedulinglevel",
+            "default": "basic"
+          },
+          "teams": {
+            "items": {
+              "$ref": "#/components/schemas/TeamResponse"
+            },
+            "type": "array",
+            "title": "Teams"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "teams"
+        ],
+        "title": "MinistryResponse"
       },
       "MyVolunteerAssignmentResponse": {
         "properties": {
@@ -3665,6 +6971,193 @@
         ],
         "title": "MyVolunteerAssignmentsResponse"
       },
+      "OccurrenceInput": {
+        "properties": {
+          "originalOccurrenceAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Originaloccurrenceat"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
+          "startsAt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WallClockDateTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "durationMinutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1440.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Durationminutes"
+          },
+          "teams": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SeriesTeam"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Teams"
+          },
+          "invitation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssignVolunteerRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "originalOccurrenceAt",
+          "status"
+        ],
+        "title": "OccurrenceInput"
+      },
+      "Recurrence": {
+        "properties": {
+          "freq": {
+            "type": "string",
+            "enum": [
+              "DAILY",
+              "WEEKLY",
+              "MONTHLY",
+              "YEARLY"
+            ],
+            "title": "Freq"
+          },
+          "interval": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Interval",
+            "default": 1
+          },
+          "byday": {
+            "items": {
+              "type": "string",
+              "pattern": "^(-?[1-5])?(MO|TU|WE|TH|FR|SA|SU)$"
+            },
+            "type": "array",
+            "maxItems": 35,
+            "title": "Byday"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
+          }
+        },
+        "type": "object",
+        "required": [
+          "freq"
+        ],
+        "title": "Recurrence",
+        "description": "The supported RFC 5545 subset. Dates are inclusive campus-local dates."
+      },
+      "RecurringSchedule": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceGroupResponse"
+            },
+            "type": "array",
+            "title": "Groups"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesResponse"
+            },
+            "type": "array",
+            "title": "Series"
+          },
+          "volunteers": {
+            "items": {
+              "$ref": "#/components/schemas/VolunteerChoice"
+            },
+            "type": "array",
+            "title": "Volunteers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "series",
+          "volunteers"
+        ],
+        "title": "RecurringSchedule"
+      },
       "RecurringServiceResponse": {
         "properties": {
           "id": {
@@ -3738,6 +7231,11 @@
             "type": "string",
             "format": "uuid",
             "title": "Membershipid"
+          },
+          "pendingRequirements": {
+            "type": "integer",
+            "title": "Pendingrequirements",
+            "default": 0
           }
         },
         "type": "object",
@@ -3747,6 +7245,207 @@
           "membershipId"
         ],
         "title": "RedeemedInvitationResponse"
+      },
+      "RenameRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "RenameRequest"
+      },
+      "RequirementReview": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected",
+              "waived"
+            ],
+            "title": "Decision"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "title": "RequirementReview"
+      },
+      "RequirementSubmission": {
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "title": "RequirementSubmission"
+      },
+      "RoleRuleInput": {
+        "properties": {
+          "sourceSeriesId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sourceseriesid"
+          },
+          "sourceRoleId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sourceroleid"
+          },
+          "targetSeriesId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Targetseriesid"
+          },
+          "targetGroupId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Targetgroupid"
+          },
+          "targetRoleId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Targetroleid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "includes",
+              "requires"
+            ],
+            "title": "Kind"
+          },
+          "windowDays": {
+            "type": "integer",
+            "maximum": 60.0,
+            "minimum": 0.0,
+            "title": "Windowdays",
+            "default": 7
+          }
+        },
+        "type": "object",
+        "required": [
+          "sourceSeriesId",
+          "sourceRoleId",
+          "targetRoleId",
+          "kind"
+        ],
+        "title": "RoleRuleInput"
+      },
+      "RoleRuleResponse": {
+        "properties": {
+          "sourceSeriesId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sourceseriesid"
+          },
+          "sourceRoleId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sourceroleid"
+          },
+          "targetSeriesId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Targetseriesid"
+          },
+          "targetGroupId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Targetgroupid"
+          },
+          "targetRoleId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Targetroleid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "includes",
+              "requires"
+            ],
+            "title": "Kind"
+          },
+          "windowDays": {
+            "type": "integer",
+            "maximum": 60.0,
+            "minimum": 0.0,
+            "title": "Windowdays",
+            "default": 7
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sourceSeriesId",
+          "sourceRoleId",
+          "targetRoleId",
+          "kind",
+          "id"
+        ],
+        "title": "RoleRuleResponse"
       },
       "RoleTemplateData": {
         "additionalProperties": {
@@ -3962,6 +7661,453 @@
         ],
         "title": "ScheduledVolunteerResponse"
       },
+      "SchedulingLevelInput": {
+        "properties": {
+          "level": {
+            "type": "string",
+            "enum": [
+              "basic",
+              "standard",
+              "team_roles",
+              "detailed"
+            ],
+            "title": "Level"
+          }
+        },
+        "type": "object",
+        "required": [
+          "level"
+        ],
+        "title": "SchedulingLevelInput"
+      },
+      "SchedulingLevelResponse": {
+        "properties": {
+          "ministryId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Ministryid"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "basic",
+              "standard",
+              "team_roles",
+              "detailed"
+            ],
+            "title": "Level"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ministryId",
+          "level"
+        ],
+        "title": "SchedulingLevelResponse"
+      },
+      "SecondaryRolesInput": {
+        "properties": {
+          "roleNames": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Rolenames"
+          }
+        },
+        "type": "object",
+        "required": [
+          "roleNames"
+        ],
+        "title": "SecondaryRolesInput"
+      },
+      "SeriesInput": {
+        "properties": {
+          "campusId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Campusid"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "default": ""
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "title": "Startdate"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "time",
+            "title": "Startsat"
+          },
+          "durationMinutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1440.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Durationminutes"
+          },
+          "recurrence": {
+            "$ref": "#/components/schemas/Recurrence"
+          },
+          "teams": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesTeam"
+            },
+            "type": "array",
+            "title": "Teams"
+          },
+          "groupId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Groupid"
+          },
+          "exemptUserIds": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Exemptuserids"
+          },
+          "isActive": {
+            "type": "boolean",
+            "title": "Isactive",
+            "default": true
+          },
+          "reminderDays": {
+            "type": "integer",
+            "maximum": 365.0,
+            "minimum": 0.0,
+            "title": "Reminderdays",
+            "description": "Days before an unplanned occurrence to remind planners; 0 is off.",
+            "default": 7
+          },
+          "severeDays": {
+            "type": "integer",
+            "maximum": 364.0,
+            "minimum": 0.0,
+            "title": "Severedays",
+            "default": 3
+          },
+          "visibilityDays": {
+            "type": "integer",
+            "maximum": 365.0,
+            "minimum": 1.0,
+            "title": "Visibilitydays",
+            "default": 30
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "campusId",
+          "title",
+          "startDate",
+          "startsAt",
+          "recurrence",
+          "teams"
+        ],
+        "title": "SeriesInput"
+      },
+      "SeriesResponse": {
+        "properties": {
+          "campusId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Campusid"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "default": ""
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "title": "Startdate"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "time",
+            "title": "Startsat"
+          },
+          "durationMinutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1440.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Durationminutes"
+          },
+          "recurrence": {
+            "$ref": "#/components/schemas/Recurrence"
+          },
+          "teams": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesTeam"
+            },
+            "type": "array",
+            "title": "Teams"
+          },
+          "groupId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Groupid"
+          },
+          "exemptUserIds": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Exemptuserids"
+          },
+          "isActive": {
+            "type": "boolean",
+            "title": "Isactive",
+            "default": true
+          },
+          "reminderDays": {
+            "type": "integer",
+            "maximum": 365.0,
+            "minimum": 0.0,
+            "title": "Reminderdays",
+            "description": "Days before an unplanned occurrence to remind planners; 0 is off.",
+            "default": 7
+          },
+          "severeDays": {
+            "type": "integer",
+            "maximum": 364.0,
+            "minimum": 0.0,
+            "title": "Severedays",
+            "default": 3
+          },
+          "visibilityDays": {
+            "type": "integer",
+            "maximum": 365.0,
+            "minimum": 1.0,
+            "title": "Visibilitydays",
+            "default": 30
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "needsCustomization": {
+            "type": "boolean",
+            "title": "Needscustomization"
+          },
+          "urgency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "warning",
+                  "severe"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Urgency"
+          },
+          "timeZone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "upcoming": {
+            "items": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "type": "array",
+            "title": "Upcoming"
+          },
+          "nextVisibilityAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextvisibilityat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "campusId",
+          "title",
+          "startDate",
+          "startsAt",
+          "recurrence",
+          "teams",
+          "id",
+          "revision",
+          "needsCustomization",
+          "urgency",
+          "timeZone",
+          "upcoming"
+        ],
+        "title": "SeriesResponse"
+      },
+      "SeriesTeam": {
+        "properties": {
+          "teamId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Teamid"
+          },
+          "roles": {
+            "$ref": "#/components/schemas/RoleTemplateData"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          },
+          "callTimeOffsetMinutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10080.0,
+                "minimum": -10080.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calltimeoffsetminutes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "teamId",
+          "roles"
+        ],
+        "title": "SeriesTeam"
+      },
+      "ServiceGroupInput": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "campusId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Campusid"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "campusId",
+          "name"
+        ],
+        "title": "ServiceGroupInput"
+      },
+      "ServiceGroupResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "campusId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Campusid"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "campusId",
+          "name"
+        ],
+        "title": "ServiceGroupResponse"
+      },
       "SetPrimaryCampusRequest": {
         "properties": {
           "primaryCampusId": {
@@ -3983,6 +8129,408 @@
         ],
         "title": "SetPrimaryCampusRequest"
       },
+      "StaffInput": {
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Userid"
+          },
+          "teamId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Teamid"
+          },
+          "ministryId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ministryid"
+          },
+          "roleIds": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Roleids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "userId"
+        ],
+        "title": "StaffInput"
+      },
+      "StaffOptOutInput": {
+        "properties": {
+          "campusEventId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Campuseventid"
+          },
+          "recurringEventId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recurringeventid"
+          },
+          "teamRoleId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Teamroleid"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "title": "StaffOptOutInput"
+      },
+      "StaffOptOutResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "staffAssignmentId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Staffassignmentid"
+          },
+          "campusEventId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Campuseventid"
+          },
+          "recurringEventId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recurringeventid"
+          },
+          "teamRoleId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Teamroleid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "staffAssignmentId",
+          "campusEventId",
+          "recurringEventId",
+          "teamRoleId"
+        ],
+        "title": "StaffOptOutResponse"
+      },
+      "StaffResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Userid"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "teamId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Teamid"
+          },
+          "ministryId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ministryid"
+          },
+          "roleIds": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Roleids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "userId",
+          "name",
+          "teamId",
+          "ministryId",
+          "roleIds"
+        ],
+        "title": "StaffResponse"
+      },
+      "StaffScheduleItem": {
+        "properties": {
+          "seriesId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Seriesid"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "occurrenceAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Occurrenceat"
+          },
+          "eventId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eventid"
+          },
+          "teamId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Teamid"
+          },
+          "roleIds": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Roleids"
+          },
+          "floating": {
+            "type": "boolean",
+            "title": "Floating"
+          },
+          "optedOut": {
+            "type": "boolean",
+            "title": "Optedout"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seriesId",
+          "title",
+          "occurrenceAt",
+          "eventId",
+          "teamId",
+          "roleIds",
+          "floating",
+          "optedOut"
+        ],
+        "title": "StaffScheduleItem"
+      },
+      "SyncSeriesInput": {
+        "properties": {
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expectedrevision"
+          }
+        },
+        "type": "object",
+        "required": [
+          "expectedRevision"
+        ],
+        "title": "SyncSeriesInput"
+      },
+      "TeamDetailResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "ministryId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Ministryid"
+          },
+          "ministryName": {
+            "type": "string",
+            "title": "Ministryname"
+          },
+          "schedulingLevel": {
+            "type": "string",
+            "enum": [
+              "basic",
+              "standard",
+              "team_roles",
+              "detailed"
+            ],
+            "title": "Schedulinglevel"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/TeamMemberResponse"
+            },
+            "type": "array",
+            "title": "Members"
+          },
+          "plannedEventCount": {
+            "type": "integer",
+            "title": "Plannedeventcount"
+          },
+          "staffCount": {
+            "type": "integer",
+            "title": "Staffcount"
+          },
+          "requirementCount": {
+            "type": "integer",
+            "title": "Requirementcount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "ministryId",
+          "ministryName",
+          "schedulingLevel",
+          "members",
+          "plannedEventCount",
+          "staffCount",
+          "requirementCount"
+        ],
+        "title": "TeamDetailResponse"
+      },
+      "TeamMemberResponse": {
+        "properties": {
+          "teamMembershipId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Teammembershipid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Userid"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "avatarUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatarurl"
+          },
+          "requirementsUnmet": {
+            "type": "integer",
+            "title": "Requirementsunmet"
+          }
+        },
+        "type": "object",
+        "required": [
+          "teamMembershipId",
+          "userId",
+          "name",
+          "avatarUrl",
+          "requirementsUnmet"
+        ],
+        "title": "TeamMemberResponse"
+      },
       "TeamPermissionSnapshot": {
         "properties": {
           "permissions": {
@@ -3998,6 +8546,142 @@
           "permissions"
         ],
         "title": "TeamPermissionSnapshot"
+      },
+      "TeamRequirementInput": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "background_check",
+              "audition",
+              "interview",
+              "training",
+              "reference",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Description",
+            "default": ""
+          },
+          "blocking": {
+            "type": "boolean",
+            "title": "Blocking",
+            "default": true
+          },
+          "validForDays": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 3650.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validfordays"
+          },
+          "applyToExisting": {
+            "type": "boolean",
+            "title": "Applytoexisting",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "name"
+        ],
+        "title": "TeamRequirementInput"
+      },
+      "TeamRequirementResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "teamId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Teamid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "background_check",
+              "audition",
+              "interview",
+              "training",
+              "reference",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "blocking": {
+            "type": "boolean",
+            "title": "Blocking"
+          },
+          "validForDays": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validfordays"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "teamId",
+          "kind",
+          "name",
+          "description",
+          "blocking",
+          "validForDays"
+        ],
+        "title": "TeamRequirementResponse"
+      },
+      "TeamResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "TeamResponse"
       },
       "TeamRoleResponse": {
         "properties": {
@@ -4494,6 +9178,13 @@
               }
             ],
             "title": "Conflictconfirmedat"
+          },
+          "secondaryRoleNames": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Secondaryrolenames"
           }
         },
         "type": "object",
@@ -4505,6 +9196,36 @@
           "conflictConfirmedAt"
         ],
         "title": "VolunteerAssignmentResponse"
+      },
+      "VolunteerChoice": {
+        "properties": {
+          "teamId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Teamid"
+          },
+          "teamMembershipId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Teammembershipid"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "requirementsUnmet": {
+            "type": "integer",
+            "title": "Requirementsunmet",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "teamId",
+          "teamMembershipId",
+          "name"
+        ],
+        "title": "VolunteerChoice"
       },
       "VolunteerRequestResponse": {
         "properties": {
@@ -4727,6 +9448,25 @@
         ],
         "title": "VolunteerRequestRosterResponse"
       },
+      "VolunteerResponseInput": {
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "title": "VolunteerResponseInput",
+        "description": "An optional note a volunteer leaves with their answer."
+      },
       "WallClockDateTime": {
         "properties": {
           "local": {
@@ -4775,6 +9515,18 @@
             "type": "integer",
             "minimum": 1.0,
             "title": "Count"
+          },
+          "roleId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roleid"
           }
         },
         "type": "object",

@@ -44,6 +44,9 @@ describe("ChurchPicker", () => {
 				{
 					id: "single-campus",
 					name: "Main Campus",
+					avatarUrl: "https://images.test/campus.png",
+					campusType: "physical" as const,
+					isPrimary: false,
 					location: location({
 						addressLine1: "100 Main Street",
 						city: "Franklin",
@@ -54,13 +57,48 @@ describe("ChurchPicker", () => {
 				},
 			]),
 			church("Double", [
-				{ id: "north", name: "North Campus", location: location({ city: "Nashville" }) },
-				{ id: "south", name: "South Campus", location: location({ city: "Franklin" }) },
+				{
+					id: "north",
+					name: "North Campus",
+					avatarUrl: "https://images.test/campus.png",
+					campusType: "physical" as const,
+					isPrimary: false,
+					location: location({ city: "Nashville" }),
+				},
+				{
+					id: "south",
+					name: "South Campus",
+					avatarUrl: "https://images.test/campus.png",
+					campusType: "physical" as const,
+					isPrimary: false,
+					location: location({ city: "Franklin" }),
+				},
 			]),
 			church("Many", [
-				{ id: "one", name: "Hidden One", location: location() },
-				{ id: "two", name: "Hidden Two", location: location() },
-				{ id: "three", name: "Hidden Three", location: location() },
+				{
+					id: "one",
+					name: "Hidden One",
+					avatarUrl: "https://images.test/campus.png",
+					campusType: "physical" as const,
+					isPrimary: false,
+					location: location(),
+				},
+				{
+					id: "two",
+					name: "Hidden Two",
+					avatarUrl: "https://images.test/campus.png",
+					campusType: "physical" as const,
+					isPrimary: false,
+					location: location(),
+				},
+				{
+					id: "three",
+					name: "Hidden Three",
+					avatarUrl: "https://images.test/campus.png",
+					campusType: "physical" as const,
+					isPrimary: false,
+					location: location(),
+				},
 			]),
 		]
 
@@ -69,7 +107,6 @@ describe("ChurchPicker", () => {
 				<ChurchPicker
 					churches={churches}
 					eventCountByChurchId={{ Double: 2, Single: 1 }}
-					hasNoEvents={false}
 					isError={false}
 					isLoading={false}
 				/>
@@ -87,7 +124,14 @@ describe("ChurchPicker", () => {
 	})
 
 	it("collapses four or more ministry teams into a localized count", () => {
-		const campus = { id: "main", name: "Main", location: location() }
+		const campus = {
+			id: "main",
+			name: "Main",
+			avatarUrl: "https://images.test/campus.png",
+			campusType: "physical" as const,
+			isPrimary: false,
+			location: location(),
+		}
 		const churches: ChurchPickerProps["churches"] = [
 			church(
 				"Named teams",
@@ -96,10 +140,11 @@ describe("ChurchPicker", () => {
 					{
 						id: "ministry-one",
 						name: "Worship",
+						schedulingLevel: "basic",
 						teams: [
-							{ id: "one", name: "One" },
-							{ id: "two", name: "Two" },
-							{ id: "three", name: "Three" },
+							{ id: "one", name: "One", memberCount: 0 },
+							{ id: "two", name: "Two", memberCount: 0 },
+							{ id: "three", name: "Three", memberCount: 0 },
 						],
 					},
 				],
@@ -111,11 +156,12 @@ describe("ChurchPicker", () => {
 					{
 						id: "ministry-two",
 						name: "Kids",
+						schedulingLevel: "basic",
 						teams: [
-							{ id: "four", name: "Hidden Four" },
-							{ id: "five", name: "Hidden Five" },
-							{ id: "six", name: "Hidden Six" },
-							{ id: "seven", name: "Hidden Seven" },
+							{ id: "four", name: "Hidden Four", memberCount: 0 },
+							{ id: "five", name: "Hidden Five", memberCount: 0 },
+							{ id: "six", name: "Hidden Six", memberCount: 0 },
+							{ id: "seven", name: "Hidden Seven", memberCount: 0 },
 						],
 					},
 				],
@@ -127,7 +173,6 @@ describe("ChurchPicker", () => {
 				<ChurchPicker
 					churches={churches}
 					eventCountByChurchId={{}}
-					hasNoEvents={false}
 					isError={false}
 					isLoading={false}
 				/>

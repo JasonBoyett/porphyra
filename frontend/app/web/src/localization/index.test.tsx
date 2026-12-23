@@ -259,7 +259,6 @@ describe("named localization scopes", () => {
 					<ChurchPicker
 						churches={churches}
 						eventCountByChurchId={{}}
-						hasNoEvents={false}
 						isError={false}
 						isLoading={false}
 					/>

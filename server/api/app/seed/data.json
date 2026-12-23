@@ -19,14 +19,7 @@
             "countryCode": "US",
             "timeZone": "America/Chicago"
           },
-          "type": "PHYSICAL",
-          "recurringServices": [
-            {
-              "name": "Sunday Worship Service",
-              "weekday": "SUNDAY",
-              "localStartTime": "10:00"
-            }
-          ]
+          "type": "PHYSICAL"
         },
         {
           "name": "Eastside",
@@ -38,28 +31,14 @@
             "countryCode": "US",
             "timeZone": "America/Chicago"
           },
-          "type": "PHYSICAL",
-          "recurringServices": [
-            {
-              "name": "Sunday Worship Service",
-              "weekday": "SUNDAY",
-              "localStartTime": "10:00"
-            }
-          ]
+          "type": "PHYSICAL"
         },
         {
           "name": "Grace Harbor Online",
           "type": "ONLINE",
           "location": {
             "timeZone": "America/Chicago"
-          },
-          "recurringServices": [
-            {
-              "name": "Online Worship Gathering",
-              "weekday": "SUNDAY",
-              "localStartTime": "10:00"
-            }
-          ]
+          }
         },
         {
           "name": "Church Office",
@@ -71,8 +50,7 @@
             "postalCode": "37219",
             "countryCode": "US",
             "timeZone": "America/Chicago"
-          },
-          "recurringServices": []
+          }
         },
         {
           "name": "Harbor Ministry Centre",
@@ -84,8 +62,7 @@
             "postalCode": "M5V 1Z7",
             "countryCode": "CA",
             "timeZone": "America/Toronto"
-          },
-          "recurringServices": []
+          }
         }
       ],
       "ministries": [
@@ -94,14 +71,16 @@
           "teams": [
             "Toddlers",
             "Fourth Grade"
-          ]
+          ],
+          "schedulingLevel": "standard"
         },
         {
           "name": "Music",
           "teams": [
             "Band",
             "Choir"
-          ]
+          ],
+          "schedulingLevel": "detailed"
         }
       ],
       "volunteers": [
@@ -166,6 +145,18 @@
           ]
         },
         {
+          "name": "Event Viewer",
+          "permissions": [
+            "events.view"
+          ],
+          "assignments": [
+            {
+              "member": "Elijah Foster",
+              "campus": "Downtown"
+            }
+          ]
+        },
+        {
           "name": "Band Coordinator",
           "permissions": [
             "schedule.manage"
@@ -189,7 +180,8 @@
             "durationMinutes": 75,
             "occurrence": -1
           },
-          "ministries": []
+          "ministries": [],
+          "seriesKey": "Downtown"
         },
         {
           "title": "Sunday Worship Service",
@@ -320,10 +312,469 @@
                 }
               ]
             }
+          ],
+          "seriesKey": "Downtown"
+        }
+      ],
+      "primaryCampus": "Downtown",
+      "recurringEvents": [
+        {
+          "key": "Downtown",
+          "revision": 2,
+          "previousChanges": {
+            "description": "A weekly gathering for worship.",
+            "duration_minutes": 60
+          },
+          "campus": "Downtown",
+          "title": "Sunday Worship Service",
+          "startDate": "2025-01-05",
+          "startsAt": "10:00",
+          "durationMinutes": 75,
+          "recurrence": {
+            "freq": "WEEKLY",
+            "interval": 1,
+            "byday": [
+              "SU"
+            ]
+          },
+          "teams": [
+            {
+              "ministry": "Music",
+              "name": "Band",
+              "callTimeOffsetMinutes": -90,
+              "notes": [
+                "Meet in the green room for soundcheck."
+              ],
+              "roles": {
+                "Worship leader": {
+                  "emoji": "🎤",
+                  "count": 1
+                },
+                "Keys": {
+                  "emoji": "🎹",
+                  "count": 1
+                },
+                "Guitar": {
+                  "emoji": "🎸",
+                  "count": 1
+                },
+                "Sound": {
+                  "emoji": "🎚️",
+                  "count": 1
+                }
+              }
+            },
+            {
+              "ministry": "Music",
+              "name": "Choir",
+              "callTimeOffsetMinutes": -60,
+              "notes": [
+                "Warm up in the choir room before soundcheck."
+              ],
+              "roles": {
+                "Choir director": {
+                  "emoji": "🎼",
+                  "count": 1
+                },
+                "Soprano": {
+                  "emoji": "🎶",
+                  "count": 2
+                },
+                "Alto": {
+                  "emoji": "🎶",
+                  "count": 2
+                }
+              }
+            },
+            {
+              "ministry": "Kids",
+              "name": "Toddlers",
+              "callTimeOffsetMinutes": -45,
+              "notes": [
+                "Prepare the toddler room before families arrive."
+              ],
+              "roles": {
+                "Room lead": {
+                  "emoji": "🧸",
+                  "count": 1
+                },
+                "Caregiver": {
+                  "emoji": "🫶",
+                  "count": 2
+                }
+              }
+            },
+            {
+              "ministry": "Kids",
+              "name": "Fourth Grade",
+              "callTimeOffsetMinutes": null,
+              "notes": [
+                "Review the lesson and prepare activity supplies."
+              ],
+              "roles": {
+                "Teacher": {
+                  "emoji": "📚",
+                  "count": 1
+                },
+                "Assistant": {
+                  "emoji": "✏️",
+                  "count": 1
+                }
+              }
+            }
+          ],
+          "description": "A weekly gathering for worship, teaching, and community.",
+          "group": "sunday"
+        },
+        {
+          "key": "Eastside",
+          "campus": "Eastside",
+          "title": "Sunday Worship Service",
+          "startDate": "2025-01-05",
+          "startsAt": "10:00",
+          "durationMinutes": 75,
+          "recurrence": {
+            "freq": "WEEKLY",
+            "interval": 1,
+            "byday": [
+              "SU"
+            ]
+          },
+          "teams": [
+            {
+              "ministry": "Music",
+              "name": "Band",
+              "callTimeOffsetMinutes": -30,
+              "roles": {
+                "Leader": {
+                  "count": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "key": "Grace Harbor Online",
+          "campus": "Grace Harbor Online",
+          "title": "Online Worship Gathering",
+          "startDate": "2025-01-05",
+          "startsAt": "10:00",
+          "durationMinutes": 75,
+          "recurrence": {
+            "freq": "WEEKLY",
+            "interval": 1,
+            "byday": [
+              "SU"
+            ]
+          },
+          "teams": [
+            {
+              "ministry": "Music",
+              "name": "Band",
+              "callTimeOffsetMinutes": -30,
+              "roles": {
+                "Leader": {
+                  "count": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "key": "kids-prep",
+          "campus": "Eastside",
+          "title": "Kids ministry prep",
+          "startDate": "2025-01-07",
+          "startsAt": "18:00",
+          "durationMinutes": 60,
+          "recurrence": {
+            "freq": "WEEKLY",
+            "interval": 1,
+            "byday": [
+              "TU"
+            ]
+          },
+          "teams": [
+            {
+              "ministry": "Kids",
+              "name": "Fourth Grade",
+              "callTimeOffsetMinutes": -15,
+              "roles": {
+                "Teacher": {
+                  "count": 1
+                },
+                "Helper": {
+                  "count": 2
+                }
+              }
+            }
+          ]
+        },
+        {
+          "key": "worship-soundcheck",
+          "campus": "Downtown",
+          "title": "Friday soundcheck",
+          "startDate": "2025-01-10",
+          "startsAt": "10:00",
+          "durationMinutes": 45,
+          "recurrence": {
+            "freq": "WEEKLY",
+            "interval": 1,
+            "byday": [
+              "FR"
+            ]
+          },
+          "teams": [
+            {
+              "ministry": "Music",
+              "name": "Band",
+              "callTimeOffsetMinutes": -15,
+              "roles": {
+                "Sound": {
+                  "count": 1
+                },
+                "Keys": {
+                  "count": 1
+                },
+                "Guitar": {
+                  "emoji": "🎸",
+                  "count": 1
+                }
+              }
+            }
+          ],
+          "exemptStaff": [
+            "Benjamin Carter"
+          ]
+        },
+        {
+          "key": "rehearsal",
+          "visibilityDays": 21,
+          "reminderDays": 14,
+          "severeDays": 7,
+          "campus": "Downtown",
+          "title": "Choir rehearsal",
+          "startDate": "2026-01-07",
+          "startsAt": "18:30",
+          "durationMinutes": 90,
+          "recurrence": {
+            "freq": "WEEKLY",
+            "interval": 2,
+            "byday": [
+              "WE"
+            ]
+          },
+          "teams": [
+            {
+              "ministry": "Music",
+              "name": "Choir",
+              "callTimeOffsetMinutes": -15,
+              "roles": {
+                "Director": {
+                  "count": 1
+                },
+                "Singer": {
+                  "count": 6
+                }
+              }
+            }
+          ]
+        },
+        {
+          "key": "leaders",
+          "reminderDays": 0,
+          "severeDays": 0,
+          "campus": "Church Office",
+          "title": "Kids ministry leaders",
+          "startDate": "2026-01-01",
+          "startsAt": "19:00",
+          "durationMinutes": 60,
+          "recurrence": {
+            "freq": "MONTHLY",
+            "interval": 1,
+            "byday": [
+              "1TH"
+            ]
+          },
+          "teams": [
+            {
+              "ministry": "Kids",
+              "name": "Toddlers",
+              "callTimeOffsetMinutes": -10,
+              "roles": {
+                "Coordinator": {
+                  "count": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "key": "sunrise",
+          "campus": "Downtown",
+          "title": "Sunday sunrise service",
+          "description": "An acoustic gathering at dawn.",
+          "startDate": "2025-01-05",
+          "startsAt": "08:00",
+          "durationMinutes": 45,
+          "recurrence": {
+            "freq": "WEEKLY",
+            "interval": 1,
+            "byday": [
+              "SU"
+            ]
+          },
+          "group": "sunday",
+          "teams": [
+            {
+              "ministry": "Music",
+              "name": "Band",
+              "callTimeOffsetMinutes": -60,
+              "notes": [],
+              "roles": {
+                "Guitar": {
+                  "emoji": "🎸",
+                  "count": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "key": "late",
+          "campus": "Downtown",
+          "title": "Sunday late service",
+          "description": "Our third gathering of the morning.",
+          "startDate": "2025-01-05",
+          "startsAt": "12:00",
+          "durationMinutes": 75,
+          "recurrence": {
+            "freq": "WEEKLY",
+            "interval": 1,
+            "byday": [
+              "SU"
+            ]
+          },
+          "group": "sunday",
+          "teams": [
+            {
+              "ministry": "Music",
+              "name": "Band",
+              "callTimeOffsetMinutes": -60,
+              "notes": [],
+              "roles": {
+                "Worship leader": {
+                  "emoji": "🎤",
+                  "count": 1
+                },
+                "Keys": {
+                  "emoji": "🎹",
+                  "count": 1
+                },
+                "Guitar": {
+                  "emoji": "🎸",
+                  "count": 1
+                }
+              }
+            }
           ]
         }
       ],
-      "primaryCampus": "Downtown"
+      "serviceGroups": [
+        {
+          "key": "sunday",
+          "campus": "Downtown",
+          "name": "Sunday gatherings"
+        }
+      ],
+      "roleAttributes": {
+        "Band": {
+          "Guitar": {
+            "location": "stage",
+            "isPrimary": true
+          },
+          "Keys": {
+            "location": "stage",
+            "isPrimary": true
+          },
+          "Worship leader": {
+            "location": "stage",
+            "isPrimary": false
+          },
+          "Sound": {
+            "location": "booth"
+          }
+        }
+      },
+      "staff": [
+        {
+          "user": "Amelia Brooks",
+          "team": "Band",
+          "roles": [
+            "Guitar",
+            "Worship leader"
+          ]
+        },
+        {
+          "user": "Benjamin Carter",
+          "ministry": "Kids"
+        }
+      ],
+      "roleRules": [
+        {
+          "sourceSeries": "worship-soundcheck",
+          "sourceTeam": "Band",
+          "sourceRole": "Guitar",
+          "targetGroup": "sunday",
+          "targetTeam": "Band",
+          "targetRole": "Guitar",
+          "kind": "includes",
+          "windowDays": 3
+        }
+      ],
+      "requirementReviewer": "A2:44 Tech",
+      "teamRequirements": [
+        {
+          "team": "Toddlers",
+          "kind": "background_check",
+          "name": "Background check",
+          "description": "Required for anyone who works with children.",
+          "validForDays": 730
+        },
+        {
+          "team": "Fourth Grade",
+          "kind": "background_check",
+          "name": "Background check",
+          "description": "Required for anyone who works with children.",
+          "validForDays": 730
+        },
+        {
+          "team": "Band",
+          "kind": "audition",
+          "name": "Audition",
+          "description": "A short audition with the worship leader."
+        }
+      ],
+      "requirementProgress": [
+        {
+          "user": "Xavier Young",
+          "team": "Toddlers",
+          "name": "Background check",
+          "status": "pending"
+        },
+        {
+          "user": "Willow Xu",
+          "team": "Fourth Grade",
+          "name": "Background check",
+          "status": "submitted"
+        },
+        {
+          "user": "Yasmin Zane",
+          "team": "Band",
+          "name": "Audition",
+          "status": "pending"
+        }
+      ]
     },
     {
       "name": "Riverstone Community Church",
@@ -339,14 +790,7 @@
             "countryCode": "US",
             "timeZone": "America/Chicago"
           },
-          "type": "PHYSICAL",
-          "recurringServices": [
-            {
-              "name": "Sunday Gathering",
-              "weekday": "SUNDAY",
-              "localStartTime": "09:30"
-            }
-          ]
+          "type": "PHYSICAL"
         }
       ],
       "ministries": [
@@ -384,7 +828,36 @@
         "Yvette York",
         "Zoe Zimmerman"
       ],
-      "primaryCampus": "Main Campus"
+      "primaryCampus": "Main Campus",
+      "recurringEvents": [
+        {
+          "key": "Main Campus",
+          "campus": "Main Campus",
+          "title": "Sunday Gathering",
+          "startDate": "2025-01-05",
+          "startsAt": "09:30",
+          "durationMinutes": 75,
+          "recurrence": {
+            "freq": "WEEKLY",
+            "interval": 1,
+            "byday": [
+              "SU"
+            ]
+          },
+          "teams": [
+            {
+              "ministry": "Hospitality",
+              "name": "Welcome Team",
+              "callTimeOffsetMinutes": -30,
+              "roles": {
+                "Leader": {
+                  "count": 1
+                }
+              }
+            }
+          ]
+        }
+      ]
     },
     {
       "name": "New Mercies Fellowship",
@@ -395,28 +868,14 @@
           "type": "ONLINE",
           "location": {
             "timeZone": "America/Chicago"
-          },
-          "recurringServices": [
-            {
-              "name": "Sunday Online Gathering",
-              "weekday": "SUNDAY",
-              "localStartTime": "18:00"
-            }
-          ]
+          }
         },
         {
           "name": "New Mercies Online Español",
           "type": "ONLINE",
           "location": {
             "timeZone": "America/Chicago"
-          },
-          "recurringServices": [
-            {
-              "name": "Reunión Dominical en Línea",
-              "weekday": "SUNDAY",
-              "localStartTime": "19:30"
-            }
-          ]
+          }
         }
       ],
       "ministries": [
@@ -454,7 +913,63 @@
         "Zara Newton",
         "Aaron Oliver"
       ],
-      "primaryCampus": "New Mercies Online"
+      "primaryCampus": "New Mercies Online",
+      "recurringEvents": [
+        {
+          "key": "New Mercies Online",
+          "campus": "New Mercies Online",
+          "title": "Sunday Online Gathering",
+          "startDate": "2025-01-05",
+          "startsAt": "18:00",
+          "durationMinutes": 75,
+          "recurrence": {
+            "freq": "WEEKLY",
+            "interval": 1,
+            "byday": [
+              "SU"
+            ]
+          },
+          "teams": [
+            {
+              "ministry": "Worship",
+              "name": "Worship Team",
+              "callTimeOffsetMinutes": -30,
+              "roles": {
+                "Leader": {
+                  "count": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "key": "New Mercies Online Español",
+          "campus": "New Mercies Online Español",
+          "title": "Reunión Dominical en Línea",
+          "startDate": "2025-01-05",
+          "startsAt": "19:30",
+          "durationMinutes": 75,
+          "recurrence": {
+            "freq": "WEEKLY",
+            "interval": 1,
+            "byday": [
+              "SU"
+            ]
+          },
+          "teams": [
+            {
+              "ministry": "Worship",
+              "name": "Worship Team",
+              "callTimeOffsetMinutes": -30,
+              "roles": {
+                "Leader": {
+                  "count": 1
+                }
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

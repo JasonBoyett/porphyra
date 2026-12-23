@@ -1,6 +1,9 @@
+from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, status
+from pydantic import Field
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
 
@@ -22,7 +25,9 @@ from app.api.v1.events.schemas import (
     VolunteerRequestResponse,
 )
 from app.auth import CurrentUser
+from app.clock import Now
 from app.db.models import (
+    AssignmentOverride,
     CampusEventTeam,
     CampusEventTeamVolunteer,
     TeamMembership,
@@ -30,13 +35,45 @@ from app.db.models import (
 )
 from app.permissions import Permission, require_action
 from app.scheduling.conflicts import get_schedule_conflicts
-from app.scheduling.roles import assign_user_to_role
+from app.scheduling.levels import rank, team_level
+from app.scheduling.requirements import unmet
+from app.scheduling.roles import assign_user_to_role, set_secondary_roles
+from app.scheduling.warnings import assignment_warnings
+from app.schemas import ApiModel
 from app.sync.audience import church_member_user_ids
 from app.sync.contracts import SyncTarget
 from app.sync.openapi import sync_tags
 from app.sync.publish import publish
 
 router = APIRouter()
+
+
+class VolunteerResponseInput(ApiModel):
+    """An optional note a volunteer leaves with their answer."""
+
+    note: str | None = Field(default=None, max_length=500)
+
+
+class SecondaryRolesInput(ApiModel):
+    role_names: list[str] = Field(max_length=10)
+
+
+class BulkResponseItem(ApiModel):
+    event_team_id: UUID
+    request_id: UUID
+
+
+class BulkResponseInput(ApiModel):
+    """Answer every request in an invitation at once, with one shared note."""
+
+    action: Literal["accept", "decline"]
+    responses: list[BulkResponseItem] = Field(min_length=1, max_length=100)
+    note: str | None = Field(default=None, max_length=500)
+
+
+class BulkResponseResult(ApiModel):
+    succeeded: list[UUID]
+    failed: list[UUID]
 
 
 def _request_response(request: VolunteerRequest) -> VolunteerRequestResponse:
@@ -93,7 +130,12 @@ def _validate_membership(
         or team_membership.church_membership.church_id
         != event_team.event_ministry.event.church_id
     ):
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT)
+        # Only team members can be scheduled. To bring someone in, invite them to
+        # the team, which also starts any joining requirements.
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail={"code": "not_a_team_member"},
+        )
     return team_membership
 
 
@@ -125,10 +167,7 @@ def _resolve_superseded_requests(
     if role is None or len(role.scheduled_users) < role.count:
         return
     for request in _terminal_requests(db, event_team.id):
-        if (
-            request.role_name == role_name
-            and request.status == "pending"
-        ):
+        if request.role_name == role_name and request.status == "pending":
             request.status = "resolved"
             db.add(request)
 
@@ -150,8 +189,7 @@ def _validate_role_capacity(
     reserved = sum(
         assignment.role_name == role_name for assignment in event_team.volunteers
     ) + sum(
-        request.role_name == role_name
-        and request.status == "pending"
+        request.role_name == role_name and request.status == "pending"
         for request in _terminal_requests(db, event_team.id)
     )
     if reserved >= role.count:
@@ -194,6 +232,8 @@ def _create_request(
     payload: AssignVolunteerRequest,
     db: DatabaseSession,
     *,
+    user_id: UUID,
+    now: datetime,
     replacing_id: UUID | None = None,
 ) -> VolunteerRequest:
     team_membership = _validate_membership(event_team, payload.team_membership_id, db)
@@ -201,11 +241,24 @@ def _create_request(
         assignment.team_membership_id == team_membership.id
         for assignment in event_team.volunteers
     ) or any(
-        request.team_membership_id == team_membership.id
-        and request.status == "pending"
+        request.team_membership_id == team_membership.id and request.status == "pending"
         for request in _terminal_requests(db, event_team.id)
     ):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT)
+    # A blocking requirement is not a click-through warning: it is resolved by
+    # completing it, or by a reviewer recording an explicit waiver.
+    blocked = unmet(db, team_membership, now=now, blocking=True)
+    if blocked:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "code": "requirements_unmet",
+                "requirements": [
+                    {"id": str(item.id), "kind": item.kind, "name": item.name}
+                    for item in blocked
+                ],
+            },
+        )
     conflicts = get_schedule_conflicts(db, event_team, team_membership)
     if conflicts and not payload.confirm_conflict:
         raise HTTPException(
@@ -224,6 +277,24 @@ def _create_request(
                 ],
             },
         )
+    warnings = assignment_warnings(
+        db, event_team, team_membership, payload.role_name, now
+    )
+    if warnings and not payload.confirm_warnings:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "code": "scheduling_warnings",
+                "warnings": [
+                    {
+                        "kind": warning.code,
+                        "message": warning.message,
+                        "commitments": warning.commitments,
+                    }
+                    for warning in warnings
+                ],
+            },
+        )
     role_emoji = _validate_role_capacity(db, event_team, role_name=payload.role_name)
     request = VolunteerRequest(
         campus_event_team_id=event_team.id,
@@ -233,6 +304,17 @@ def _create_request(
         replacing_id=replacing_id,
     )
     db.add(request)
+    if warnings:
+        db.flush()
+        for warning in warnings:
+            db.add(
+                AssignmentOverride(
+                    volunteer_request_id=request.id,
+                    kind=warning.code,
+                    user_id=user_id,
+                    reason=payload.override_reason,
+                )
+            )
     return request
 
 
@@ -296,10 +378,24 @@ def assign_volunteer(
     payload: AssignVolunteerRequest,
     db: DatabaseSession,
     user: CurrentUser,
+    now: Now,
 ) -> VolunteerRequestResponse:
     """Create a pending roster request; acceptance creates the assignment."""
+    response = request_volunteer(event_team_id, payload, db, user, now)
+    db.commit()
+    return response
+
+
+def request_volunteer(
+    event_team_id: UUID,
+    payload: AssignVolunteerRequest,
+    db: DatabaseSession,
+    user: CurrentUser,
+    now: datetime,
+) -> VolunteerRequestResponse:
+    """Validate and queue an invitation inside the caller's transaction."""
     event_team = _get_event_team(event_team_id, db, user)
-    request = _create_request(event_team, payload, db)
+    request = _create_request(event_team, payload, db, user_id=user.id, now=now)
     db.flush()
     response = publish(
         _request_response(request),
@@ -310,7 +406,6 @@ def assign_volunteer(
         targets=_request_sync_targets(request, event_team),
         session=db,
     )
-    db.commit()
     return response
 
 
@@ -326,6 +421,7 @@ def create_replacement(
     payload: AssignVolunteerRequest,
     db: DatabaseSession,
     user: CurrentUser,
+    now: Now,
 ) -> VolunteerRequestResponse:
     event_team = _get_event_team(event_team_id, db, user)
     request = db.get(VolunteerRequest, request_id)
@@ -346,7 +442,9 @@ def create_replacement(
         for candidate in event_team.volunteer_requests
     ):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT)
-    successor = _create_request(event_team, payload, db, replacing_id=request.id)
+    successor = _create_request(
+        event_team, payload, db, user_id=user.id, now=now, replacing_id=request.id
+    )
     try:
         db.flush()
     except IntegrityError as error:
@@ -375,6 +473,7 @@ def accept_volunteer_request(
     request_id: UUID,
     db: DatabaseSession,
     user: CurrentUser,
+    payload: VolunteerResponseInput | None = None,
 ) -> VolunteerAssignmentResponse:
     event_team = _get_event_team(event_team_id, db, user, action="volunteer.respond")
     request = db.get(VolunteerRequest, request_id)
@@ -412,6 +511,7 @@ def accept_volunteer_request(
         ).model_dump(mode="json")
     _resolve_superseded_requests(db, event_team, role_name=request.role_name)
     request.status = "accepted"
+    request.response_note = payload.note if payload else None
     for ancestor in ancestors:
         ancestor.status = "rejected_resolved"
         db.add(ancestor)
@@ -462,6 +562,7 @@ def decline_volunteer_request(
     request_id: UUID,
     db: DatabaseSession,
     user: CurrentUser,
+    payload: VolunteerResponseInput | None = None,
 ) -> VolunteerRequestResponse:
     event_team = _get_event_team(event_team_id, db, user, action="volunteer.respond")
     request = db.get(VolunteerRequest, request_id)
@@ -472,6 +573,7 @@ def decline_volunteer_request(
     ):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT)
     request.status = "rejected"
+    request.response_note = payload.note if payload else None
     db.add(request)
     response = publish(
         _request_response(request),
@@ -536,6 +638,7 @@ def update_volunteer_role(
     else:
         assignment.role_emoji = payload.role_emoji or None
     assignment.role_name = role_name
+    assignment.secondary_role_names = []  # Changing the main role resets extras.
     _resolve_superseded_requests(db, event_team, role_name=role_name)
     db.add(event_team)
     db.add(assignment)
@@ -678,3 +781,96 @@ def cancel_my_volunteer_assignment(
     return _drop_volunteer_assignment(
         event_team, assignment, db, cancelled_by_volunteer=True
     )
+
+
+@router.post(
+    "/volunteer-requests/respond",
+    operation_id="respondToVolunteerRequests",
+)
+def respond_to_volunteer_requests(
+    payload: BulkResponseInput,
+    db: DatabaseSession,
+    user: CurrentUser,
+) -> BulkResponseResult:
+    """Accept or decline every request in an invitation, reporting each outcome.
+
+    Responses stay per role. This is the default "accept all / decline all" path;
+    a volunteer who customizes calls the single-request routes instead.
+    """
+    answer = (
+        accept_volunteer_request
+        if payload.action == "accept"
+        else (decline_volunteer_request)
+    )
+    note = VolunteerResponseInput(note=payload.note)
+    succeeded: list[UUID] = []
+    failed: list[UUID] = []
+    for item in payload.responses:
+        try:
+            answer(item.event_team_id, item.request_id, db, user, note)
+            succeeded.append(item.request_id)
+        except HTTPException:
+            db.rollback()
+            failed.append(item.request_id)
+    return BulkResponseResult(succeeded=succeeded, failed=failed)
+
+
+@router.post(
+    "/{event_team_id}/volunteers/{volunteer_id}/secondary-roles",
+    operation_id="setVolunteerSecondaryRoles",
+    openapi_extra=sync_tags("campus-events", "campus-event-planning"),
+)
+def set_volunteer_secondary_roles(
+    event_team_id: UUID,
+    volunteer_id: UUID,
+    payload: SecondaryRolesInput,
+    db: DatabaseSession,
+    user: CurrentUser,
+) -> VolunteerAssignmentResponse:
+    """Let someone hold extra roles on their own team (the Team roles level).
+
+    Below that level a person fills one role. The team lead decides whether the
+    combination makes sense; cross-team combinations belong to Detailed.
+    """
+    event_team = _get_event_team(event_team_id, db, user)
+    assignment = db.get(CampusEventTeamVolunteer, volunteer_id)
+    if assignment is None or assignment.campus_event_team_id != event_team.id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
+    if rank(team_level(event_team.team)) < rank("team_roles"):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Raise this ministry to Team roles to assign secondary roles.",
+        )
+    try:
+        role_data = set_secondary_roles(
+            event_team.role_data,
+            primary=assignment.role_name,
+            secondary=payload.role_names,
+            user_id=assignment.team_membership.church_membership.user_id,
+        )
+    except ValueError as error:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(error)
+        ) from error
+    event_team.roles = role_data.model_dump(mode="json")
+    assignment.secondary_role_names = list(dict.fromkeys(payload.role_names))
+    db.add(event_team)
+    db.add(assignment)
+    db.flush()
+    response = publish(
+        VolunteerAssignmentResponse(
+            sync_recipient_ids=church_member_user_ids(
+                db, event_team.event_ministry.event.church_id
+            ),
+            id=assignment.id,
+            team_membership_id=assignment.team_membership_id,
+            role_name=assignment.role_name,
+            role_emoji=assignment.role_emoji,
+            conflict_confirmed_at=assignment.conflict_confirmed_at,
+            secondary_role_names=assignment.secondary_role_names,
+        ),
+        tags=("campus-events", "campus-event-planning"),
+        session=db,
+    )
+    db.commit()
+    return response

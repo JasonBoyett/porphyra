@@ -24,11 +24,7 @@ describe("resolveSeedEventTimes", () => {
 			"America/Chicago",
 			now,
 		)
-		const after = resolveSeedEventTimes(
-			{ ...sundayService, occurrence: 0 },
-			"America/Chicago",
-			now,
-		)
+		const after = resolveSeedEventTimes({ ...sundayService, occurrence: 0 }, "America/Chicago", now)
 
 		expect(before.startsAt.toISOString()).toBe("2026-03-01T16:00:00.000Z")
 		expect(after.startsAt.toISOString()).toBe("2026-03-08T15:00:00.000Z")

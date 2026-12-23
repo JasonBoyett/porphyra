@@ -15,7 +15,10 @@ export const mockOperation: ApiClientTransport["getChurchPermissions"] = async (
 
 	return {
 		churchId: input.church_id,
-		permissions: viewer.email === "dev@a244.tech" ? ["events.manage"] : [],
+		permissions:
+			viewer.email === "dev@a244.tech" || membership.administrator
+				? ["events.manage", "roles.manage", "schedule.manage"]
+				: [],
 		campuses: {},
 	}
 }

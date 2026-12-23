@@ -46,6 +46,7 @@ export const SchedulingDialog = (props: SchedulingDialogProps) => {
 		setSendingVolunteerId(volunteer.teamMembershipId)
 		const request = {
 			confirmConflict: false,
+			confirmWarnings: false,
 			roleEmoji: role.emoji,
 			roleName,
 			teamMembershipId: volunteer.teamMembershipId,

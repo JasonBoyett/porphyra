@@ -5,6 +5,17 @@
 
 import type { ApiClientTransport } from "@/api/client-types"
 
-export const mockOperation: ApiClientTransport["setPrimaryCampus"] = async () => {
-	throw new Error("Mock implementation for setPrimaryCampus is not implemented.")
+import { mockDatabase } from "../database"
+
+export const mockOperation: ApiClientTransport["setPrimaryCampus"] = async (input) => {
+	const church = mockDatabase.churches[input.church_id]
+	if (!church) throw new Error("Church not found.")
+	church.primaryCampusId = input.primaryCampusId ?? null
+
+	return {
+		id: church.id,
+		name: church.name,
+		primaryCampusId: church.primaryCampusId,
+		campuses: [],
+	}
 }
