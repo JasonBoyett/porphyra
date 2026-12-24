@@ -22,12 +22,18 @@ from app.db.models import (
 )
 from app.db.schemas import SessionTime
 from app.permissions import require_action
-from app.scheduling.event_sessions import resolved_fold
-from app.scheduling.session_teams import SeriesTeam, link_roles, validate_teams
+from app.scheduling.event_sessions import refresh_start, resolved_fold
+from app.scheduling.session_teams import (
+    SeriesTeam,
+    link_roles,
+    resolved,
+    validate_teams,
+)
 from app.scheduling.template_sync import (
     add_pending,
     apply_shifts,
     has_people,
+    match_crews,
     remove_template_sessions,
     upcoming_linked,
     update_linked,
@@ -61,7 +67,6 @@ class TemplateShift(ApiModel):
 class TemplateFields(ApiModel):
     shifts: list[TemplateShift] = Field(default_factory=list, max_length=50)
     name: str = Field(min_length=1, max_length=200)
-    # The first row is always the primary session.
     sessions: list[TemplateSlot] = Field(min_length=1, max_length=100)
 
 
@@ -70,8 +75,17 @@ class SessionTemplateDetails(TemplateFields):
     revision: int
 
 
-def template_details(template: SessionTemplate) -> SessionTemplateDetails:
-    ordered = sorted(template.sessions, key=lambda item: (not item.is_primary, item.id))
+def template_details(
+    db: DatabaseSession, template: SessionTemplate
+) -> SessionTemplateDetails:
+    ordered = sorted(
+        template.sessions,
+        key=lambda item: (
+            item.session_time.day_offset,
+            item.session_time.starts_at,
+            item.id,
+        ),
+    )
     position = {str(item.id): index for index, item in enumerate(ordered)}
     return SessionTemplateDetails(
         shifts=[
@@ -98,7 +112,9 @@ def template_details(template: SessionTemplate) -> SessionTemplateDetails:
                 day_offset=item.session_time.day_offset,
                 local_start=item.session_time.starts_at,
                 duration_minutes=item.session_time.duration_minutes,
-                teams=[SeriesTeam.model_validate(team) for team in item.teams],
+                teams=resolved(
+                    db, [SeriesTeam.model_validate(team) for team in item.teams]
+                ),
             )
             for item in ordered
         ],
@@ -176,9 +192,9 @@ def save_template(
 ) -> SessionTemplateDetails:
     membership = get_church_membership_or_404(church_id, user=user, db=db)
     require_action(membership, db, action="events.manage", church_id=church_id)
-    if not payload.name.strip() or payload.sessions[0].day_offset:
+    if not payload.name.strip() or all(slot.day_offset for slot in payload.sessions):
         raise HTTPException(
-            422, "Name the template and keep the main session on day zero."
+            422, "Name the template and keep a session on the day itself."
         )
     if payload.id:
         template = SessionTemplate.get_or_404(db, payload.id)
@@ -203,8 +219,7 @@ def save_template(
     added: list[TemplateSession] = []
     changed: list[tuple[TemplateSession, bool, list[SeriesTeam]]] = []
     saved: list[TemplateSession] = []
-    for index, slot in enumerate(payload.sessions):
-        primary = index == 0
+    for slot in payload.sessions:
         if (
             not slot.name.strip()
             or slot.local_start.tzinfo
@@ -221,8 +236,8 @@ def save_template(
         teams = [team.model_dump(mode="json") for team in slot.teams]
         if slot.id:
             item = existing.pop(slot.id, None)
-            if item is None or item.is_primary != primary:
-                raise HTTPException(422, "Unknown, repeated or reordered main session.")
+            if item is None:
+                raise HTTPException(422, "Unknown or repeated session.")
             retimed = item.timing != timing
             if (
                 retimed
@@ -230,10 +245,12 @@ def save_template(
                 or item.is_public != slot.is_public
                 or item.teams != teams
             ):
-                previous = [SeriesTeam.model_validate(team) for team in item.teams]
+                previous = resolved(
+                    db, [SeriesTeam.model_validate(team) for team in item.teams]
+                )
                 changed.append((item, retimed, previous))
         else:
-            item = TemplateSession(name=slot.name.strip(), is_primary=primary)
+            item = TemplateSession(name=slot.name.strip(), timing=timing)
             template.sessions.append(item)
             if payload.id:
                 added.append(item)
@@ -249,8 +266,18 @@ def save_template(
             raise HTTPException(
                 422, "Name each shift and use this template's sessions."
             )
-    if any(item.is_primary for item in existing.values()):
-        raise HTTPException(422, "The main session cannot be removed.")
+    crews = {
+        (index, team_id, shift.id)
+        for shift in payload.shifts
+        for index in shift.session_indexes
+        for team_id in shift.team_ids
+    }
+    if any(
+        team.shift_id and (index, team.team_id, team.shift_id) not in crews
+        for index, slot in enumerate(payload.sessions)
+        for team in slot.teams
+    ):
+        raise HTTPException(422, "A crew's setup has to be where that crew serves.")
     db.flush()
     remove_template_sessions(
         db,
@@ -262,11 +289,6 @@ def save_template(
     for item in existing.values():
         template.sessions.remove(item)
         db.delete(item)
-    if payload.update_upcoming:
-        for item, retimed, previous in changed:
-            update_linked(db, item, retimed=retimed, previous_teams=previous, now=now)
-    for item in added:
-        add_pending(db, template, item, now)
     template.shifts = [
         {
             "id": str(shift.id or uuid7()),
@@ -278,10 +300,17 @@ def save_template(
     ]
     db.add(template)
     db.flush()
+    if payload.update_upcoming:
+        match_crews(db, template, now)
+        for item, retimed, previous in changed:
+            update_linked(db, item, retimed=retimed, previous_teams=previous, now=now)
+    for item in added:
+        add_pending(db, template, item, now)
+    db.flush()
     apply_shifts(db, template, now)
     db.flush()
     response = publish(
-        template_details(template),
+        template_details(db, template),
         tags=("campus-events", "campus-event-planning"),
         recipients=church_member_user_ids(db, church_id),
         session=db,
@@ -364,14 +393,15 @@ def materialize_sessions(event: CampusEvent, series: RecurringEvent) -> None:
     event.session_template_id = template.id
     zone = ZoneInfo(event.time_zone)
     anchor = event.starts_at.astimezone(zone).date()
+    # The date was created with its opening session, perhaps at a chosen time.
+    opening, opening_slot = event.opening_session, template.opening
     for slot in template.sessions:
-        if slot.is_primary:
-            primary = event.primary_session
-            primary.name = slot.name
-            primary.is_public = slot.is_public
-            primary.origin_template_session_id = slot.id
-            if primary.session_time == slot.session_time:
-                primary.template_session_id = slot.id
+        if slot is opening_slot:
+            opening.name = slot.name
+            opening.is_public = slot.is_public
+            opening.origin_template_session_id = slot.id
+            if opening.session_time == slot.session_time:
+                opening.template_session_id = slot.id
             continue
         try:
             start, _ = slot.session_time.resolve(anchor, event.time_zone, "earlier")
@@ -389,3 +419,4 @@ def materialize_sessions(event: CampusEvent, series: RecurringEvent) -> None:
                 disambiguation=resolved_fold(local),
             )
         )
+    refresh_start(event)

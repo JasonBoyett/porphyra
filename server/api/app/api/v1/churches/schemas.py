@@ -1,5 +1,4 @@
 from datetime import time
-from typing import Literal
 from uuid import UUID
 
 from pydantic import Field, model_validator
@@ -122,7 +121,6 @@ class TeamDetailResponse(ApiModel):
     ministry_id: UUID
     ministry_name: str
     scheduling_level: SchedulingLevel
-    scheduling_unit: Literal["session", "shift"] = "session"
     members: list[TeamMemberResponse]
     planned_event_count: int
     staff_count: int
@@ -139,7 +137,3 @@ class UpdateCampusRequest(ApiModel):
     postal_code: str | None = Field(default=None, max_length=32)
     country_code: str | None = Field(default=None, min_length=2, max_length=2)
     time_zone: str | None = None
-
-
-class TeamSchedulingRequest(ApiModel):
-    scheduling_unit: Literal["session", "shift"]

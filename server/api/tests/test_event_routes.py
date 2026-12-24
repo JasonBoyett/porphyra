@@ -655,7 +655,7 @@ def test_event_sessions_move_with_the_event_and_cross_calendar_windows(set_now) 
         ).json()
         url = f"/api/v1/events/campus/{event['id']}"
         (primary,) = event["sessions"]
-        assert primary["isPrimary"] and not primary["isPublic"]
+        assert not primary["isPublic"]
         assert primary["dayOffset"] == 0 and primary["durationMinutes"] == 90
 
         def save(**changes):

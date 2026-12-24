@@ -1,4 +1,5 @@
 import type { EventCalendarResponse } from "@porphyra/frontend/api/types"
+import type { ReactNode } from "react"
 
 export type CalendarUrgency = "warning" | "severe"
 
@@ -10,6 +11,8 @@ type CalendarEntryBase = {
 	startsAt: string
 	/** One gathering for the whole church; `campusName` is where it is held. */
 	isChurchWide: boolean
+	/** Shared by every session of one larger event. Unset when it is the only one. */
+	groupKey?: string
 	/** The calendar day this entry falls on in its own campus time zone. */
 	dayKey: string
 }
@@ -40,6 +43,9 @@ export type OpenCalendarEntry = CalendarEntryBase & {
 
 export type CalendarEntry = PlannedCalendarEntry | OpenCalendarEntry
 
+/** The listed sessions of one larger event, earliest first. */
+export type CalendarEntryGroup = { key: string; sessions: CalendarEntry[] }
+
 /** What a calendar day shows as a dot, most pressing first. */
 export type CalendarDayMarker = "severe" | "warning" | "planned" | "open"
 
@@ -60,6 +66,25 @@ export type CalendarEventRowProps = {
 	churchId: string
 	entry: CalendarEntry
 	onHoverDay: (dayKey: string | null) => void
+}
+
+export type CalendarEventGroupProps = {
+	churchId: string
+	/** At least one, earliest first. */
+	sessions: CalendarEntry[]
+	defaultOpen: boolean
+	onHoverDay: (dayKey: string | null) => void
+}
+
+export type CalendarSessionRowProps = CalendarEventRowProps
+
+export type PlannedEventLinkProps = {
+	churchId: string
+	entry: PlannedCalendarEntry
+	/** The session to open. Without it, the whole event opens. */
+	sessionId?: string
+	className?: string
+	children: ReactNode
 }
 
 export type CalendarEventListProps = {

@@ -1,4 +1,5 @@
 import { teamStart } from "../event-sessions/team-start"
+import { arrivalRoster, crewRosters } from "../team-card/crew-call-times"
 import { Plus, Trash2 } from "lucide-react"
 import { useMemo, useState } from "react"
 import { toast } from "sonner"
@@ -37,19 +38,20 @@ const createRoleDraft = (role: Omit<RoleDraft, "id">): RoleDraft => ({
 
 const createInitialDraft = (props: EditTeamDialogProps) => {
 	const timeZone = props.event.timeZone
-	const serviceDate = datePartInTimeZone(new Date(teamStart(props.event, props.team)), timeZone)
+	// A crew arrives once a day, for the first session it serves.
+	const arriving = arrivalRoster(props.event, props.team)
+	const startsAt = teamStart(props.event, arriving)
+	const serviceDate = datePartInTimeZone(new Date(startsAt), timeZone)
 	const callDate =
-		props.team.callTime === null
+		arriving.callTime === null
 			? serviceDate
-			: datePartInTimeZone(new Date(props.team.callTime), timeZone)
+			: datePartInTimeZone(new Date(arriving.callTime), timeZone)
 
 	return {
-		arrivalMode: props.team.callTime === null ? ("event-start" as const) : ("call-time" as const),
+		arrivalMode: arriving.callTime === null ? ("event-start" as const) : ("call-time" as const),
 		callDate,
-		callTime: timePartInTimeZone(
-			props.team.callTime ?? teamStart(props.event, props.team),
-			timeZone,
-		),
+		callTime: timePartInTimeZone(arriving.callTime ?? startsAt, timeZone),
+		serviceDate,
 		roles: Object.entries(props.team.roles).map(([name, role]) =>
 			createRoleDraft({
 				count: role.count,
@@ -84,8 +86,29 @@ export const EditTeamDialog = (props: EditTeamDialogProps) => {
 		roleNames.length === roles.length &&
 		new Set(roleNames).size === roleNames.length &&
 		roles.every((role) => role.count >= 1)
-	const affectedVolunteers = props.team.volunteers.filter(
-		(volunteer) => callTimeChanged || !roleNames.includes(volunteer.roleName ?? ""),
+	const isShared = (props.team.shiftSessionIds?.length ?? 0) > 1
+	const arriving = arrivalRoster(props.event, props.team)
+	const removedRoles = Object.keys(props.team.roles).filter((name) => !roleNames.includes(name))
+	const affectedElsewhere = (isShared ? crewRosters(props.event, props.team) : [])
+		.filter((roster) => roster.id !== props.team.id)
+		.flatMap((roster) =>
+			roster.volunteers.filter(
+				(volunteer) =>
+					(callTimeChanged && roster.id === arriving.id) ||
+					removedRoles.includes(volunteer.roleName ?? ""),
+			),
+		)
+	// One choice for each person covers every session the crew serves.
+	const affectedVolunteers = [
+		...props.team.volunteers.filter(
+			(volunteer) =>
+				(callTimeChanged && props.team.id === arriving.id) ||
+				!roleNames.includes(volunteer.roleName ?? ""),
+		),
+		...affectedElsewhere,
+	].filter(
+		(volunteer, index, all) =>
+			all.findIndex((other) => other.teamMembershipId === volunteer.teamMembershipId) === index,
 	)
 	const reassignmentRoleName = (currentRoleName: string | null) =>
 		roles.find((role) => role.originalName === currentRoleName)?.name ??
@@ -156,7 +179,7 @@ export const EditTeamDialog = (props: EditTeamDialogProps) => {
 						{isConfirming ? (
 							<Localized str="planning.confirmVolunteerChangesDescription" />
 						) : (
-							<Localized str="planning.editTeamDescription" />
+							<Localized str={isShared ? "crews.editHelp" : "planning.editTeamDescription"} />
 						)}
 					</DialogDescription>
 				</DialogHeader>
@@ -287,13 +310,7 @@ export const EditTeamDialog = (props: EditTeamDialogProps) => {
 											onChange={(event) => {
 												const usesDifferentDate = event.target.checked
 												setUsesDifferentCallDate(usesDifferentDate)
-												if (!usesDifferentDate)
-													setCallDate(
-														datePartInTimeZone(
-															new Date(teamStart(props.event, props.team)),
-															props.event.timeZone,
-														),
-													)
+												if (!usesDifferentDate) setCallDate(initialDraft.serviceDate)
 												setCallTimeChanged(true)
 											}}
 											type="checkbox"

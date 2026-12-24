@@ -1,7 +1,5 @@
-from datetime import datetime
 from typing import cast
 from uuid import UUID
-from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy.orm import Session, object_session
@@ -40,7 +38,7 @@ from app.db.models import (
 )
 from app.permissions import action_is_permitted, require_action
 from app.scheduling.conflicts import get_schedule_conflicts
-from app.scheduling.shifts import shift_rows
+from app.scheduling.shifts import arrival, shift_rows
 from app.schemas import EventStatus
 from app.sync.audience import church_member_user_ids
 from app.sync.openapi import sync_tags
@@ -83,34 +81,6 @@ def _eligible_volunteer(
         role_emoji=None,
         conflict_confirmed_at=None,
     )
-
-
-def _call_time(
-    db: Session | None, row: CampusEventTeam, group: UUID | None
-) -> datetime | None:
-    """A shift has one arrival a day: that of its first session on that day."""
-    if db is None or group is None:
-        return row.call_time
-    event = row.event_ministry.event
-    zone = ZoneInfo(event.time_zone)
-
-    def starts(item: CampusEventTeam) -> datetime:
-        return item.session.window(event)[0]
-
-    day = starts(row).astimezone(zone).date()
-    first = min(
-        (
-            item.event_team
-            for item in db.scalars(
-                select(VolunteerRequest).where(
-                    VolunteerRequest.invitation_group_id == group
-                )
-            ).all()
-            if starts(item.event_team).astimezone(zone).date() == day
-        ),
-        key=starts,
-    )
-    return first.call_time or starts(first)
 
 
 def _accepted_group(assignment: CampusEventTeamVolunteer) -> UUID | None:
@@ -169,9 +139,7 @@ def _request_roster_item(
         campus_name=event.campus.name,
         event_title=event.title,
         event_starts_at=event_team.session.window(event)[0],
-        call_time=_call_time(
-            object_session(request), event_team, request.invitation_group_id
-        ),
+        call_time=arrival(event_team, request.team_membership_id),
         session_name=event_team.session.name,
         invitation_group_id=request.invitation_group_id,
         also_on_session_names=_also_on(object_session(request), request)
@@ -204,9 +172,7 @@ def _my_volunteer_assignment(
         role_name=assignment.role_name,
         secondary_role_names=assignment.secondary_role_names,
         role_emoji=assignment.role_emoji,
-        call_time=_call_time(
-            object_session(assignment), event_team, _accepted_group(assignment)
-        ),
+        call_time=arrival(event_team, assignment.team_membership_id),
         session_name=event_team.session.name,
         invitation_group_id=_accepted_group(assignment),
         notes=event_team.notes,
@@ -290,11 +256,12 @@ def _planning_response(
                 teams=[
                     CampusEventTeamScheduleResponse(
                         session_id=event_team.session_id,
+                        shift_id=event_team.shift_id,
                         shift_session_ids=[
                             row.session_id for row in shift_rows(event_team)
-                        ]
-                        if event_team.team.scheduling_unit == "shift"
-                        else [],
+                        ],
+                        arrives_at=arrival(event_team),
+                        team_template_id=event_team.team_template_id,
                         id=event_team.id,
                         team_id=event_team.team_id,
                         name=event_team.team.name,

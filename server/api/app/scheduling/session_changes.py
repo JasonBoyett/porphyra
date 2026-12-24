@@ -15,6 +15,7 @@ from app.db.models import (
     EventSession,
     VolunteerRequest,
 )
+from app.scheduling.event_sessions import keep_one_on_the_day, refresh_start
 from app.scheduling.roles import assign_user_to_role
 from app.sync.contracts import SyncTarget
 from app.sync.model import SyncableApiModel
@@ -111,30 +112,39 @@ def tell_volunteers(db: Session, team: CampusEventTeam) -> None:
         )
 
 
+def delete_team(db: Session, team: CampusEventTeam) -> None:
+    """Take a team off a session, along with its invitations."""
+    tell_volunteers(db, team)
+    request_ids = [item.id for item in team.volunteer_requests]
+    for override in db.exec(
+        select(AssignmentOverride).where(
+            col(AssignmentOverride.volunteer_request_id).in_(request_ids)
+        )
+    ).all():
+        db.delete(override)
+    # Break request chains before the rows they point at are deleted.
+    for request in db.exec(
+        select(VolunteerRequest).where(
+            col(VolunteerRequest.derived_from_id).in_(request_ids)
+            | col(VolunteerRequest.replacing_id).in_(request_ids)
+        )
+    ).all():
+        request.derived_from_id = None
+        request.replacing_id = None
+        db.add(request)
+    db.flush()
+    ministry, session = team.event_ministry, team.session
+    db.delete(team)
+    db.flush()
+    db.expire(ministry, ["teams"])
+    db.expire(session, ["campus_teams"])
+
+
 def delete_session(db: Session, event: CampusEvent, session: EventSession) -> None:
     """Remove a future session along with its teams and invitations."""
+    keep_one_on_the_day(event, session)
     for team in list(session.campus_teams):
-        tell_volunteers(db, team)
-        request_ids = [item.id for item in team.volunteer_requests]
-        for override in db.exec(
-            select(AssignmentOverride).where(
-                col(AssignmentOverride.volunteer_request_id).in_(request_ids)
-            )
-        ).all():
-            db.delete(override)
-        # Break request chains before the rows they point at are deleted.
-        for request in db.exec(
-            select(VolunteerRequest).where(
-                col(VolunteerRequest.derived_from_id).in_(request_ids)
-                | col(VolunteerRequest.replacing_id).in_(request_ids)
-            )
-        ).all():
-            request.derived_from_id = None
-            request.replacing_id = None
-            db.add(request)
-        db.flush()
-        db.delete(team)
-    db.flush()
-    db.expire(session, ["campus_teams"])
+        delete_team(db, team)
     event.sessions.remove(session)
+    refresh_start(event)
     db.flush()

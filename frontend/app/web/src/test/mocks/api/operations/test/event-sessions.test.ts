@@ -9,7 +9,7 @@ import { mockOperation as setup } from "../updateCampusEventDraftStructure"
 
 afterEach(resetMockDatabase)
 
-test("a draft's primary checklist preserves the same team's rehearsal roster", async () => {
+test("a draft's opening checklist preserves the same team's rehearsal roster", async () => {
 	const team = Object.values(mockDatabase.teams)[0]
 	const ministry = mockDatabase.ministries[team.ministryId]
 	const campus = Object.values(mockDatabase.campuses).find(
@@ -36,7 +36,7 @@ test("a draft's primary checklist preserves the same team's rehearsal roster", a
 		localStart: "19:00",
 		durationMinutes: 60,
 	})
-	const rehearsal = result.sessions!.find((item) => !item.isPrimary)!
+	const rehearsal = result.sessions!.find((item) => item.name === "Rehearsal")!
 	const schedule = () => getPlanning({ event_id: event.id })
 	const eventMinistry = (await schedule()).ministries[0]
 	const request = { event_ministry_id: eventMinistry.id, teamId: team.id, sessionId: rehearsal.id }

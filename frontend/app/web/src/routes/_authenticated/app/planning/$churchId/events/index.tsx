@@ -16,6 +16,7 @@ function ChurchEventsRoute() {
 		{ church_id: churchId },
 		{ refetchInterval: seriesRefreshInterval },
 	)
+	const teamTemplates = apiClient.getTeamTemplates.useQuery({ church_id: churchId })
 	const saveSeries = apiClient.saveRecurringEvent.useMutation()
 	const editSeries = apiClient.editRecurringEvent.useMutation()
 	const saveChurchSeries = apiClient.saveChurchSeries.useMutation()
@@ -50,6 +51,7 @@ function ChurchEventsRoute() {
 					events={churchEvents}
 					isLoading={events.isLoading || recurring.isLoading}
 					recurring={recurring.data}
+					teamTemplates={teamTemplates.data}
 					recurringError={recurring.isError}
 					onSaveSeries={async (input) => {
 						await saveSeries.mutateAsync(input)

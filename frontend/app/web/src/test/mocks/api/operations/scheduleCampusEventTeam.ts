@@ -5,7 +5,7 @@
 
 import type { ApiClientTransport } from "@/api/client-types"
 import { resolveMockWallClock } from "../date-time"
-import { sessionsFor } from "../event-sessions"
+import { openingOf, sessionIdOf, sessionsFor } from "../event-sessions"
 import { mockDatabase } from "../database"
 import { requireChurchAccess, scheduledTeamResponse } from "./getCampusEventPlanning"
 
@@ -15,8 +15,7 @@ export const mockOperation: ApiClientTransport["scheduleCampusEventTeam"] = asyn
 	const event = mockDatabase.campusEvents[eventMinistry.campusEventId]
 	requireChurchAccess(event.churchId)
 	const sessions = sessionsFor(event)
-	const primaryId = sessions.find((item) => item.isPrimary)?.id
-	const sessionId = input.sessionId ?? primaryId
+	const sessionId = input.sessionId ?? openingOf(event).id
 	if (!sessions.some((item) => item.id === sessionId)) throw new Error("Session unavailable")
 	const team = mockDatabase.teams[input.teamId]
 	if (!team || team.ministryId !== eventMinistry.ministryId)
@@ -26,7 +25,7 @@ export const mockOperation: ApiClientTransport["scheduleCampusEventTeam"] = asyn
 			(item) =>
 				item.campusEventMinistryId === eventMinistry.id &&
 				item.teamId === team.id &&
-				(item.sessionId ?? primaryId) === sessionId,
+				sessionIdOf(item, event.id) === sessionId,
 		)
 	)
 		throw new Error("Mock team is already scheduled.")

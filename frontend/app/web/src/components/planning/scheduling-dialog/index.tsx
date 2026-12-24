@@ -42,9 +42,7 @@ export const SchedulingDialog = (props: SchedulingDialogProps) => {
 	if (role === undefined) return null
 
 	const isFull = role.scheduledUsers.length >= role.count
-	const session = props.event.sessions?.find((item) =>
-		team.sessionId ? item.id === team.sessionId : item.isPrimary,
-	)
+	const session = props.event.sessions?.find((item) => item.id === team.sessionId)
 	const sendRequest = async (volunteer: PlannedVolunteer) => {
 		setError(null)
 		setSendingVolunteerId(volunteer.teamMembershipId)

@@ -1,7 +1,7 @@
 import type { EventCalendarResponse } from "@porphyra/frontend/api/types"
 import { datePartInTimeZone } from "@/lib/date-time"
 import { pendingState } from "../planning/event-sessions/pending"
-import type { CalendarDayMarker, CalendarEntry } from "./types"
+import type { CalendarDayMarker, CalendarEntry, CalendarEntryGroup } from "./types"
 
 const markerRank: Record<CalendarDayMarker, number> = {
 	severe: 0,
@@ -39,11 +39,11 @@ export const buildEntries = (calendar: EventCalendarResponse, now: number): Cale
 		)
 		return happening.map((session): CalendarEntry => {
 			const startsAt = session?.startsAt ?? event.startsAt
-			const showSession =
-				session && (sessions.length > 1 || !session.isPrimary || session.name !== event.title)
+			const showSession = session && (sessions.length > 1 || session.name !== event.title)
 			return {
 				kind: "planned",
 				key: session ? `session-${session.id}` : `event-${event.id}`,
+				groupKey: sessions.length > 1 ? `event-${event.id}` : undefined,
 				eventId: event.id,
 				sessionId: showSession ? session.id : undefined,
 				sessionName: showSession && session.name !== event.title ? session.name : undefined,
@@ -61,9 +61,18 @@ export const buildEntries = (calendar: EventCalendarResponse, now: number): Cale
 		})
 	})
 
+	const occurrenceOf = (date: EventCalendarResponse["openDates"][number]) =>
+		`series-${date.seriesId}-${date.originalOccurrenceAt ?? date.startsAt}`
+	const sessionCounts = new Map<string, number>()
+	for (const date of calendar.openDates) {
+		const occurrence = occurrenceOf(date)
+		sessionCounts.set(occurrence, (sessionCounts.get(occurrence) ?? 0) + 1)
+	}
+
 	const open = calendar.openDates.map((date): CalendarEntry => ({
 		kind: "open",
-		key: `series-${date.seriesId}-${date.originalOccurrenceAt ?? date.startsAt}-${date.templateSessionId ?? ""}`,
+		groupKey: (sessionCounts.get(occurrenceOf(date)) ?? 0) > 1 ? occurrenceOf(date) : undefined,
+		key: `${occurrenceOf(date)}-${date.templateSessionId ?? ""}`,
 		originalOccurrenceAt: date.originalOccurrenceAt ?? undefined,
 		sessionName: date.sessionName ?? undefined,
 		anchorStartsAt:
@@ -84,6 +93,25 @@ export const buildEntries = (calendar: EventCalendarResponse, now: number): Cale
 	}))
 
 	return [...planned, ...open].sort(compareEntries)
+}
+
+/**
+ * Gather the sessions of one larger event, where its first entry was listed. An
+ * entry that is an event of its own stays as it is.
+ */
+export const groupEntries = (entries: CalendarEntry[]): (CalendarEntry | CalendarEntryGroup)[] => {
+	const groups = new Map<string, CalendarEntryGroup>()
+	return entries.flatMap((entry): (CalendarEntry | CalendarEntryGroup)[] => {
+		if (!entry.groupKey) return [entry]
+		const listed = groups.get(entry.groupKey)
+		if (listed) {
+			listed.sessions.push(entry)
+			return []
+		}
+		const group = { key: entry.groupKey, sessions: [entry] }
+		groups.set(group.key, group)
+		return [group]
+	})
 }
 
 /** The most pressing marker for each day that has at least one entry. */

@@ -4,8 +4,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { ComputedText, Localized, useSimpleLocalizedString } from "@/localization"
+import { Localized, useSimpleLocalizedString } from "@/localization"
 import { TemplateEditor } from "./template-editor"
+import { TemplateSummary } from "./template-summary"
 import type { SessionTemplateProps } from "./types"
 
 export function SessionTemplate({
@@ -16,6 +17,7 @@ export function SessionTemplate({
 	onLink,
 	onSave,
 	canChangeEveryCampus,
+	teamTemplates,
 }: SessionTemplateProps) {
 	const [editing, setEditing] = useState<"create" | "edit" | null>(null)
 	const [saving, setSaving] = useState(false)
@@ -110,35 +112,12 @@ export function SessionTemplate({
 						<Localized str="templates.error" />
 					</p>
 				)}
-				{linked && (
-					<ul className="divide-y">
-						{linked.sessions.map((item) => (
-							<li key={item.id} className="flex flex-wrap items-center gap-3 py-2 text-sm">
-								<span className="flex flex-col">
-									<ComputedText value={item.name} />
-									<ComputedText
-										value={church.ministries
-											.flatMap((ministry) => ministry.teams)
-											.filter((team) => item.teams?.some((t) => t.teamId === team.id))
-											.map((team) => team.name)
-											.join(", ")}
-									/>
-								</span>
-								<span className="ms-auto">
-									<Localized
-										str="templates.when"
-										values={{ offset: String(item.dayOffset), time: item.localStart.slice(0, 5) }}
-									/>
-								</span>
-								<Localized str={item.isPublic ? "sessions.public" : "sessions.internal"} />
-							</li>
-						))}
-					</ul>
-				)}
+				{linked && <TemplateSummary church={church} key={linked.id} template={linked} />}
 				{editing && onSave && (
 					<TemplateEditor
 						series={series}
 						church={church}
+						teamTemplates={teamTemplates}
 						template={editing === "edit" ? linked : undefined}
 						onClose={() => setEditing(null)}
 						onSave={onSave}

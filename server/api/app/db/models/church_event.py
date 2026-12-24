@@ -2,6 +2,7 @@ from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
 from app.db.models.event_base import _EventBase, _EventTeamBase
+from app.db.models.opening import on_the_day
 from app.db.relationships import typed_relationship
 
 if TYPE_CHECKING:
@@ -17,8 +18,8 @@ class ChurchEvent(_EventBase, table=True):
     )
 
     @property
-    def primary_session(self) -> "EventSession":
-        return next(item for item in self.sessions if item.is_primary)
+    def opening_session(self) -> "EventSession":
+        return on_the_day(self.sessions)[0]
 
     church: "Church" = typed_relationship(back_populates="church_events")
     ministries: list["ChurchEventMinistry"] = typed_relationship(

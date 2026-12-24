@@ -5,9 +5,9 @@
 
 import type { ApiClientTransport } from "@/api/client-types"
 
-import { sessionWindow, sessionsFor } from "../event-sessions"
+import { openingOf, sessionWindow, sessionsFor } from "../event-sessions"
 import { mockDatabase as db } from "../database"
-import { addSessionTeams, mainSessionTeams } from "../session-teams"
+import { addSessionTeams, openingSlot, openingTeams } from "../session-teams"
 import { resolveMockWallClock } from "../date-time"
 import { planningResponse } from "./getCampusEventPlanning"
 import { mockOperation as invite } from "./assignCampusEventVolunteer"
@@ -62,16 +62,17 @@ export const mockOperation: ApiClientTransport["saveEventOccurrence"] = async (i
 			: undefined
 		if (template && input.status !== "cancelled") {
 			event.sessionTemplateId = template.id
-			const primary = sessionsFor(event)[0]
-			event.sessions = template.sessions.map((slot, i) =>
-				i === 0
+			const opening = openingSlot(template)
+			const first = sessionsFor(event)[0]
+			event.sessions = template.sessions.map((slot) =>
+				slot === opening
 					? {
-							...primary,
+							...first,
 							name: slot.name,
 							isPublic: slot.isPublic,
 							templateSessionId:
-								primary.localStart === slot.localStart.slice(0, 5) &&
-								primary.durationMinutes === (slot.durationMinutes ?? null)
+								first.localStart === slot.localStart.slice(0, 5) &&
+								first.durationMinutes === (slot.durationMinutes ?? null)
 									? slot.id
 									: null,
 						}
@@ -79,7 +80,6 @@ export const mockOperation: ApiClientTransport["saveEventOccurrence"] = async (i
 							...slot,
 							id: crypto.randomUUID(),
 							templateSessionId: slot.id,
-							isPrimary: false,
 							isPending: false,
 							durationMinutes: slot.durationMinutes ?? null,
 							...sessionWindow(event, { ...slot, disambiguation: "earlier" }),
@@ -87,13 +87,14 @@ export const mockOperation: ApiClientTransport["saveEventOccurrence"] = async (i
 			)
 		}
 		const sessions = sessionsFor(event)
+		const first = openingOf(event)
 		addSessionTeams(
 			id,
-			sessions.find((session) => session.isPrimary)!,
-			input.teams ?? mainSessionTeams(series.teams, template?.sessions[0].teams),
+			first,
+			input.teams ?? openingTeams(series.teams, template && openingSlot(template).teams),
 		)
 		for (const session of sessions) {
-			if (session.isPrimary) continue
+			if (session === first) continue
 			const slot = template?.sessions.find((item) => item.id === session.templateSessionId)
 			addSessionTeams(id, session, slot?.teams ?? [])
 		}

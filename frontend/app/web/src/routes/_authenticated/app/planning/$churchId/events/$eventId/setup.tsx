@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
 
+import { openingSession } from "@/components/planning/event-sessions/layout"
 import { useEventSessions } from "@/features/planning/use-event-sessions"
 import { EventSetup } from "@/components/planning/event-setup"
 import type { EventSetupStep } from "@/components/planning/event-setup/types"
@@ -50,7 +51,8 @@ function DraftEventSetupRoute() {
 		apiClient,
 		draft,
 		session,
-		(sessionId) => void navigate({ search: { step, session: sessionId }, resetScroll: false }),
+		// Setup lists every session on one page, so a new one needs no opening.
+		() => {},
 		manageableChurch?.campuses.some((campus) => campus.id === draft?.campusId) ?? false,
 	)
 	const isPending = updateDetails.isPending || updateStructure.isPending || publishEvent.isPending
@@ -65,11 +67,11 @@ function DraftEventSetupRoute() {
 		)
 	}
 
-	const primary = draft.sessions?.find((item) => item.isPrimary)
-	// The setup checklist edits the main session. Other rosters are managed on the planning board.
-	const primaryMinistries = draft.ministries.map((ministry) => ({
+	const opening = openingSession(draft)
+	// The setup checklist edits the session the event opens with. Other rosters are managed on the planning board.
+	const openingMinistries = draft.ministries.map((ministry) => ({
 		...ministry,
-		teams: ministry.teams.filter((team) => !team.sessionId || team.sessionId === primary?.id),
+		teams: ministry.teams.filter((team) => !team.sessionId || team.sessionId === opening?.id),
 	}))
 	const navigateToStep = (nextStep: EventSetupStep) =>
 		navigate({
@@ -82,7 +84,7 @@ function DraftEventSetupRoute() {
 		<LocalizationScope name="planning.event-setup">
 			<EventSetup
 				church={manageableChurch}
-				draft={{ ...draft, ministries: primaryMinistries }}
+				draft={{ ...draft, ministries: openingMinistries }}
 				sessions={sessions}
 				isPending={isPending}
 				mode="edit"
@@ -104,7 +106,7 @@ function DraftEventSetupRoute() {
 						ministries: ministryIds.map((ministryId) => ({
 							ministryId,
 							teamIds:
-								primaryMinistries
+								openingMinistries
 									.find((ministry) => ministry.ministryId === ministryId)
 									?.teams.map((team) => team.teamId) ?? [],
 						})),

@@ -45,6 +45,7 @@ from app.scheduling.roles import (
     ensure_team_roles,
 )
 from app.seed.schedule import resolve_seed_event_times
+from app.seed.weekend import seed_weekend
 
 
 def load_seed_data() -> dict[str, Any]:
@@ -677,6 +678,9 @@ def seed_database(db: Session, *, now: datetime | None = None) -> None:
         _seed_scheduling(db, church, church_data, series_by_key)
         _seed_requirements(db, church, church_data, now)
 
+        if "weekend" in church_data:
+            seed_weekend(db, church, church_data["weekend"], now)
+
         # Release both rolling fixtures' slots before moving either fixture. Last
         # Sunday's slot can be the very same instant as the old upcoming fixture.
         fixtures = {}
@@ -796,7 +800,7 @@ def seed_database(db: Session, *, now: datetime | None = None) -> None:
                             CampusEventTeam.campus_event_ministry_id
                             == event_ministry.id,
                             CampusEventTeam.team_id == team.id,
-                            CampusEventTeam.session_id == event.primary_session.id,
+                            CampusEventTeam.session_id == event.opening_session.id,
                         )
                     ).one_or_none()
                     call_time = event_times.call_time(
@@ -804,7 +808,7 @@ def seed_database(db: Session, *, now: datetime | None = None) -> None:
                     )
                     if event_team is None:
                         event_team = CampusEventTeam(
-                            session_id=event.primary_session.id,
+                            session_id=event.opening_session.id,
                             campus_event_ministry_id=event_ministry.id,
                             team_id=team.id,
                             call_time=call_time,

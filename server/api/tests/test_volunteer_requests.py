@@ -3,7 +3,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi import HTTPException
-from sqlmodel import Session, SQLModel, select
+from sqlmodel import Session, SQLModel, col, select
 
 from app.api.v1.events.campus.get import (
 	get_my_volunteer_assignments,
@@ -109,7 +109,10 @@ def test_changing_call_time_refreshes_accepted_volunteer_schedules(monkeypatch) 
 		with Session(engine) as db:
 			seed_database(db)
 			team = db.exec(
-				select(CampusEventTeam).join(Team).where(Team.name == "Band")
+				select(CampusEventTeam).join(Team).where(
+					Team.name == "Band",
+					col(CampusEventTeam.team_template_id).is_(None),
+				)
 			).one()
 			user = db.exec(select(User).where(User.email == "dev@a244.tech")).one()
 			request = assign_volunteer(

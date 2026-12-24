@@ -42,7 +42,6 @@ export type MockTeam = {
 	id: MockId
 	ministryId: MockId
 	name: string
-	schedulingUnit?: "session" | "shift"
 }
 
 export type MockChurchMembership = {
@@ -86,6 +85,7 @@ export type MockCampusEventMinistry = {
 }
 export type MockRoleRequirement = { emoji: string; count: number }
 export type MockCampusEventTeam = {
+	teamTemplateId?: string | null
 	sessionId?: string
 	id: MockId
 	campusEventMinistryId: MockId
@@ -117,6 +117,7 @@ export type MockVolunteerRequest = {
 export type MockDatabase = {
 	onboarding: Record<string, ApiOperationResponse<"createChurch">>
 	churchSeries?: Record<MockId, ApiOperationResponse<"saveChurchSeries"> & { churchId: MockId }>
+	teamTemplates?: Record<MockId, ApiOperationResponse<"saveTeamTemplate"> & { churchId: MockId }>
 	sessionTemplates: Record<MockId, Record<MockId, ApiOperationResponse<"saveSessionTemplate">>>
 	recurringEvents: Record<MockId, ApiOperationResponse<"saveRecurringEvent">>
 	users: Record<MockId, MockUser>

@@ -63,7 +63,6 @@ const now = Date.parse("2026-12-20T12:00:00Z")
 describe("buildEntries", () => {
 	it("drops a session that was never confirmed once its day arrives", () => {
 		const session = {
-			isPrimary: true,
 			isPublic: false,
 			isPending: false,
 			dayOffset: 0,
@@ -77,7 +76,6 @@ describe("buildEntries", () => {
 				...session,
 				id: "noon",
 				name: "Noon",
-				isPrimary: false,
 				isPending: true,
 				confirmBefore: "2026-12-24T06:00:00Z",
 				startsAt: "2026-12-24T18:00:00Z",

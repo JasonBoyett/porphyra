@@ -774,76 +774,6 @@
         ]
       }
     },
-    "/api/v1/churches/{church_id}/teams/{team_id}/scheduling": {
-      "put": {
-        "summary": "Set Team Scheduling",
-        "description": "Choose whether a team is filled by session or by whole shift.",
-        "operationId": "setTeamScheduling",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "church_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Church Id"
-            }
-          },
-          {
-            "name": "team_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Team Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TeamSchedulingRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TeamSchedulingRequest"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "x-sync-tags": [
-          "dashboard",
-          "campus-event-planning"
-        ]
-      }
-    },
     "/api/v1/invitations/": {
       "post": {
         "summary": "Create Invitation",
@@ -1218,6 +1148,175 @@
         },
         "x-sync-tags": [
           "campus-events"
+        ]
+      }
+    },
+    "/api/v1/events/team-templates/{church_id}": {
+      "get": {
+        "summary": "Get Team Templates",
+        "description": "The templates of every team this person schedules.",
+        "operationId": "getTeamTemplates",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "church_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Church Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TeamTemplateDetails"
+                  },
+                  "title": "Response Getteamtemplates"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "campus-events",
+          "campus-event-planning"
+        ]
+      },
+      "post": {
+        "summary": "Save Team Template",
+        "operationId": "saveTeamTemplate",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "church_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Church Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveTeamTemplate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamTemplateDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "campus-events",
+          "campus-event-planning"
+        ]
+      }
+    },
+    "/api/v1/events/team-templates/{church_id}/{template_id}/delete": {
+      "post": {
+        "summary": "Delete Team Template",
+        "description": "Sessions that followed it keep the setup they have.",
+        "operationId": "deleteTeamTemplate",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "church_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Church Id"
+            }
+          },
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Template Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "campus-events",
+          "campus-event-planning"
         ]
       }
     },
@@ -2955,6 +3054,266 @@
         ]
       }
     },
+    "/api/v1/events/campus/{event_id}/sessions/{session_id}/clone": {
+      "post": {
+        "summary": "Clone Campus Event Session",
+        "description": "Repeat a session with the same teams, each with the same people.",
+        "operationId": "cloneCampusEventSession",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Event Id"
+            }
+          },
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloneSession"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampusEventResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "campus-events",
+          "campus-event-planning"
+        ]
+      }
+    },
+    "/api/v1/events/campus/{event_id}/teams": {
+      "post": {
+        "summary": "Add Campus Event Team",
+        "description": "Put a team, set up from its template if one is named, on some sessions.",
+        "operationId": "addCampusEventTeam",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddEventTeam"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampusEventResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "campus-events",
+          "campus-event-planning"
+        ]
+      }
+    },
+    "/api/v1/events/campus/{event_id}/teams/copy": {
+      "post": {
+        "summary": "Copy Campus Event Teams",
+        "description": "Set sessions up with another session's teams and roles, but not its people.",
+        "operationId": "copyCampusEventTeams",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopyEventTeams"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampusEventResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "campus-events",
+          "campus-event-planning"
+        ]
+      }
+    },
+    "/api/v1/events/campus/{event_id}/teams/{event_team_id}/shift": {
+      "post": {
+        "summary": "Set Campus Event Team Shift",
+        "description": "Choose the sessions one team's crew serves, leaving other teams alone.",
+        "operationId": "setCampusEventTeamShift",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Event Id"
+            }
+          },
+          {
+            "name": "event_team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Event Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetTeamShift"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampusEventResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-sync-tags": [
+          "campus-events",
+          "campus-event-planning"
+        ]
+      }
+    },
     "/api/v1/events/campus/{event_id}/door-times/acknowledge": {
       "post": {
         "summary": "Acknowledge Door Times",
@@ -4664,6 +5023,43 @@
   },
   "components": {
     "schemas": {
+      "AddEventTeam": {
+        "properties": {
+          "teamId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Teamid"
+          },
+          "templateId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Templateid"
+          },
+          "sessionIds": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Sessionids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "teamId",
+          "sessionIds"
+        ],
+        "title": "AddEventTeam"
+      },
       "AffectedVolunteerAction": {
         "properties": {
           "assignmentId": {
@@ -5613,6 +6009,42 @@
             "type": "array",
             "title": "Shiftsessionids"
           },
+          "shiftId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shiftid"
+          },
+          "arrivesAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrivesat"
+          },
+          "teamTemplateId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Teamtemplateid"
+          },
           "sessionId": {
             "anyOf": [
               {
@@ -6398,6 +6830,40 @@
         ],
         "title": "ChurchSeriesResponse"
       },
+      "CloneSession": {
+        "properties": {
+          "localStart": {
+            "type": "string",
+            "format": "time",
+            "title": "Localstart"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "blockName": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Blockname"
+          }
+        },
+        "type": "object",
+        "required": [
+          "localStart",
+          "blockName"
+        ],
+        "title": "CloneSession"
+      },
       "ConfirmScheduleRequest": {
         "properties": {
           "teamMembershipId": {
@@ -6411,6 +6877,31 @@
           "teamMembershipId"
         ],
         "title": "ConfirmScheduleRequest"
+      },
+      "CopyEventTeams": {
+        "properties": {
+          "fromSessionId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Fromsessionid"
+          },
+          "sessionIds": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Sessionids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fromSessionId",
+          "sessionIds"
+        ],
+        "title": "CopyEventTeams"
       },
       "CreateCampusEventRequest": {
         "properties": {
@@ -7401,10 +7892,6 @@
             "type": "boolean",
             "title": "Ispublic"
           },
-          "isPrimary": {
-            "type": "boolean",
-            "title": "Isprimary"
-          },
           "isPending": {
             "type": "boolean",
             "title": "Ispending",
@@ -7480,7 +7967,6 @@
           "id",
           "name",
           "isPublic",
-          "isPrimary",
           "dayOffset",
           "localStart",
           "durationMinutes",
@@ -8986,6 +9472,75 @@
         ],
         "title": "SaveSessionTemplate"
       },
+      "SaveTeamTemplate": {
+        "properties": {
+          "teamId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Teamid"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "roles": {
+            "$ref": "#/components/schemas/RoleTemplateData"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Notes"
+          },
+          "callTimeOffsetMinutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10080.0,
+                "minimum": -10080.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calltimeoffsetminutes"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "expectedRevision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expectedrevision"
+          }
+        },
+        "type": "object",
+        "required": [
+          "teamId",
+          "name",
+          "roles"
+        ],
+        "title": "SaveTeamTemplate"
+      },
       "ScheduleMinistryRequest": {
         "properties": {
           "ministryId": {
@@ -9509,12 +10064,12 @@
             "title": "Ischurchwide",
             "default": false
           },
-          "mainSessionTeams": {
+          "openingTeams": {
             "items": {
               "$ref": "#/components/schemas/SeriesTeam"
             },
             "type": "array",
-            "title": "Mainsessionteams"
+            "title": "Openingteams"
           },
           "churchSeriesId": {
             "anyOf": [
@@ -9621,6 +10176,30 @@
             "type": "string",
             "format": "uuid",
             "title": "Teamid"
+          },
+          "templateId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Templateid"
+          },
+          "shiftId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shiftid"
           },
           "roles": {
             "$ref": "#/components/schemas/RoleTemplateData"
@@ -9775,6 +10354,32 @@
           "primaryCampusId"
         ],
         "title": "SetPrimaryCampusRequest"
+      },
+      "SetTeamShift": {
+        "properties": {
+          "sessionIds": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Sessionids"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sessionIds",
+          "name"
+        ],
+        "title": "SetTeamShift"
       },
       "ShiftInput": {
         "properties": {
@@ -10149,15 +10754,6 @@
             ],
             "title": "Schedulinglevel"
           },
-          "schedulingUnit": {
-            "type": "string",
-            "enum": [
-              "session",
-              "shift"
-            ],
-            "title": "Schedulingunit",
-            "default": "session"
-          },
           "members": {
             "items": {
               "$ref": "#/components/schemas/TeamMemberResponse"
@@ -10438,22 +11034,77 @@
         "title": "TeamRoleResponseData",
         "description": "Expose database role snapshots through the API's camel-case response model."
       },
-      "TeamSchedulingRequest": {
+      "TeamTemplateDetails": {
         "properties": {
-          "schedulingUnit": {
+          "teamId": {
             "type": "string",
-            "enum": [
-              "session",
-              "shift"
+            "format": "uuid",
+            "title": "Teamid"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "roles": {
+            "$ref": "#/components/schemas/RoleTemplateData"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Notes"
+          },
+          "callTimeOffsetMinutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10080.0,
+                "minimum": -10080.0
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Schedulingunit"
+            "title": "Calltimeoffsetminutes"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "teamName": {
+            "type": "string",
+            "title": "Teamname"
+          },
+          "ministryName": {
+            "type": "string",
+            "title": "Ministryname"
+          },
+          "upcomingCount": {
+            "type": "integer",
+            "title": "Upcomingcount"
           }
         },
         "type": "object",
         "required": [
-          "schedulingUnit"
+          "teamId",
+          "name",
+          "roles",
+          "id",
+          "revision",
+          "teamName",
+          "ministryName",
+          "upcomingCount"
         ],
-        "title": "TeamSchedulingRequest"
+        "title": "TeamTemplateDetails"
       },
       "TemplateLink": {
         "properties": {

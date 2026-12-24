@@ -73,7 +73,7 @@ def _project_dates(
         day = origin.astimezone(zone).date()
         for slot in slots or [None]:
             instant = origin
-            if slot and not slot.is_primary:
+            if slot:
                 try:
                     instant, _ = slot.session_time.resolve(
                         day, campus.time_zone, "earlier"

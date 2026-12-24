@@ -10,7 +10,7 @@ import { ComputedText, Localized, LocalizationScope } from "@/localization"
 import { DeleteConfirmation } from "../delete-confirmation"
 import { InlineRename } from "../inline-rename"
 import { StructureHeader } from "../structure-header"
-import { SchedulingUnit } from "./scheduling-unit"
+import { TeamTemplates } from "../team-templates"
 import type { TeamPageProps } from "./types"
 
 const Stat = ({
@@ -37,7 +37,14 @@ const Stat = ({
 )
 
 /** A team's home: who serves on it and what it is attached to. */
-export const TeamPage = ({ actions, church, isError, isLoading, team }: TeamPageProps) => {
+export const TeamPage = ({
+	actions,
+	church,
+	isError,
+	isLoading,
+	team,
+	templates,
+}: TeamPageProps) => {
 	const [mode, setMode] = useState<"view" | "rename" | "delete">("view")
 
 	if (isLoading) return null
@@ -112,7 +119,7 @@ export const TeamPage = ({ actions, church, isError, isLoading, team }: TeamPage
 					<Stat label="structure.team.requirementsStat" value={team.requirementCount} />
 				</section>
 
-				<SchedulingUnit onChange={actions?.onSetSchedulingUnit} unit={team.schedulingUnit} />
+				<TeamTemplates {...templates} />
 
 				<Card>
 					<CardHeader>

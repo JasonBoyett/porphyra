@@ -3,7 +3,7 @@ from typing import cast
 
 import pytest
 from fastapi import HTTPException
-from sqlmodel import Session, SQLModel, select
+from sqlmodel import Session, SQLModel, col, select
 
 from app.api.v1.events.campus.get import get_campus_event_planning
 from app.api.v1.events.campus.teams.post import update_team_role_requirements
@@ -79,12 +79,18 @@ def test_overlapping_assignment_requires_explicit_confirmation() -> None:
 			band = db.exec(
 				select(CampusEventTeam)
 				.join(Team)
-				.where(Team.name == "Band")
+				.where(
+					Team.name == "Band",
+					col(CampusEventTeam.team_template_id).is_(None),
+				)
 			).one()
 			toddlers = db.exec(
 				select(CampusEventTeam)
 				.join(Team)
-				.where(Team.name == "Toddlers")
+				.where(
+					Team.name == "Toddlers",
+					col(CampusEventTeam.team_template_id).is_(None),
+				)
 			).one()
 			user = db.exec(select(User).where(User.email == "dev@a244.tech")).one()
 			_assign_development_user(band, "Worship leader", db, user)
@@ -164,7 +170,10 @@ def test_event_team_roles_track_the_user_filling_each_requirement() -> None:
 			band = db.exec(
 				select(CampusEventTeam)
 				.join(Team)
-				.where(Team.name == "Band")
+				.where(
+					Team.name == "Band",
+					col(CampusEventTeam.team_template_id).is_(None),
+				)
 			).one()
 			user = db.exec(select(User).where(User.email == "dev@a244.tech")).one()
 			assignment = _assign_development_user(band, "Worship leader", db, user)
@@ -215,7 +224,10 @@ def test_dropping_a_volunteer_removes_them_from_the_role_roster() -> None:
 			band = db.exec(
 				select(CampusEventTeam)
 				.join(Team)
-				.where(Team.name == "Band")
+				.where(
+					Team.name == "Band",
+					col(CampusEventTeam.team_template_id).is_(None),
+				)
 			).one()
 			user = db.exec(select(User).where(User.email == "dev@a244.tech")).one()
 			assignment = _assign_development_user(band, "Worship leader", db, user)
@@ -243,7 +255,10 @@ def test_scheduling_conflicts_use_session_times_within_one_event() -> None:
 		with Session(engine) as db:
 			seed_database(db)
 			band = db.exec(
-				select(CampusEventTeam).join(Team).where(Team.name == "Band")
+				select(CampusEventTeam).join(Team).where(
+					Team.name == "Band",
+					col(CampusEventTeam.team_template_id).is_(None),
+				)
 			).one()
 			user = db.exec(select(User).where(User.email == "dev@a244.tech")).one()
 			assignment = _assign_development_user(band, "Worship leader", db, user)
@@ -252,7 +267,7 @@ def test_scheduling_conflicts_use_session_times_within_one_event() -> None:
 			session = EventSession(
 				name="Evening",
 				timing=different.model_dump(mode="json"),
-				local_day=event.primary_session.local_day,
+				local_day=event.opening_session.local_day,
 			)
 			event.sessions.append(session)
 			later_team = CampusEventTeam(
@@ -264,7 +279,7 @@ def test_scheduling_conflicts_use_session_times_within_one_event() -> None:
 			db.flush()
 			person = assignment.team_membership
 			assert not get_schedule_conflicts(db, later_team, person)
-			session.timing = dict(event.primary_session.timing)
+			session.timing = dict(event.opening_session.timing)
 			conflicts = get_schedule_conflicts(db, later_team, person)
 			assert any(conflict.event_id == event.id for conflict in conflicts)
 	finally:

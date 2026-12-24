@@ -29,6 +29,7 @@ function SeriesRoute() {
 		{ church_id: churchId },
 		{ refetchInterval: seriesRefreshInterval },
 	)
+	const teamTemplates = apiClient.getTeamTemplates.useQuery({ church_id: churchId })
 	const events = apiClient.getCampusEvents.useQuery()
 	const current = schedule.data?.series.find((item) => item.id === seriesId)
 	const templateId = current?.sessionTemplateId
@@ -69,6 +70,7 @@ function SeriesRoute() {
 			templateActions={{
 				templates: schedule.data?.templates ?? [],
 				usage: usage.data,
+				teamTemplates: teamTemplates.data,
 				canChangeEveryCampus: Boolean(churchSeries && schedule.data?.canManageTemplates),
 				onLink: async (templateId, everyCampus) => {
 					if (everyCampus && churchSeries) {

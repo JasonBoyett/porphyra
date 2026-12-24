@@ -1,5 +1,6 @@
 import type { ApiClientTransport } from "@/api/client-types"
 import { mockDatabase } from "../database"
+import { openingSlot } from "../session-teams"
 import { addPending, removeSlot, updateLinked } from "../template-sync"
 import { mockOperation as permissions } from "./getChurchPermissions"
 
@@ -13,12 +14,10 @@ export const mockOperation: ApiClientTransport["saveSessionTemplate"] = async (i
 	if (
 		!input.name.trim() ||
 		!input.sessions.length ||
-		input.sessions[0].dayOffset !== 0 ||
+		input.sessions.every((slot) => slot.dayOffset) ||
 		input.sessions.some((slot) => !slot.name.trim())
 	)
 		throw new Error("Invalid template")
-	if (previous && previous.sessions[0].id !== input.sessions[0].id)
-		throw new Error("The main session cannot be removed")
 	const id = input.id ?? crypto.randomUUID()
 	const template = {
 		id,
@@ -54,8 +53,8 @@ export const mockOperation: ApiClientTransport["saveSessionTemplate"] = async (i
 	}
 	for (const series of Object.values(mockDatabase.recurringEvents)) {
 		if (series.sessionTemplateId !== id) continue
-		series.startsAt = template.sessions[0].localStart
-		series.durationMinutes = template.sessions[0].durationMinutes
+		series.startsAt = openingSlot(template).localStart
+		series.durationMinutes = openingSlot(template).durationMinutes
 	}
 	return template
 }

@@ -6,16 +6,25 @@ import type { CampusEventPlanningWithActions } from "@/api/client"
 import type { ApiClient } from "@/api/client-types"
 import { EditEventDialog } from "@/components/planning/edit-event-dialog"
 import { PlanningScheduleBoard as PlanningScheduleBoardView } from "@/components/planning/planning-schedule-board"
+import { EventOverview } from "@/components/planning/event-overview"
+import type { SessionActions } from "@/components/planning/event-sessions/types"
+import { SessionPlan } from "@/components/planning/session-plan"
+import { TeamShift } from "@/components/planning/team-shift"
 import type { ScheduleFilter } from "@/components/planning/planning-schedule-board/types"
 import { SchedulingDialog } from "@/components/planning/scheduling-dialog"
 import { Localized, LocalizationScope, useSimpleLocalizedString } from "@/localization"
+
+/** Which part of an event is on screen. With neither, it is the whole event. */
+export type PlanningScreen = { session?: string; team?: string }
 
 export const PlanningScheduleBoard = (props: {
 	apiClient: ApiClient
 	churchId: string
 	eventId: string
 	sessionId?: string
-	onSessionChange: (sessionId: string) => void
+	/** The team, as planned for that session, whose shift is open. */
+	eventTeamId?: string
+	onOpen: (screen: PlanningScreen) => void
 	onEventChange: (churchId: string, eventId: string) => void
 }) => {
 	const { apiClient } = props
@@ -30,8 +39,10 @@ export const PlanningScheduleBoard = (props: {
 	const events = apiClient.getCampusEvents.useQuery()
 	const dashboard = apiClient.getDashboard.useQuery()
 	const permissions = apiClient.getChurchPermissions.useQuery({ church_id: props.churchId })
-	const scheduleMinistry = apiClient.scheduleCampusEventMinistry.useMutation()
-	const scheduleTeam = apiClient.scheduleCampusEventTeam.useMutation()
+	const teamTemplates = apiClient.getTeamTemplates.useQuery({ church_id: props.churchId })
+	const addTeam = apiClient.addCampusEventTeam.useMutation()
+	const copyTeams = apiClient.copyCampusEventTeams.useMutation()
+	const setTeamShift = apiClient.setCampusEventTeamShift.useMutation()
 	const updateEvent = apiClient.updateCampusEvent.useMutation()
 	const unableToSaveEvent = useSimpleLocalizedString("planning.unableToSaveEvent")
 
@@ -53,7 +64,7 @@ export const PlanningScheduleBoard = (props: {
 		apiClient,
 		event,
 		props.sessionId,
-		props.onSessionChange,
+		(session) => props.onOpen({ session }),
 		canEditEvent,
 	)
 	const { selected } = sessions
@@ -61,41 +72,41 @@ export const PlanningScheduleBoard = (props: {
 	const canSchedule =
 		permissions.data?.permissions.includes("schedule.manage") ||
 		campusAccess?.permissions.includes("schedule.manage")
+	const canScheduleTeam = (teamId: string) =>
+		(canSchedule || campusAccess?.teams[teamId]?.permissions.includes("schedule.manage")) ?? false
 	const teams =
 		event?.ministries.flatMap((eventMinistry) =>
 			eventMinistry.teams
-				.filter(
-					(team) =>
-						!selected || (team.sessionId ? team.sessionId === selected.id : selected.isPrimary),
-				)
+				.filter((team) => !selected || !team.sessionId || team.sessionId === selected.id)
 				.map((team) => ({
 					ministry: eventMinistry.name,
 					team,
 				})),
 		) ?? []
-	const availableTeams = church?.ministries.flatMap((ministry) =>
-		ministry.teams
-			.filter((team) => {
-				const canScheduleTeam =
-					canSchedule ||
-					(campusAccess?.teams[team.id]?.permissions.includes("schedule.manage") &&
-						event?.ministries.some((item) => item.ministryId === ministry.id))
-				return canScheduleTeam && !teams.some((planned) => planned.team.teamId === team.id)
-			})
-			.map((team) => ({
-				id: team.id,
-				name: team.name,
-				ministryId: ministry.id,
-				ministry: ministry.name,
-			})),
-	)
+	const availableTeams =
+		church?.ministries.flatMap((ministry) =>
+			ministry.teams
+				.filter(
+					(team) =>
+						canScheduleTeam(team.id) && !teams.some((planned) => planned.team.teamId === team.id),
+				)
+				.map((team) => ({ teamId: team.id, name: team.name, ministry: ministry.name })),
+		) ?? []
+	const teamOptions = availableTeams.flatMap((team) => [
+		...(teamTemplates.data ?? [])
+			.filter((template) => template.teamId === team.teamId)
+			.map((template) => ({ ...team, templateId: template.id, name: template.name })),
+		team,
+	])
+	// Only a single session's page offers the filters, so they hide nothing elsewhere.
 	const visibleTeams = teams.filter(
 		({ ministry: teamMinistry, team }) =>
-			(ministry === "All ministries" || teamMinistry === ministry) &&
-			(filter === "all" ||
-				(filter === "attention" && team.confirmedAt === null) ||
-				(filter === "confirmed" && team.confirmedAt !== null) ||
-				(filter === "my-teams" && team.volunteers.length > 0)),
+			(event?.sessions?.length ?? 0) > 1 ||
+			((ministry === "All ministries" || teamMinistry === ministry) &&
+				(filter === "all" ||
+					(filter === "attention" && team.confirmedAt === null) ||
+					(filter === "confirmed" && team.confirmedAt !== null) ||
+					(filter === "my-teams" && team.volunteers.length > 0))),
 	)
 	const teamsByMinistry =
 		event?.ministries
@@ -142,47 +153,84 @@ export const PlanningScheduleBoard = (props: {
 		)
 	}
 
+	const actions: SessionActions = {
+		...sessions,
+		teamOptions,
+		onAddTeam: async (input) => {
+			await addTeam.mutateAsync({ ...input, event_id: event.id })
+			setMinistry("All ministries")
+			setFilter("all")
+		},
+		onCopyTeams: async (input) => {
+			await copyTeams.mutateAsync({ ...input, event_id: event.id })
+			setMinistry("All ministries")
+			setFilter("all")
+		},
+		onSetShift: async (input) => {
+			await setTeamShift.mutateAsync({ ...input, event_id: event.id })
+		},
+	}
+	const templateNames = new Map(teamTemplates.data?.map((template) => [template.id, template.name]))
+	const openTeam = teams.find(({ team }) => team.id === props.eventTeamId)?.team
+	const rosters = {
+		event,
+		onOpenShift: (team: string) => props.onOpen({ session: selected?.id, team }),
+		onSchedule: (teamId: string, roleName: string, replacementRequestId?: string) =>
+			setRoleToSchedule({ replacementRequestId, roleName, teamId }),
+		sessions: actions,
+		templateNames,
+	}
+	const header = {
+		canEdit: canEditEvent,
+		event,
+		events: events.data ?? [],
+		onEdit: () => setIsEditingEvent(true),
+		onSelectedEventChange: selectEvent,
+		selectedEventId: props.eventId,
+	}
+	const hasSeveralSessions = (event.sessions?.length ?? 0) > 1
+
 	return (
 		<>
-			<PlanningScheduleBoardView
-				canEdit={canEditEvent}
-				sessions={{
-					...sessions,
-					availableTeams,
-					onAddTeam:
-						selected && availableTeams?.length
-							? async (team) => {
-									const ministry =
-										event.ministries.find((item) => item.ministryId === team.ministryId) ??
-										(await scheduleMinistry.mutateAsync({
-											event_id: event.id,
-											ministryId: team.ministryId,
-										}))
-									await scheduleTeam.mutateAsync({
-										event_ministry_id: ministry.id,
-										teamId: team.id,
-										sessionId: selected.id,
-									})
-									setMinistry("All ministries")
-									setFilter("all")
-								}
-							: undefined,
-				}}
-				event={event}
-				events={events.data ?? []}
-				filter={filter}
-				ministry={ministry}
-				onFilterChange={setFilter}
-				onEdit={() => setIsEditingEvent(true)}
-				onMinistryChange={setMinistry}
-				onSchedule={(teamId, roleName, replacementRequestId) =>
-					setRoleToSchedule({ replacementRequestId, roleName, teamId })
-				}
-				onSelectedEventChange={selectEvent}
-				selectedEventId={props.eventId}
-				teamsByMinistry={teamsByMinistry}
-				visibleTeamCount={visibleTeams.length}
-			/>
+			{!hasSeveralSessions ? (
+				<PlanningScheduleBoardView
+					{...header}
+					{...rosters}
+					filter={filter}
+					ministry={ministry}
+					onFilterChange={setFilter}
+					onMinistryChange={setMinistry}
+					teamsByMinistry={teamsByMinistry}
+					visibleTeamCount={visibleTeams.length}
+				/>
+			) : selected === undefined ? (
+				<EventOverview
+					{...header}
+					onOpenSession={(session) => props.onOpen({ session })}
+					sessions={actions}
+				/>
+			) : openTeam ? (
+				<TeamShift
+					event={event}
+					onBack={() => props.onOpen({ session: selected.id })}
+					onSchedule={(roleName, replacementRequestId) =>
+						rosters.onSchedule(openTeam.id, roleName, replacementRequestId)
+					}
+					onSetShift={canScheduleTeam(openTeam.teamId) ? actions.onSetShift : undefined}
+					session={selected}
+					team={openTeam}
+					templateName={
+						openTeam.teamTemplateId ? templateNames.get(openTeam.teamTemplateId) : undefined
+					}
+				/>
+			) : (
+				<SessionPlan
+					{...rosters}
+					onBack={() => props.onOpen({})}
+					session={selected}
+					teamsByMinistry={teamsByMinistry}
+				/>
+			)}
 			{isEditingEvent && canEditEvent ? (
 				<EditEventDialog
 					campuses={manageableCampuses}

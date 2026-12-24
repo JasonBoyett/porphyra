@@ -1,5 +1,6 @@
 import type { ApiOperationResponse } from "@porphyra/frontend/api/types"
 
+import type { TeamTemplatesProps } from "@/components/structure/team-templates/types"
 import type { ChurchWorkspaceChurch } from "@/components/church-workspace/types"
 
 export type TeamDetail = ApiOperationResponse<"getTeam">
@@ -8,7 +9,6 @@ export type TeamDetail = ApiOperationResponse<"getTeam">
 export type TeamPageActions = {
 	onDelete: () => Promise<void>
 	onRename: (name: string) => Promise<void>
-	onSetSchedulingUnit: (unit: TeamDetail["schedulingUnit"]) => Promise<void>
 }
 
 export type TeamPageProps = {
@@ -17,4 +17,5 @@ export type TeamPageProps = {
 	isError: boolean
 	isLoading: boolean
 	team?: TeamDetail
+	templates: TeamTemplatesProps
 }

@@ -1,4 +1,6 @@
 import { Localized } from "@/localization"
+import { groupEntries } from "./build-entries"
+import { CalendarEventGroup } from "./event-group"
 import { CalendarEventRow } from "./event-row"
 import type { CalendarEventListProps } from "./types"
 
@@ -36,14 +38,25 @@ export function CalendarEventList({
 
 	return (
 		<ul className="flex max-h-96 flex-col gap-2 overflow-y-auto p-1">
-			{entries.map((entry) => (
-				<CalendarEventRow
-					churchId={churchId}
-					entry={entry}
-					key={entry.key}
-					onHoverDay={onHoverDay}
-				/>
-			))}
+			{groupEntries(entries).map((item) =>
+				"sessions" in item ? (
+					<CalendarEventGroup
+						churchId={churchId}
+						// A month lists many events, so theirs start closed.
+						defaultOpen={hasSelectedDay}
+						key={`${item.key}-${hasSelectedDay ? "day" : "month"}`}
+						onHoverDay={onHoverDay}
+						sessions={item.sessions}
+					/>
+				) : (
+					<CalendarEventRow
+						churchId={churchId}
+						entry={item}
+						key={item.key}
+						onHoverDay={onHoverDay}
+					/>
+				),
+			)}
 		</ul>
 	)
 }

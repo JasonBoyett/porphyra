@@ -199,7 +199,7 @@ def test_a_session_still_pending_on_its_day_does_not_happen(plan, set_now) -> No
 
 
 def test_a_removed_session_stays_removed_after_later_edits(plan) -> None:
-    worship, rehearsal = plan.template["sessions"]
+    worship = plan.slot("Worship")
     removed = plan.save(sessions=[worship])
     assert removed.status_code == 200, removed.text
     # Kept on the saved date, but no longer following anything.
@@ -213,7 +213,7 @@ def test_a_removed_session_stays_removed_after_later_edits(plan) -> None:
 
 
 def test_edits_reach_linked_sessions_only_when_asked(plan) -> None:
-    worship, rehearsal = plan.template["sessions"]
+    worship, rehearsal = plan.slot("Worship"), plan.slot("Rehearsal")
     later = {**worship, "localStart": "10:15"}
     before = plan.sessions()["Worship"]["startsAt"]
 
@@ -228,7 +228,7 @@ def test_edits_reach_linked_sessions_only_when_asked(plan) -> None:
 
 
 def test_edits_leave_customized_sessions_alone(plan) -> None:
-    worship, rehearsal = plan.template["sessions"]
+    worship, rehearsal = plan.slot("Worship"), plan.slot("Rehearsal")
     own = plan.sessions()["Rehearsal"]
     plan.post(f"{plan.url}/sessions", {**own, "name": "Dress rehearsal"})
 
@@ -248,7 +248,7 @@ def test_a_detached_date_gets_no_new_sessions(plan) -> None:
 
 
 def test_removing_a_session_with_people_has_to_be_deliberate(plan) -> None:
-    worship = plan.template["sessions"][0]
+    worship = plan.slot("Worship")
     rehearsal = plan.sessions()["Rehearsal"]
     team = plan.schedule(rehearsal)
     assert plan.invite(team).status_code == 201
@@ -327,7 +327,7 @@ def _teams_on(plan, session: dict) -> list[dict]:
 
 
 def test_template_teams_are_saved_with_each_session_of_a_date(plan) -> None:
-    worship, rehearsal = plan.template["sessions"]
+    worship, rehearsal = plan.slot("Worship"), plan.slot("Rehearsal")
     plan.save(
         sessions=[
             {**worship, "teams": _serving(plan)},
@@ -367,7 +367,7 @@ def test_a_pending_session_brings_its_template_teams(plan) -> None:
 
 
 def test_removing_a_template_team_keeps_one_with_people_on_it(plan) -> None:
-    worship, rehearsal = plan.template["sessions"]
+    worship, rehearsal = plan.slot("Worship"), plan.slot("Rehearsal")
     plan.save(
         sessions=[worship, {**rehearsal, "teams": _serving(plan)}],
         updateUpcoming=True,

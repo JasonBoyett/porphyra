@@ -47,6 +47,43 @@ describe("PlanningScheduleBoard", () => {
 		expect(xhrRequest).not.toHaveBeenCalled()
 	})
 
+	const openSundayService = async () => {
+		const event = Object.values(mockDatabase.campusEvents).find(
+			(item) => item.title === "Sunday Worship Service",
+		)!
+		originalPath = window.location.pathname + window.location.search
+		window.history.replaceState({}, "", `/app/planning/${event.churchId}/events/${event.id}`)
+		rendered = await renderApplication()
+		await waitFor(() => expect(rendered?.container.textContent).toContain("Band"))
+		return event
+	}
+
+	const openEventMenu = async () => {
+		const trigger = [...rendered!.container.querySelectorAll("button")].find((item) =>
+			item.textContent?.includes("Event actions"),
+		)
+		expect(trigger).toBeDefined()
+		await act(async () => {
+			trigger!.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, button: 0 }))
+		})
+		await waitFor(() => expect(document.querySelector('[role="menu"]')).not.toBeNull())
+	}
+
+	/** Open the "…" menu of the first session whose button starts with this label. */
+	const openMenu = async (label: string) => {
+		const trigger = () => rendered!.container.querySelector(`[aria-label^="${label}"]`)
+		await waitFor(() => expect(trigger()).not.toBeNull())
+		await act(async () => {
+			trigger()!.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, button: 0 }))
+		})
+		await waitFor(() => expect(document.querySelector('[role="menu"]')).not.toBeNull())
+	}
+
+	const menuItem = (label: string) =>
+		[...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
+			(item) => item.textContent === label,
+		)
+
 	it("opens the event route directly using only the injected mock client", async () => {
 		const event = Object.values(mockDatabase.campusEvents).find(
 			(candidate) => candidate.title === "Sunday Worship Service",
@@ -63,53 +100,138 @@ describe("PlanningScheduleBoard", () => {
 		})
 	})
 
-	it("adds an internal session, follows its roster, and edits the selected session", async () => {
-		const event = Object.values(mockDatabase.campusEvents).find(
-			(item) => item.title === "Sunday Worship Service",
-		)!
-		originalPath = window.location.pathname + window.location.search
-		window.history.replaceState({}, "", `/app/planning/${event.churchId}/events/${event.id}`)
-		rendered = await renderApplication()
-		const button = (label: string) =>
-			[
-				...rendered!.container.querySelectorAll("button"),
-				...document.body.querySelectorAll("button"),
-			].find((item) => item.textContent?.trim() === label)
-		await waitFor(() => expect(button("Add session")).toBeDefined())
-		expect(rendered.container.querySelector('[aria-label="Planned teams"]')?.textContent).toContain(
-			"Band",
+	const screen = () => new URLSearchParams(window.location.search)
+	const button = (label: string) =>
+		[...rendered!.container.querySelectorAll("button")].find((item) =>
+			item.textContent?.includes(label),
 		)
-		await act(async () => button("Add session")!.click())
+	const click = async (label: string) => {
+		await waitFor(() => expect(button(label)).toBeDefined())
+		await act(async () => button(label)!.click())
+	}
+	const roster = () => rendered!.container.querySelector('[aria-label="Planned teams"]')
+
+	/** Clone the only session from the event's menu, which opens the copy. */
+	const cloneOnlySession = async () => {
+		await openEventMenu()
+		await act(async () => menuItem("Clone session")!.click())
+		const time = document.querySelector<HTMLInputElement>('[role="dialog"] [name="localStart"]')!
+		await act(async () => time.form!.requestSubmit())
+		await waitFor(() => expect(screen().get("session")).not.toBeNull())
+	}
+
+	it("keeps a single session on one page, with no sessions or shifts to manage", async () => {
+		await openSundayService()
+
+		expect(roster()?.textContent).toContain("Band")
+		expect(rendered!.container.querySelector('[aria-label="Sessions"]')).toBeNull()
+		expect(rendered!.container.textContent).not.toContain("Serve other sessions too")
+		expect(rendered!.container.textContent).not.toMatch(/(Morning|Afternoon|Evening) Band/)
+	})
+
+	it("adds a session on its own screen and fills it like the first one", async () => {
+		const event = await openSundayService()
+		await openEventMenu()
+		await act(async () => menuItem("Add session")!.click())
 		const field = (name: string) =>
 			document.querySelector<HTMLInputElement>(`[role="dialog"] [name="${name}"]`)!
-		expect(field("visibility").value).toBe("internal")
-		expect(field("dayOffset").value).toBe("0")
 		field("name").value = "Lessons learned"
-		field("dayOffset").value = "2"
+		const eventDate = field("date").value
+		field("date").value = new Date(Date.parse(eventDate) + 2 * 86_400_000)
+			.toISOString()
+			.slice(0, 10)
 		field("localStart").value = "19:00"
 		field("durationMinutes").value = "45"
-		await act(async () => button("Save")!.click())
-		const selected = () =>
-			rendered?.container.querySelector('[aria-label="Sessions"] [aria-checked="true"]')
-		await waitFor(() => expect(selected()?.textContent).toContain("Lessons learned"))
-		const session = mockDatabase.campusEvents[event.id].sessions?.find((item) => !item.isPrimary)
-		expect(session).toMatchObject({
-			dayOffset: 2,
-			localStart: "19:00",
-			durationMinutes: 45,
-			isPublic: false,
+		await act(async () => field("name").form!.requestSubmit())
+
+		const added = () =>
+			mockDatabase.campusEvents[event.id].sessions?.find((item) => item.name === "Lessons learned")
+		await waitFor(() => expect(screen().get("session")).toBe(added()?.id))
+		expect(added()).toMatchObject({ dayOffset: 2, localStart: "19:00", durationMinutes: 45 })
+		await waitFor(() =>
+			expect(rendered!.container.textContent).toContain("This session has no teams yet"),
+		)
+
+		// Fill it like the worship service, without that service's people.
+		await waitFor(() => expect(button("Add team")).toBeDefined())
+		await act(async () => {
+			button("Add team")!.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, button: 0 }))
 		})
-		expect(new URLSearchParams(window.location.search).get("session")).toBe(session?.id)
-		expect(
-			rendered.container.querySelector('[aria-label="Planned teams"]')?.textContent,
-		).not.toContain("Band")
-		await act(async () => button("Edit session")!.click())
-		field("name").value = "Volunteer debrief"
-		field("visibility").value = "public"
-		await act(async () => button("Save")!.click())
-		await waitFor(() => expect(selected()?.textContent).toContain("Volunteer debrief"))
-		expect(selected()?.textContent).toContain("Public")
-		expect(mockDatabase.campusEvents[event.id].sessions).toHaveLength(2)
+		await waitFor(() => expect(document.querySelector('[role="menu"]')).not.toBeNull())
+		const [copy] = document.querySelectorAll<HTMLElement>('[role="menuitem"]')
+		expect(copy.textContent).toContain("Band")
+		await act(async () => copy.click())
+		const copied = () =>
+			Object.values(mockDatabase.campusEventTeams).filter((team) => team.sessionId === added()?.id)
+		await waitFor(() => expect(roster()?.textContent).toContain("Band"))
+		const staffed = Object.values(mockDatabase.campusEventTeamVolunteers).map(
+			(person) => person.campusEventTeamId,
+		)
+		expect(copied().length).toBeGreaterThan(0)
+		expect(copied().some((team) => staffed.includes(team.id))).toBe(false)
+
+		// Going back up shows both sessions, each on one line.
+		await click("Sunday Worship Service")
+		await waitFor(() =>
+			expect(rendered!.container.querySelectorAll('[aria-label="Sessions"] li')).toHaveLength(2),
+		)
+		expect(screen().get("session")).toBeNull()
+	})
+
+	it("clones a service, then changes one team's shift and no other", async () => {
+		const event = await openSundayService()
+		const saved = () => mockDatabase.campusEvents[event.id]
+		await cloneOnlySession()
+
+		await waitFor(() => expect(roster()?.textContent).toContain("One invitation covers"))
+		// Planners see crews, never the internal word.
+		expect(rendered!.container.textContent).not.toMatch(/shift/i)
+		const shifts = saved().shifts ?? []
+		expect(shifts.length).toBeGreaterThan(1)
+		expect(shifts.every((shift) => shift.teamIds?.length === 1)).toBe(true)
+
+		const band = [...roster()!.querySelectorAll<HTMLElement>("[data-slot=card]")].find((card) =>
+			card.textContent?.includes("Band"),
+		)
+		expect(band!.querySelector("h3 + p")?.textContent).toMatch(/^(Morning|Afternoon|Evening) Band$/)
+		await act(async () => band!.querySelector("button")!.click())
+		await waitFor(() => expect(rendered!.container.textContent).toContain("This crew serves"))
+		const ticks = () => [
+			...rendered!.container.querySelectorAll<HTMLButtonElement>('[role="checkbox"]'),
+		]
+		// The session it was opened from always stays.
+		expect(ticks().map((tick) => [tick.dataset.state, tick.disabled])).toEqual([
+			["checked", false],
+			["checked", true],
+		])
+		await act(async () => ticks()[0].click())
+
+		await waitFor(() => expect(saved().shifts).toHaveLength(shifts.length - 1))
+		await waitFor(() => expect(ticks()[0].dataset.state).toBe("unchecked"))
+	})
+
+	it("deletes the first service while another is left, and never the last one", async () => {
+		const event = await openSundayService()
+		const sessions = () => mockDatabase.campusEvents[event.id].sessions ?? []
+		await cloneOnlySession()
+		await waitFor(() => expect(sessions()).toHaveLength(2))
+		const [first, second] = sessions()
+
+		await click("Sunday Worship Service")
+		await waitFor(() =>
+			expect(rendered!.container.querySelectorAll('[aria-label^="Options for "]')).toHaveLength(2),
+		)
+		await openMenu("Options for ")
+		await act(async () => menuItem("Delete")!.click())
+		const confirm = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')]
+		await act(async () => confirm.find((item) => item.textContent === "Delete")!.click())
+
+		await waitFor(() => expect(sessions().map((item) => item.id)).toEqual([second.id]))
+		expect(first.id).not.toBe(second.id)
+		expect(mockDatabase.campusEvents[event.id].startsAt).toBe(second.startsAt)
+		// One is left, so it is a simple event again, with nothing to delete.
+		await waitFor(() => expect(roster()).not.toBeNull())
+		expect(rendered!.container.querySelector('[aria-label="Sessions"]')).toBeNull()
 	})
 
 	it("presents church identity and campus context without redundant metadata", async () => {

@@ -269,7 +269,10 @@ def test_linked_sessions_project_across_campuses_and_snapshot_once(set_now) -> N
         ]
         assert all(item["templateSessionId"] for item in event["sessions"])
         assert len(dates()) == 1
-        template["sessions"][1]["name"] = "Band practice"
+        rehearsal = next(
+            item for item in template["sessions"] if item["name"] == "Rehearsal"
+        )
+        rehearsal["name"] = "Band practice"
         edit = {**template, "expectedRevision": template["revision"]}
         updated = client.post(endpoint, headers=headers, json=edit)
         assert updated.status_code == 200, updated.text

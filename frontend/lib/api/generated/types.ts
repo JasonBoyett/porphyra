@@ -50,6 +50,7 @@ type ApiSyncResourceActionMethod<
 			input: Omit<ApiOperationInput<TOperationId>, TBoundParameter>,
 		) => Promise<ApiOperationResponse<TOperationId>>;
 
+export type AddEventTeam = components["schemas"]["AddEventTeam"];
 export type AffectedVolunteerAction =
 	components["schemas"]["AffectedVolunteerAction"];
 export type AssignVolunteerRequest =
@@ -88,8 +89,10 @@ export type ChurchResponse = components["schemas"]["ChurchResponse"];
 export type ChurchSeriesInput = components["schemas"]["ChurchSeriesInput"];
 export type ChurchSeriesResponse =
 	components["schemas"]["ChurchSeriesResponse"];
+export type CloneSession = components["schemas"]["CloneSession"];
 export type ConfirmScheduleRequest =
 	components["schemas"]["ConfirmScheduleRequest"];
+export type CopyEventTeams = components["schemas"]["CopyEventTeams"];
 export type CreateCampusEventRequest =
 	components["schemas"]["CreateCampusEventRequest"];
 export type CreateCampusRequest = components["schemas"]["CreateCampusRequest"];
@@ -158,6 +161,7 @@ export type SaveCampusEventSessionRequest =
 	components["schemas"]["SaveCampusEventSessionRequest"];
 export type SaveEventShifts = components["schemas"]["SaveEventShifts"];
 export type SaveSessionTemplate = components["schemas"]["SaveSessionTemplate"];
+export type SaveTeamTemplate = components["schemas"]["SaveTeamTemplate"];
 export type ScheduleMinistryRequest =
 	components["schemas"]["ScheduleMinistryRequest"];
 export type ScheduleTeamRequest = components["schemas"]["ScheduleTeamRequest"];
@@ -182,6 +186,7 @@ export type SessionTemplateDetails =
 	components["schemas"]["SessionTemplateDetails"];
 export type SetPrimaryCampusRequest =
 	components["schemas"]["SetPrimaryCampusRequest"];
+export type SetTeamShift = components["schemas"]["SetTeamShift"];
 export type ShiftInput = components["schemas"]["ShiftInput"];
 export type StaffInput = components["schemas"]["StaffInput"];
 export type StaffOptOutInput = components["schemas"]["StaffOptOutInput"];
@@ -201,8 +206,7 @@ export type TeamResponse = components["schemas"]["TeamResponse"];
 export type TeamRoleResponse = components["schemas"]["TeamRoleResponse"];
 export type TeamRoleResponseData =
 	components["schemas"]["TeamRoleResponseData"];
-export type TeamSchedulingRequest =
-	components["schemas"]["TeamSchedulingRequest"];
+export type TeamTemplateDetails = components["schemas"]["TeamTemplateDetails"];
 export type TemplateLink = components["schemas"]["TemplateLink"];
 export type TemplateShift = components["schemas"]["TemplateShift"];
 export type TemplateSlot = components["schemas"]["TemplateSlot"];

@@ -13,17 +13,9 @@ from tests.test_shifts import Shifts
 def plan():
     with TestClient(app) as client:
         item = Shifts(client)
-        item.use_shifts()
-        try:
-            yield item
-        finally:
-            # API tests share one database.
-            client.put(
-                f"/api/v1/churches/{item.church['id']}"
-                f"/teams/{item.team['id']}/scheduling",
-                headers=item.headers,
-                json={"schedulingUnit": "session"},
-            )
+        saved = item.save(shifts=[{"name": "Weekend", "sessionIndexes": [0, 1]}])
+        assert saved.status_code == 200, saved.text
+        yield item
 
 
 def _invite_covers_both(plan) -> None:
@@ -35,7 +27,6 @@ def _invite_covers_both(plan) -> None:
 
 @pytest.mark.parametrize("name", ["Worship", "Rehearsal"])
 def test_a_customized_session_stays_in_its_shift(plan, name) -> None:
-    plan.save(shifts=[{"name": "Weekend", "sessionIndexes": [0, 1]}])
     session = plan.sessions()[name]
 
     renamed = plan.post(f"{plan.url}/sessions", {**session, "name": "Special"})
@@ -136,7 +127,7 @@ def _doors(plan) -> tuple[datetime, bool]:
 
 
 def test_doors_move_with_the_service_and_say_so(plan) -> None:
-    worship, rehearsal = plan.template["sessions"]
+    worship, rehearsal = plan.slot("Worship"), plan.slot("Rehearsal")
     event = plan.client.get(plan.url, headers=plan.headers).json()
     start = datetime.fromisoformat(event["startsAt"])
     zone_start = plan.sessions()["Worship"]["localStart"]

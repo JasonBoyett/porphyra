@@ -124,6 +124,7 @@ def _update_event_details(
     # An omitted or unchanged door time was not chosen again, so it keeps moving
     # with the service. An explicit null clears it.
     previous_start = event.starts_at
+    doors_moved = event.doors_moved
     chosen_doors = {}
     for field in ("building_opens_at", "public_doors_at"):
         if field not in payload.model_fields_set:
@@ -134,18 +135,21 @@ def _update_event_details(
     previous = {item.id: item.window(event)[0] for item in event.sessions}
     event.campus_id = campus.id
     event.campus = campus
-    if event.primary_session.name == event.title:
-        event.primary_session.name = payload.title
+    for item in event.sessions:
+        if item.name == event.title:
+            item.name = payload.title
     event.title = payload.title
     event.description = payload.description
     event.time_zone = time_zone
-    previous_timing = event.primary_session.session_time
+    opening = event.opening_session
+    previous_timing = opening.session_time
     event.starts_at = starts_at
     event.ends_at = ends_at
     try:
-        sync_event_sessions(event)
+        sync_event_sessions(event, opening)
     except ValueError as error:
         raise HTTPException(422, str(error)) from error
+    event.doors_moved = doors_moved
     if chosen_doors:
         event.doors_moved = False
     else:
@@ -154,8 +158,8 @@ def _update_event_details(
         event.set_building_opens_at(chosen_doors["building_opens_at"])
     if "public_doors_at" in chosen_doors:
         event.set_public_doors_at(chosen_doors["public_doors_at"])
-    if event.primary_session.session_time != previous_timing:
-        event.primary_session.template_session_id = None
+    if opening.session_time != previous_timing:
+        opening.template_session_id = None
     for item in event.sessions:
         shift = item.window(event)[0] - previous[item.id]
         retime_session_teams(
@@ -386,7 +390,7 @@ def update_campus_event_draft_structure(
     for ministry_id, event_ministry in existing.items():
         if ministry_id not in ministry_ids:
             if any(
-                team.session_id != event.primary_session.id
+                team.session_id != event.opening_session.id
                 for team in event_ministry.teams
             ):
                 raise HTTPException(
@@ -404,7 +408,7 @@ def update_campus_event_draft_structure(
         retained = {
             item.team_id: item
             for item in event_ministry.teams
-            if item.session_id == event.primary_session.id
+            if item.session_id == event.opening_session.id
         }
         selected_ids = {team.id for team in teams}
         for team_id, snapshot in retained.items():
@@ -415,7 +419,7 @@ def update_campus_event_draft_structure(
                 continue
             db.add(
                 CampusEventTeam(
-                    session_id=event.primary_session.id,
+                    session_id=event.opening_session.id,
                     campus_event_ministry_id=event_ministry.id,
                     team_id=team.id,
                 )

@@ -188,11 +188,13 @@ describe("SeriesDetails template removal", () => {
 			series: { ...series, sessionTemplateId: template.id },
 			templateActions: { templates: [template], usage, onLink: vi.fn(), onSave },
 		})
-		act(() => button("Edit shared template")?.click())
-		const removeButtons = [...document.body.querySelectorAll("button")].filter(
-			(item) => item.textContent === "Remove session",
+		act(() => button("Edit template")?.click())
+		act(() =>
+			[...editorDialog()!.querySelectorAll<HTMLButtonElement>("button[aria-pressed]")]
+				.find((card) => card.textContent?.includes("12:00"))
+				?.click(),
 		)
-		act(() => removeButtons[0]?.click())
+		act(() => button("Remove session")?.click())
 
 		const checkbox = document.body.querySelector<HTMLButtonElement>("#remove-saved-noon")
 		expect(editorDialog()?.textContent).toContain("People are scheduled")

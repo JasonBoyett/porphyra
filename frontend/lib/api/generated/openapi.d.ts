@@ -184,26 +184,6 @@ export interface paths {
         patch: operations["renameTeam"];
         trace?: never;
     };
-    "/api/v1/churches/{church_id}/teams/{team_id}/scheduling": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Set Team Scheduling
-         * @description Choose whether a team is filled by session or by whole shift.
-         */
-        put: operations["setTeamScheduling"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/invitations/": {
         parameters: {
             query?: never;
@@ -324,6 +304,47 @@ export interface paths {
          */
         put: operations["linkSessionTemplate"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/team-templates/{church_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Team Templates
+         * @description The templates of every team this person schedules.
+         */
+        get: operations["getTeamTemplates"];
+        put?: never;
+        /** Save Team Template */
+        post: operations["saveTeamTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/team-templates/{church_id}/{template_id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete Team Template
+         * @description Sessions that followed it keep the setup they have.
+         */
+        post: operations["deleteTeamTemplate"];
         delete?: never;
         options?: never;
         head?: never;
@@ -911,6 +932,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/events/campus/{event_id}/sessions/{session_id}/clone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Clone Campus Event Session
+         * @description Repeat a session with the same teams, each with the same people.
+         */
+        post: operations["cloneCampusEventSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/campus/{event_id}/teams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Campus Event Team
+         * @description Put a team, set up from its template if one is named, on some sessions.
+         */
+        post: operations["addCampusEventTeam"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/campus/{event_id}/teams/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Copy Campus Event Teams
+         * @description Set sessions up with another session's teams and roles, but not its people.
+         */
+        post: operations["copyCampusEventTeams"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/campus/{event_id}/teams/{event_team_id}/shift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Campus Event Team Shift
+         * @description Choose the sessions one team's crew serves, leaving other teams alone.
+         */
+        post: operations["setCampusEventTeamShift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/events/campus/{event_id}/door-times/acknowledge": {
         parameters: {
             query?: never;
@@ -1449,6 +1550,18 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AddEventTeam */
+        AddEventTeam: {
+            /**
+             * Teamid
+             * Format: uuid
+             */
+            teamId: string;
+            /** Templateid */
+            templateId?: string | null;
+            /** Sessionids */
+            sessionIds: string[];
+        };
         /** AffectedVolunteerAction */
         AffectedVolunteerAction: {
             /**
@@ -1806,6 +1919,12 @@ export interface components {
         CampusEventTeamScheduleResponse: {
             /** Shiftsessionids */
             shiftSessionIds?: string[];
+            /** Shiftid */
+            shiftId?: string | null;
+            /** Arrivesat */
+            arrivesAt?: string | null;
+            /** Teamtemplateid */
+            teamTemplateId?: string | null;
             /** Sessionid */
             sessionId?: string | null;
             /**
@@ -2151,6 +2270,18 @@ export interface components {
             /** Sessiontemplateid */
             sessionTemplateId?: string | null;
         };
+        /** CloneSession */
+        CloneSession: {
+            /**
+             * Localstart
+             * Format: time
+             */
+            localStart: string;
+            /** Name */
+            name?: string | null;
+            /** Blockname */
+            blockName: string;
+        };
         /** ConfirmScheduleRequest */
         ConfirmScheduleRequest: {
             /**
@@ -2158,6 +2289,16 @@ export interface components {
              * Format: uuid
              */
             teamMembershipId: string;
+        };
+        /** CopyEventTeams */
+        CopyEventTeams: {
+            /**
+             * Fromsessionid
+             * Format: uuid
+             */
+            fromSessionId: string;
+            /** Sessionids */
+            sessionIds: string[];
         };
         /** CreateCampusEventRequest */
         CreateCampusEventRequest: {
@@ -2569,8 +2710,6 @@ export interface components {
             name: string;
             /** Ispublic */
             isPublic: boolean;
-            /** Isprimary */
-            isPrimary: boolean;
             /**
              * Ispending
              * @default false
@@ -3158,6 +3297,25 @@ export interface components {
             /** Cancelscheduledsessionids */
             cancelScheduledSessionIds?: string[];
         };
+        /** SaveTeamTemplate */
+        SaveTeamTemplate: {
+            /**
+             * Teamid
+             * Format: uuid
+             */
+            teamId: string;
+            /** Name */
+            name: string;
+            roles: components["schemas"]["RoleTemplateData"];
+            /** Notes */
+            notes?: string[];
+            /** Calltimeoffsetminutes */
+            callTimeOffsetMinutes?: number | null;
+            /** Id */
+            id?: string | null;
+            /** Expectedrevision */
+            expectedRevision?: number | null;
+        };
         /** ScheduleMinistryRequest */
         ScheduleMinistryRequest: {
             /**
@@ -3395,8 +3553,8 @@ export interface components {
              * @default false
              */
             isChurchWide: boolean;
-            /** Mainsessionteams */
-            mainSessionTeams?: components["schemas"]["SeriesTeam"][];
+            /** Openingteams */
+            openingTeams?: components["schemas"]["SeriesTeam"][];
             /** Churchseriesid */
             churchSeriesId?: string | null;
             /**
@@ -3431,6 +3589,10 @@ export interface components {
              * Format: uuid
              */
             teamId: string;
+            /** Templateid */
+            templateId?: string | null;
+            /** Shiftid */
+            shiftId?: string | null;
             roles: components["schemas"]["RoleTemplateData"];
             /** Notes */
             notes?: string[];
@@ -3484,6 +3646,13 @@ export interface components {
         SetPrimaryCampusRequest: {
             /** Primarycampusid */
             primaryCampusId: string | null;
+        };
+        /** SetTeamShift */
+        SetTeamShift: {
+            /** Sessionids */
+            sessionIds: string[];
+            /** Name */
+            name: string;
         };
         /** ShiftInput */
         ShiftInput: {
@@ -3615,12 +3784,6 @@ export interface components {
              * @enum {string}
              */
             schedulingLevel: "basic" | "standard" | "team_roles" | "detailed";
-            /**
-             * Schedulingunit
-             * @default session
-             * @enum {string}
-             */
-            schedulingUnit: "session" | "shift";
             /** Members */
             members: components["schemas"]["TeamMemberResponse"][];
             /** Plannedeventcount */
@@ -3743,13 +3906,33 @@ export interface components {
         TeamRoleResponseData: {
             [key: string]: components["schemas"]["TeamRoleResponse"];
         };
-        /** TeamSchedulingRequest */
-        TeamSchedulingRequest: {
+        /** TeamTemplateDetails */
+        TeamTemplateDetails: {
             /**
-             * Schedulingunit
-             * @enum {string}
+             * Teamid
+             * Format: uuid
              */
-            schedulingUnit: "session" | "shift";
+            teamId: string;
+            /** Name */
+            name: string;
+            roles: components["schemas"]["RoleTemplateData"];
+            /** Notes */
+            notes?: string[];
+            /** Calltimeoffsetminutes */
+            callTimeOffsetMinutes?: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Revision */
+            revision: number;
+            /** Teamname */
+            teamName: string;
+            /** Ministryname */
+            ministryName: string;
+            /** Upcomingcount */
+            upcomingCount: number;
         };
         /** TemplateLink */
         TemplateLink: {
@@ -4579,42 +4762,6 @@ export interface operations {
             };
         };
     };
-    setTeamScheduling: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                church_id: string;
-                team_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TeamSchedulingRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TeamSchedulingRequest"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     createInvitation: {
         parameters: {
             query?: never;
@@ -4850,6 +4997,104 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TemplateLink"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getTeamTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                church_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamTemplateDetails"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    saveTeamTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                church_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveTeamTemplate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamTemplateDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deleteTeamTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                church_id: string;
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -5925,6 +6170,148 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampusEventResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cloneCampusEventSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloneSession"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampusEventResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    addCampusEventTeam: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddEventTeam"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampusEventResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    copyCampusEventTeams: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CopyEventTeams"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampusEventResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    setCampusEventTeamShift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+                event_team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetTeamShift"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

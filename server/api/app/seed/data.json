@@ -317,6 +317,193 @@
         }
       ],
       "primaryCampus": "Downtown",
+      "weekend": {
+        "campus": "Eastside",
+        "title": "Weekend Services",
+        "description": "Morning and evening services with one Friday sound check.",
+        "startDate": "2025-01-05",
+        "recurrence": {
+          "freq": "WEEKLY",
+          "interval": 1,
+          "byday": [
+            "SU"
+          ]
+        },
+        "teamTemplates": [
+          {
+            "key": "full-band",
+            "team": "Band",
+            "name": "Full band",
+            "callTimeOffsetMinutes": -75,
+            "notes": [
+              "Bring in-ear monitors."
+            ],
+            "roles": {
+              "Worship leader": {
+                "emoji": "🎤",
+                "count": 1
+              },
+              "Keys": {
+                "emoji": "🎹",
+                "count": 1
+              },
+              "Guitar": {
+                "emoji": "🎸",
+                "count": 1
+              },
+              "Sound": {
+                "emoji": "🎚️",
+                "count": 1
+              }
+            }
+          },
+          {
+            "key": "toddler-room",
+            "team": "Toddlers",
+            "name": "Toddler room",
+            "callTimeOffsetMinutes": -45,
+            "roles": {
+              "Room lead": {
+                "emoji": "🧸",
+                "count": 1
+              },
+              "Caregiver": {
+                "emoji": "🫶",
+                "count": 2
+              }
+            }
+          },
+          {
+            "key": "fourth-grade-class",
+            "team": "Fourth Grade",
+            "name": "Fourth Grade class",
+            "callTimeOffsetMinutes": -30,
+            "roles": {
+              "Teacher": {
+                "emoji": "📚",
+                "count": 1
+              },
+              "Assistant": {
+                "emoji": "✏️",
+                "count": 1
+              }
+            }
+          }
+        ],
+        "sessions": [
+          {
+            "key": "sound-check",
+            "name": "Sound check",
+            "timing": {
+              "dayOffset": -2,
+              "startsAt": "19:00:00",
+              "durationMinutes": 90
+            },
+            "teams": [
+              "full-band"
+            ]
+          },
+          {
+            "key": "early",
+            "name": "Worship service",
+            "isPublic": true,
+            "timing": {
+              "startsAt": "09:30:00",
+              "durationMinutes": 75
+            },
+            "teams": [
+              "full-band",
+              "toddler-room",
+              "fourth-grade-class"
+            ]
+          },
+          {
+            "key": "late",
+            "name": "Worship service",
+            "isPublic": true,
+            "timing": {
+              "startsAt": "11:00:00",
+              "durationMinutes": 75
+            },
+            "teams": [
+              "full-band",
+              "toddler-room",
+              "fourth-grade-class"
+            ]
+          },
+          {
+            "key": "lunch",
+            "name": "New members lunch",
+            "timing": {
+              "startsAt": "12:45:00",
+              "durationMinutes": 60
+            },
+            "teams": [
+              "toddler-room"
+            ]
+          },
+          {
+            "key": "five",
+            "name": "Worship service",
+            "isPublic": true,
+            "timing": {
+              "startsAt": "17:00:00",
+              "durationMinutes": 75
+            },
+            "teams": [
+              "full-band",
+              "toddler-room"
+            ]
+          },
+          {
+            "key": "seven",
+            "name": "Worship service",
+            "isPublic": true,
+            "timing": {
+              "startsAt": "19:00:00",
+              "durationMinutes": 75
+            },
+            "teams": [
+              "full-band",
+              "toddler-room"
+            ]
+          }
+        ],
+        "shifts": [
+          {
+            "name": "Morning",
+            "teams": [
+              "full-band"
+            ],
+            "sessions": [
+              "sound-check",
+              "early",
+              "late"
+            ]
+          },
+          {
+            "name": "Evening",
+            "teams": [
+              "full-band"
+            ],
+            "sessions": [
+              "sound-check",
+              "five",
+              "seven"
+            ]
+          },
+          {
+            "name": "Morning",
+            "teams": [
+              "fourth-grade-class"
+            ],
+            "sessions": [
+              "early",
+              "late"
+            ]
+          }
+        ]
+      },
       "recurringEvents": [
         {
           "key": "Downtown",

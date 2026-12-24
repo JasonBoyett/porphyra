@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
 	Dialog,
 	DialogContent,
@@ -12,20 +13,24 @@ import {
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
-import { timePartInTimeZone } from "@/lib/date-time"
-import { Localized, useSimpleLocalizedString, useTranslation } from "@/localization"
+import { datePartInTimeZone, timePartInTimeZone } from "@/lib/date-time"
+import { Localized, useSimpleLocalizedString } from "@/localization"
+import { isOnlyOneThatDay } from "./layout"
 import type { SessionEditorProps } from "./types"
+
+const dayMs = 86_400_000
+
+/** Calendar dates, compared as dates so clock changes never matter. */
+const daysBetween = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / dayMs
+
+const addDays = (date: string, days: number) =>
+	new Date(Date.parse(date) + days * dayMs).toISOString().slice(0, 10)
 
 export function SessionEditor({ event, session, onSave, onClose }: SessionEditorProps) {
 	const [saving, setSaving] = useState(false)
 	const [failed, setFailed] = useState(false)
-	const { activeLocale } = useTranslation()
-	const anchor = new Intl.DateTimeFormat(activeLocale, {
-		dateStyle: "medium",
-		timeZone: event.timeZone,
-	}).format(new Date(event.startsAt))
-	const internal = useSimpleLocalizedString("sessions.internal")
-	const publicLabel = useSimpleLocalizedString("sessions.public")
+	const eventDate = datePartInTimeZone(new Date(event.startsAt), event.timeZone)
+	const isOnlyOne = session !== undefined && isOnlyOneThatDay(event, session)
 	const automatic = useSimpleLocalizedString("sessions.automatic")
 	const earlier = useSimpleLocalizedString("sessions.earlier")
 	const later = useSimpleLocalizedString("sessions.later")
@@ -40,10 +45,10 @@ export function SessionEditor({ event, session, onSave, onClose }: SessionEditor
 			await onSave({
 				id: session?.id,
 				name: String(data.get("name")).trim(),
-				dayOffset: Number(data.get("dayOffset")),
+				dayOffset: daysBetween(eventDate, String(data.get("date"))),
 				localStart: String(data.get("localStart")),
 				durationMinutes: data.get("durationMinutes") ? Number(data.get("durationMinutes")) : null,
-				isPublic: data.get("visibility") === "public",
+				isPublic: data.has("isPublic"),
 				disambiguation: choice === "earlier" || choice === "later" ? choice : undefined,
 			})
 			onClose()
@@ -62,7 +67,7 @@ export function SessionEditor({ event, session, onSave, onClose }: SessionEditor
 							<Localized str={session ? "sessions.edit" : "sessions.add"} />
 						</DialogTitle>
 						<DialogDescription>
-							<Localized str="sessions.anchor" values={{ date: anchor, zone: event.timeZone }} />
+							<Localized str="sessions.anchor" values={{ zone: event.timeZone }} />
 							{session && (
 								<span className="block">
 									<Localized str="sessions.reinvite" />
@@ -90,15 +95,17 @@ export function SessionEditor({ event, session, onSave, onClose }: SessionEditor
 							</FieldLabel>
 							<Input
 								id="session-day"
-								name="dayOffset"
-								defaultValue={session?.dayOffset ?? 0}
-								type="number"
+								name="date"
+								defaultValue={addDays(eventDate, session?.dayOffset ?? 0)}
+								type="date"
 								required
-								readOnly={session?.isPrimary}
+								readOnly={isOnlyOne}
 							/>
-							<FieldDescription>
-								<Localized str={session?.isPrimary ? "sessions.primaryHint" : "sessions.dayHint"} />
-							</FieldDescription>
+							{isOnlyOne && (
+								<FieldDescription>
+									<Localized str="sessions.onlyOneHint" />
+								</FieldDescription>
+							)}
 						</Field>
 						<div className="grid gap-4 sm:grid-cols-2">
 							<Field>
@@ -129,18 +136,15 @@ export function SessionEditor({ event, session, onSave, onClose }: SessionEditor
 								/>
 							</Field>
 						</div>
-						<Field>
-							<FieldLabel htmlFor="session-visibility">
-								<Localized str="sessions.visibility" />
+						<Field orientation="horizontal">
+							<Checkbox
+								defaultChecked={session?.isPublic ?? false}
+								id="session-public"
+								name="isPublic"
+							/>
+							<FieldLabel htmlFor="session-public">
+								<Localized str="sessions.public" />
 							</FieldLabel>
-							<NativeSelect
-								name="visibility"
-								id="session-visibility"
-								defaultValue={session?.isPublic ? "public" : "internal"}
-							>
-								<NativeSelectOption value="internal" label={internal} />
-								<NativeSelectOption value="public" label={publicLabel} />
-							</NativeSelect>
 						</Field>
 						<Field>
 							<FieldLabel htmlFor="session-fold">

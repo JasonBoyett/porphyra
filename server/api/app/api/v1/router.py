@@ -11,6 +11,7 @@ from app.api.v1.events.campus.ministries.post import (
 from app.api.v1.events.campus.post import router as campus_event_post_router
 from app.api.v1.events.campus.recurring import router as recurring_router
 from app.api.v1.events.campus.sessions import router as session_router
+from app.api.v1.events.campus.team_templates import router as team_template_router
 from app.api.v1.events.campus.teams.confirmation.post import (
     router as campus_team_confirmation_post_router,
 )
@@ -32,6 +33,7 @@ router.include_router(churches_router, prefix="/churches")
 router.include_router(invitations_router, prefix="/invitations")
 router.include_router(dashboard_get_router, prefix="/dashboard")
 router.include_router(template_router, prefix="/events/session-templates")
+router.include_router(team_template_router, prefix="/events/team-templates")
 router.include_router(recurring_router, prefix="/events/recurring")
 router.include_router(event_calendar_router, prefix="/events/calendar")
 router.include_router(scheduling_router, prefix="/scheduling")

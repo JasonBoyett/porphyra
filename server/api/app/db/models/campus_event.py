@@ -7,6 +7,7 @@ from sqlalchemy import JSON, CheckConstraint, UniqueConstraint
 
 from app.db.field import typed_field
 from app.db.models.event_base import _EventBase, _EventTeamBase
+from app.db.models.opening import on_the_day
 from app.db.relationships import typed_relationship
 from app.db.utc_datetime import UTCDateTime
 
@@ -49,8 +50,13 @@ class CampusEvent(_EventBase, table=True):
     )
 
     @property
-    def primary_session(self) -> "EventSession":
-        return next(item for item in self.sessions if item.is_primary)
+    def opening_session(self) -> "EventSession":
+        """The earliest session on the event's date. The event begins with it.
+
+        One that still awaits confirmation does not open the day.
+        """
+        today = on_the_day(self.sessions)
+        return next((item for item in today if not item.is_pending), today[0])
 
     church: "Church" = typed_relationship(back_populates="campus_events")
     campus: "Campus" = typed_relationship(back_populates="events")
@@ -63,7 +69,7 @@ class CampusEvent(_EventBase, table=True):
         if not super().has_ended(now):
             return False
         for item in self.sessions:
-            if not item.is_primary and not item.has_lapsed(self, now):
+            if not item.has_lapsed(self, now):
                 start, end = item.window(self)
                 cutoff = (
                     end + timedelta(hours=1) if end else start + timedelta(hours=24)

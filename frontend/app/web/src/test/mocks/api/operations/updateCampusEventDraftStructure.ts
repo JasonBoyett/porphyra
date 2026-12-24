@@ -4,7 +4,7 @@
  */
 
 import type { ApiClientTransport } from "@/api/client-types"
-import { sessionsFor } from "../event-sessions"
+import { openingOf, sessionIdOf } from "../event-sessions"
 import { mockDatabase } from "../database"
 import { planningResponse } from "./getCampusEventPlanning"
 
@@ -18,7 +18,7 @@ export const mockOperation: ApiClientTransport["updateCampusEventDraftStructure"
 	const existingMinistries = Object.values(mockDatabase.campusEventMinistries).filter(
 		(item) => item.campusEventId === event.id,
 	)
-	const primaryId = sessionsFor(event).find((item) => item.isPrimary)?.id
+	const openingId = openingOf(event).id
 	const requested = input.ministries ?? []
 	for (const { ministryId, teamIds } of requested) {
 		if (mockDatabase.ministries[ministryId]?.churchId !== event.churchId)
@@ -35,7 +35,7 @@ export const mockOperation: ApiClientTransport["updateCampusEventDraftStructure"
 		if (!selected) removedMinistries.add(ministry.id)
 		for (const team of existingTeams) {
 			if (team.campusEventMinistryId !== ministry.id) continue
-			if (team.sessionId && team.sessionId !== primaryId) {
+			if (sessionIdOf(team, event.id) !== openingId) {
 				if (!selected) throw new Error("Another session uses this ministry.")
 				continue
 			}
@@ -65,7 +65,7 @@ export const mockOperation: ApiClientTransport["updateCampusEventDraftStructure"
 					(team) =>
 						team.campusEventMinistryId === eventMinistryId &&
 						team.teamId === teamId &&
-						(!team.sessionId || team.sessionId === primaryId),
+						sessionIdOf(team, event.id) === openingId,
 				)
 			)
 				continue
@@ -73,7 +73,7 @@ export const mockOperation: ApiClientTransport["updateCampusEventDraftStructure"
 			mockDatabase.campusEventTeams[eventTeamId] = {
 				id: eventTeamId,
 				campusEventMinistryId: eventMinistryId,
-				sessionId: primaryId,
+				sessionId: openingId,
 				teamId,
 				callTime: null,
 				notes: [],

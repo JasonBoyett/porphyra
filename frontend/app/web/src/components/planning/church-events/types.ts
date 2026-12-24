@@ -4,13 +4,14 @@ import type {
 	SeriesResponse,
 } from "@porphyra/frontend/api/types"
 
-import type { ChurchWideActions, SeriesEditActions } from "../series-editor/types"
+import type { ChurchWideActions, SeriesEditActions, TeamTemplate } from "../series-editor/types"
 
 export type CampusEventListItem = ApiOperationResponse<"getCampusEvents">[number]
 export type DashboardChurch = ApiOperationResponse<"getDashboard">["churches"][number]
 export type ChurchEventsProps = {
 	recurring?: ApiOperationResponse<"getRecurringEvents">
 	recurringError: boolean
+	teamTemplates?: TeamTemplate[]
 	onSaveSeries: (input: ApiOperationInput<"saveRecurringEvent">) => Promise<void>
 	onEditSeries: SeriesEditActions["onEdit"]
 	onSaveChurchSeries?: ChurchWideActions["onSave"]

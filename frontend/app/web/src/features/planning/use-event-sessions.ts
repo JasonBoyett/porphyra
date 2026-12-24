@@ -1,66 +1,50 @@
 import type { ApiClient } from "@/api/client-types"
-import type { EventSessionsProps } from "@/components/planning/event-sessions/types"
+import type { EventSessionsProps, SessionActions } from "@/components/planning/event-sessions/types"
+
+type Event = EventSessionsProps["event"]
 
 export function useEventSessions(
 	apiClient: ApiClient,
-	event: EventSessionsProps["event"] | undefined,
+	event: Event | undefined,
 	sessionId: string | undefined,
-	onSelect: EventSessionsProps["onSelect"],
+	onOpen: (sessionId: string) => void,
 	canEdit: boolean,
-): Omit<EventSessionsProps, "event"> {
+): SessionActions {
 	const saveSession = apiClient.saveCampusEventSession.useMutation()
+	const cloneSession = apiClient.cloneCampusEventSession.useMutation()
 	const deleteSession = apiClient.deleteCampusEventSession.useMutation()
 	const confirmSession = apiClient.confirmCampusEventSession.useMutation()
-	const detach = apiClient.detachCampusEventTemplate.useMutation()
-	const saveShifts = apiClient.saveCampusEventShifts.useMutation()
 	const acknowledgeDoors = apiClient.acknowledgeCampusEventDoorTimes.useMutation()
-	const selected =
-		event?.sessions?.find((item) => item.id === sessionId) ??
-		event?.sessions?.find((item) => item.isPrimary)
+
+	const all = event?.sessions ?? []
+	// A lone session needs no choosing: it is the whole event.
+	const selected = all.length === 1 ? all[0] : all.find((item) => item.id === sessionId)
+	if (!canEdit || !event) return { selected }
+
+	const event_id = event.id
+	const selectAdded = (saved: Pick<Event, "sessions">) => {
+		const added = saved.sessions?.filter(
+			(session) => !event.sessions?.some((existing) => existing.id === session.id),
+		)
+		// A concurrent addition can make the response ambiguous. Stay on the current screen then.
+		if (added?.length === 1) onOpen(added[0].id)
+	}
+
 	return {
 		selected,
-		onSelect,
-		onDelete:
-			canEdit && event
-				? async (id) => {
-						await deleteSession.mutateAsync({ event_id: event.id, session_id: id })
-					}
-				: undefined,
-		onConfirm:
-			canEdit && event
-				? async (id) => {
-						await confirmSession.mutateAsync({ event_id: event.id, session_id: id })
-					}
-				: undefined,
-		onDetach:
-			canEdit && event
-				? async () => {
-						await detach.mutateAsync({ event_id: event.id })
-					}
-				: undefined,
-		onAcknowledgeDoors:
-			canEdit && event
-				? async () => {
-						await acknowledgeDoors.mutateAsync({ event_id: event.id })
-					}
-				: undefined,
-		onSaveShifts:
-			canEdit && event
-				? async (shifts) => {
-						await saveShifts.mutateAsync({ event_id: event.id, shifts })
-					}
-				: undefined,
-		onSave:
-			canEdit && event
-				? async (input) => {
-						const result = await saveSession.mutateAsync({ ...input, event_id: event.id })
-						if (input.id) return
-						const created = result.sessions?.filter(
-							(session) => !event.sessions?.some((existing) => existing.id === session.id),
-						)
-						// A concurrent addition can make the response ambiguous. Keep the current selection then.
-						if (created?.length === 1) onSelect(created[0].id)
-					}
-				: undefined,
+		onSave: async (input) => {
+			const saved = await saveSession.mutateAsync({ ...input, event_id })
+			if (!input.id) selectAdded(saved)
+		},
+		onClone: async (input) => selectAdded(await cloneSession.mutateAsync({ ...input, event_id })),
+		onDelete: async (session_id) => {
+			await deleteSession.mutateAsync({ event_id, session_id })
+		},
+		onConfirm: async (session_id) => {
+			await confirmSession.mutateAsync({ event_id, session_id })
+		},
+		onAcknowledgeDoors: async () => {
+			await acknowledgeDoors.mutateAsync({ event_id })
+		},
 	}
 }

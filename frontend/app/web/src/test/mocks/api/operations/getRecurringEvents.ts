@@ -8,7 +8,7 @@ import type { ApiClientTransport } from "@/api/client-types"
 import type { SeriesResponse } from "@porphyra/frontend/api/types"
 import { calendarRule } from "@/lib/recurrence"
 import { mockDatabase } from "../database"
-import { mainSessionTeams } from "../session-teams"
+import { openingSlot, openingTeams } from "../session-teams"
 import { resolveMockWallClock } from "../date-time"
 import { mockOperation as permissions } from "./getChurchPermissions"
 
@@ -18,7 +18,7 @@ export function project(input: SeriesResponse): SeriesResponse {
 		.find((item) => item.id === input.sessionTemplateId)
 	const series = {
 		...input,
-		mainSessionTeams: mainSessionTeams(input.teams, template?.sessions[0].teams),
+		openingTeams: openingTeams(input.teams, template && openingSlot(template).teams),
 	}
 	const upcoming: string[] = []
 	if (!series.isActive)

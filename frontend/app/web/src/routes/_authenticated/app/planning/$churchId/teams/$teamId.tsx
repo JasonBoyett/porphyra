@@ -16,8 +16,10 @@ function TeamRoute() {
 	const dashboard = apiClient.getDashboard.useQuery()
 	const permissions = apiClient.getChurchPermissions.useQuery({ church_id: churchId })
 	const team = apiClient.getTeam.useQuery({ church_id: churchId, team_id: teamId })
+	const templates = apiClient.getTeamTemplates.useQuery({ church_id: churchId })
+	const saveTemplate = apiClient.saveTeamTemplate.useMutation()
+	const deleteTemplate = apiClient.deleteTeamTemplate.useMutation()
 	const renameTeam = apiClient.renameTeam.useMutation()
-	const setScheduling = apiClient.setTeamScheduling.useMutation()
 	const deleteTeam = apiClient.deleteTeam.useMutation()
 
 	const church = dashboard.data?.churches.find((candidate) => candidate.id === churchId)
@@ -34,13 +36,6 @@ function TeamRoute() {
 				onRename: async (name) => {
 					await renameTeam.mutateAsync({ church_id: churchId, name, team_id: teamId })
 				},
-				onSetSchedulingUnit: async (schedulingUnit) => {
-					await setScheduling.mutateAsync({
-						church_id: churchId,
-						schedulingUnit,
-						team_id: teamId,
-					})
-				},
 			}
 		: undefined
 
@@ -51,6 +46,19 @@ function TeamRoute() {
 			isError={team.isError}
 			isLoading={team.isLoading}
 			team={team.data}
+			templates={{
+				templates: (templates.data ?? []).filter((template) => template.teamId === teamId),
+				actions: permissions.data?.permissions.includes("schedule.manage")
+					? {
+							onSave: async (input) => {
+								await saveTemplate.mutateAsync({ ...input, church_id: churchId, teamId })
+							},
+							onDelete: async (template_id) => {
+								await deleteTemplate.mutateAsync({ church_id: churchId, template_id })
+							},
+						}
+					: undefined,
+			}}
 		/>
 	)
 }

@@ -3,13 +3,10 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ComputedText, Localized, useTranslation } from "@/localization"
 import { cn } from "cn"
-import type { CalendarEventRowProps, PlannedCalendarEntry } from "./types"
+import { PlannedEventLink } from "./planned-event-link"
+import { PlannedStatusBadge } from "./planned-status-badge"
+import type { CalendarEventRowProps } from "./types"
 import { CalendarUrgencyBadge } from "./urgency-badge"
-
-const plannedStatusKey = (entry: PlannedCalendarEntry) => {
-	if (entry.status === "draft") return "planning.draft"
-	return entry.isFullyStaffed ? "planning.ready" : "planning.needsVolunteers"
-}
 
 export function CalendarEventRow({ churchId, entry, onHoverDay }: CalendarEventRowProps) {
 	const { activeLocale } = useTranslation()
@@ -83,22 +80,11 @@ export function CalendarEventRow({ churchId, entry, onHoverDay }: CalendarEventR
 	if (isPlanned) {
 		return (
 			<li {...hoverHandlers}>
-				<Link
-					className={cn(
-						rowClassName,
-						"outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
-					)}
-					params={{ churchId, eventId: entry.eventId }}
-					search={
-						entry.status === "draft"
-							? { step: entry.sessionId ? "teams" : "details", session: entry.sessionId }
-							: { session: entry.sessionId }
-					}
-					to={
-						entry.status === "draft"
-							? "/app/planning/$churchId/events/$eventId/setup"
-							: "/app/planning/$churchId/events/$eventId"
-					}
+				<PlannedEventLink
+					churchId={churchId}
+					className={rowClassName}
+					entry={entry}
+					sessionId={entry.sessionId}
 				>
 					{details}
 					{entry.isPending && (
@@ -106,12 +92,8 @@ export function CalendarEventRow({ churchId, entry, onHoverDay }: CalendarEventR
 							<Localized str="sessions.pending" />
 						</Badge>
 					)}
-					<Badge
-						variant={entry.status === "draft" || entry.isFullyStaffed ? "secondary" : "outline"}
-					>
-						<Localized str={plannedStatusKey(entry)} />
-					</Badge>
-				</Link>
+					<PlannedStatusBadge entry={entry} />
+				</PlannedEventLink>
 			</li>
 		)
 	}

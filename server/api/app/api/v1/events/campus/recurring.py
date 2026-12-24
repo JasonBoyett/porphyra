@@ -24,6 +24,7 @@ from app.clock import Now
 from app.db.models import (
     Campus,
     CampusEvent,
+    CampusEventTeam,
     Church,
     ChurchSeries,
     RecurringEvent,
@@ -42,9 +43,11 @@ from app.scheduling.session_teams import (
     SeriesTeam,
     add_session_teams,
     link_roles,
+    resolved,
     validate_teams,
     with_defaults,
 )
+from app.scheduling.shift_changes import arrange_shifts
 from app.schemas import ApiModel, WallClockDateTime
 from app.sync.audience import church_member_user_ids, permitted_church_member_user_ids
 from app.sync.openapi import sync_tags
@@ -127,8 +130,8 @@ class ChurchSeriesResponse(ChurchSeriesFields):
 
 
 class SeriesResponse(SeriesFields):
-    # What a saved date starts with on its main session.
-    main_session_teams: list[SeriesTeam] = Field(default_factory=list)
+    # What a saved date starts with on its opening session.
+    opening_teams: list[SeriesTeam] = Field(default_factory=list)
     church_series_id: UUID | None = None
     has_own_template: bool = False
     session_template_id: UUID | None = None
@@ -175,19 +178,23 @@ class OccurrenceInput(ApiModel):
     invitation: AssignVolunteerRequest | None = None
 
 
-def _team_defaults(series: RecurringEvent) -> list[SeriesTeam]:
-    return [
-        SeriesTeam.model_validate(item, from_attributes=True) for item in series.teams
-    ]
+def _team_defaults(db: DatabaseSession, series: RecurringEvent) -> list[SeriesTeam]:
+    return resolved(
+        db,
+        [
+            SeriesTeam.model_validate(item, from_attributes=True)
+            for item in series.teams
+        ],
+    )
 
 
-def _main_session_teams(series: RecurringEvent) -> list[SeriesTeam]:
-    """The series' own teams, plus any its template puts on the main session."""
+def opening_teams(db: DatabaseSession, series: RecurringEvent) -> list[SeriesTeam]:
+    """The series' own teams, plus any its template puts on the opening session."""
     template = series.session_template
-    described = template.primary.teams if template else []
+    described = template.opening.teams if template else []
     return with_defaults(
-        _team_defaults(series),
-        [SeriesTeam.model_validate(item) for item in described],
+        _team_defaults(db, series),
+        resolved(db, [SeriesTeam.model_validate(item) for item in described]),
     )
 
 
@@ -285,8 +292,8 @@ def _response(
         starts_at=series.scheduled_start,
         duration_minutes=series.scheduled_duration,
         recurrence=rule,
-        teams=_team_defaults(series),
-        main_session_teams=_main_session_teams(series),
+        teams=_team_defaults(db, series),
+        opening_teams=opening_teams(db, series),
         group_id=series.group_id,
         exempt_user_ids=[UUID(item) for item in series.exempt_user_ids],
         time_zone=zone,
@@ -373,7 +380,7 @@ def get_recurring_events(
         groups=groups,
         series=series,
         volunteers=choices,
-        templates=[template_details(t) for t in templates],
+        templates=[template_details(db, t) for t in templates],
         can_manage_templates=can_manage,
     )
 
@@ -430,15 +437,13 @@ def follow_church_series(
         if series and own
         else church_series.session_template_id
     )
-    template = (
-        SessionTemplate.get_or_404(db, template_id) if template_id else None
-    )
+    template = SessionTemplate.get_or_404(db, template_id) if template_id else None
     if series and series.session_template_id and template is None:
         series.session_template_id = None
         db.flush()
         db.expire(series, ["session_template"])
     elif template:
-        primary = template.primary.session_time
+        primary = template.opening.session_time
         fields["starts_at"] = primary.starts_at
         fields["duration_minutes"] = primary.duration_minutes
         if series:
@@ -631,6 +636,7 @@ def _apply_series(
     series.teams = [
         RecurringEventTeam(
             team_id=t.team_id,
+            template_id=t.template_id,
             roles=t.roles.model_dump(mode="json"),
             notes=t.notes,
             call_time_offset_minutes=t.call_time_offset_minutes,
@@ -738,6 +744,7 @@ def sync_recurring_event(
         event.series_revision = series.revision
         db.flush()
         db.refresh(event)
+        arrange_shifts(db, event, now)
     recipients = (
         church_member_user_ids(db, event.church_id)
         if event.status == "published"
@@ -752,6 +759,47 @@ def sync_recurring_event(
     )
     db.commit()
     return response
+
+
+def plan_date(
+    db: DatabaseSession,
+    series: RecurringEvent,
+    event: CampusEvent,
+    teams: list[SeriesTeam],
+    now: datetime,
+) -> dict[UUID, CampusEventTeam]:
+    """Save one date of a series with its template's sessions, teams and crews.
+
+    The given teams serve the opening session. Returns their rows by team.
+    """
+    sync_event_sessions(event)
+    opening = event.opening_session
+    opening.follows_series = True
+    materialize_sessions(event, series)
+    db.add(event)
+    try:
+        db.flush()
+    except IntegrityError as error:
+        db.rollback()
+        raise HTTPException(409, "This occurrence already has a plan.") from error
+    snapshots = add_session_teams(db, event, opening, teams)
+    if series.session_template:
+        described = {slot.id: slot.teams for slot in series.session_template.sessions}
+        for session in event.sessions:
+            if session is opening or session.template_session_id is None:
+                continue
+            add_session_teams(
+                db,
+                event,
+                session,
+                [
+                    SeriesTeam.model_validate(item)
+                    for item in described[session.template_session_id]
+                ],
+            )
+    db.refresh(event, ["ministries"])
+    arrange_shifts(db, event, now)
+    return snapshots
 
 
 @router.post(
@@ -800,9 +848,7 @@ def save_event_occurrence(
         if "duration_minutes" in payload.model_fields_set
         else series.scheduled_duration
     )
-    items = (
-        payload.teams if payload.teams is not None else _main_session_teams(series)
-    )
+    items = payload.teams if payload.teams is not None else opening_teams(db, series)
     validate_teams(items, campus.church_id, db)
     link_roles(items, db)
     if payload.invitation and payload.status != "published":
@@ -823,31 +869,7 @@ def save_event_occurrence(
         original_occurrence_at=origin,
         status=payload.status,
     )
-    sync_event_sessions(event)
-    materialize_sessions(event, series)
-    db.add(event)
-    try:
-        db.flush()
-    except IntegrityError as error:
-        db.rollback()
-        raise HTTPException(409, "This occurrence already has a plan.") from error
-    snapshots = add_session_teams(db, event, event.primary_session, items)
-    if series.session_template:
-        described = {
-            slot.id: slot.teams for slot in series.session_template.sessions
-        }
-        for session in event.sessions:
-            if session.is_primary or session.template_session_id is None:
-                continue
-            add_session_teams(
-                db,
-                event,
-                session,
-                [
-                    SeriesTeam.model_validate(item)
-                    for item in described[session.template_session_id]
-                ],
-            )
+    snapshots = plan_date(db, series, event, items, now)
     if payload.invitation:
         member = TeamMembership.get_or_404(db, payload.invitation.team_membership_id)
         if member.team_id not in snapshots:

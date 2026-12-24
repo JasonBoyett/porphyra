@@ -148,12 +148,11 @@ describe("ChurchCalendar", () => {
 		expect(rowTitles()).toEqual(["Kids ministry prep", "Sunday worship", "Christmas Eve"])
 	})
 
-	it("shows an earlier session on its own local day and links to the selected session", () => {
+	it("lists an earlier session on its own day, with links to it and to the whole event", () => {
 		const event = planner.planned[0]
 		const sessions = [
 			{
 				id: "main",
-				isPrimary: true,
 				isPending: false,
 				isPublic: true,
 				name: event.title,
@@ -165,7 +164,6 @@ describe("ChurchCalendar", () => {
 			},
 			{
 				id: "sound-check",
-				isPrimary: false,
 				isPending: false,
 				isPublic: false,
 				name: "Sound check",
@@ -180,12 +178,73 @@ describe("ChurchCalendar", () => {
 			calendar: { ...planner, planned: [{ ...event, sessions }] },
 			selectedDay: "2026-12-22",
 		})
-		expect(rowTitles()).toEqual(["Sound check, for Christmas Eve on Thursday, Dec 24"])
-		const link = container?.querySelector("li a")
-		expect(link?.getAttribute("href")).toBe("/app/planning/$churchId/events/$eventId")
-		expect(JSON.parse(link?.getAttribute("data-search") ?? "null")).toEqual({
+		const links = [...(container?.querySelectorAll("li a") ?? [])]
+		expect(links.map((link) => link.getAttribute("href"))).toEqual([
+			"/app/planning/$churchId/events/$eventId",
+			"/app/planning/$churchId/events/$eventId",
+		])
+		const [whole, session] = links
+		expect(whole.textContent).toContain("Christmas Eve")
+		expect(whole.textContent).toContain("Thu, Dec 24")
+		expect(JSON.parse(whole.getAttribute("data-search") ?? "null")).toEqual({})
+		expect(session.textContent).toContain("Sound check")
+		expect(JSON.parse(session.getAttribute("data-search") ?? "null")).toEqual({
 			session: "sound-check",
 		})
+	})
+
+	it("folds a larger event's sessions in the month, and opens them on request", () => {
+		const event = planner.planned[0]
+		const session = {
+			isPending: false,
+			isPublic: true,
+			dayOffset: 0,
+			localStart: "17:00:00",
+			durationMinutes: null,
+			endsAt: null,
+		}
+		const sessions = [
+			{ ...session, id: "five", name: "Candlelight", startsAt: "2026-12-24T23:00:00Z" },
+			{ ...session, id: "seven", name: "Late candlelight", startsAt: "2026-12-25T01:00:00Z" },
+		]
+		render({ calendar: { ...planner, planned: [{ ...event, sessions }] } })
+		const toggle = () =>
+			container?.querySelector<HTMLButtonElement>('button[aria-label$="sessions of Christmas Eve"]')
+
+		expect(rowTitles()).toEqual(["Kids ministry prep", "Sunday worship", "Christmas Eve"])
+		expect(toggle()?.getAttribute("aria-expanded")).toBe("false")
+		expect(container?.textContent).not.toContain("Late candlelight")
+
+		act(() => toggle()?.click())
+		expect(toggle()?.getAttribute("aria-expanded")).toBe("true")
+		expect(container?.textContent).toContain("Late candlelight")
+
+		act(() => toggle()?.click())
+		expect(container?.textContent).not.toContain("Late candlelight")
+	})
+
+	it("gathers the sessions of a date with no plan yet under one way into its series", () => {
+		const date = { ...planner.openDates[1], originalOccurrenceAt: "2026-12-27T16:00:00Z" }
+		render({
+			calendar: {
+				...planner,
+				openDates: [
+					{ ...date, templateSessionId: "early", sessionName: "Early" },
+					{
+						...date,
+						templateSessionId: "late",
+						sessionName: "Late",
+						startsAt: "2026-12-27T18:00:00Z",
+					},
+				],
+			},
+			selectedDay: "2026-12-27",
+		})
+
+		const links = [...(container?.querySelectorAll("li a") ?? [])]
+		expect(links.map((link) => link.textContent)).toEqual(["View series"])
+		expect(container?.textContent).toContain("Early")
+		expect(container?.textContent).toContain("Late")
 	})
 
 	it("highlights today", () => {

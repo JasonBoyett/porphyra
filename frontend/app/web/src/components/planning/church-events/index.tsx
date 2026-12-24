@@ -110,6 +110,7 @@ export const ChurchEvents = ({
 	manageableCampusIds,
 	recurring,
 	recurringError,
+	teamTemplates,
 	onSaveSeries,
 	onEditSeries,
 	onSaveChurchSeries,
@@ -192,6 +193,7 @@ export const ChurchEvents = ({
 							: undefined
 					}
 					onClose={() => setSelection(null)}
+					teamTemplates={teamTemplates}
 					onSave={onSaveSeries}
 					edit={{ onEdit: onEditSeries, onSync: onSyncEvent }}
 					series={selection.series}

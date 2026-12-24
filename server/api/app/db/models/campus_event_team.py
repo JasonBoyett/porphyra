@@ -17,10 +17,16 @@ if TYPE_CHECKING:
 
 
 class CampusEventTeam(_EventTeamBase, table=True):
-    __table_args__ = (UniqueConstraint("session_id", "team_id"),)
+    __table_args__ = (UniqueConstraint("session_id", "team_id", "shift_id"),)
 
     session_id: UUID = typed_field(foreign_key="eventsession.id")
     session: "EventSession" = typed_relationship(back_populates="campus_teams")
+    # Which crew this is, when several shifts share the session. Otherwise None.
+    shift_id: UUID | None = typed_field(default=None, nullable=True)
+    # The setup it follows. A value changed on this date stays as it is.
+    team_template_id: UUID | None = typed_field(
+        default=None, nullable=True, foreign_key="teamtemplate.id"
+    )
     campus_event_ministry_id: UUID = typed_field(foreign_key="campuseventministry.id")
     event_ministry: "CampusEventMinistry" = typed_relationship(back_populates="teams")
     team: "Team" = typed_relationship(back_populates="campus_event_teams")

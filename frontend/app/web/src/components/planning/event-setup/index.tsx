@@ -3,7 +3,7 @@ import { ArrowLeftIcon, ArrowRightIcon, CheckIcon } from "lucide-react"
 
 import { DoorFields } from "@/components/planning/event-doors/door-fields"
 import { doorsFromForm } from "@/components/planning/event-doors/input"
-import { EventSessions } from "../event-sessions"
+import { openingSession } from "../event-sessions/layout"
 import { Button } from "@/components/ui/button"
 import {
 	Card,
@@ -28,6 +28,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Progress } from "@/components/ui/progress"
 import { dateTimeLocalValue } from "@/lib/date-time"
 import { ComputedText, Localized } from "@/localization"
+import { SetupSessions } from "./setup-sessions"
 import type {
 	EventDetailsInput,
 	EventSetupChurch,
@@ -284,7 +285,7 @@ export const EventSetup = (props: EventSetupProps) => {
 			) : null}
 
 			{step === "teams" && props.mode === "edit" && props.sessions && (
-				<EventSessions event={props.draft} {...props.sessions} />
+				<SetupSessions event={props.draft} {...props.sessions} />
 			)}
 
 			{step === "teams" && draft !== undefined ? (
@@ -299,8 +300,7 @@ export const EventSetup = (props: EventSetupProps) => {
 									<Localized
 										str="sessions.draftTeams"
 										values={{
-											name:
-												draft.sessions?.find((session) => session.isPrimary)?.name ?? draft.title,
+											name: openingSession(draft)?.name ?? draft.title,
 										}}
 									/>
 								) : (

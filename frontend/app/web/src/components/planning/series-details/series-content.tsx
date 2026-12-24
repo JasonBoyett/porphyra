@@ -41,6 +41,9 @@ export function SeriesContent({
 		...events.map((event) => ({ startsAt: event.startsAt, event })),
 		...series.upcoming.map((startsAt) => ({ startsAt, event: null })),
 	].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))
+	const templateHasTeams = templateActions?.templates
+		.find((template) => template.id === series.sessionTemplateId)
+		?.sessions.some((slot) => slot.teams?.length)
 	const teams = church.ministries.flatMap((ministry) =>
 		ministry.teams.map((team) => ({ ...team, ministry: ministry.name })),
 	)
@@ -167,7 +170,7 @@ export function SeriesContent({
 					<CardContent className="flex flex-col gap-5">
 						{!series.teams.length && (
 							<p>
-								<Localized str="series.noTeams" />
+								<Localized str={templateHasTeams ? "series.teamsInTemplate" : "series.noTeams"} />
 							</p>
 						)}
 						{series.teams.map((item) => {
@@ -202,6 +205,7 @@ export function SeriesContent({
 					church={church}
 					campuses={[campus]}
 					churchWide={churchWide}
+					teamTemplates={templateActions?.teamTemplates}
 					series={series}
 					onSave={onSaveSeries}
 					edit={{ onEdit: onEditSeries, onSync: onSyncEvent }}

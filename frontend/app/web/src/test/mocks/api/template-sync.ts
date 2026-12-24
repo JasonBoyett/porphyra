@@ -3,7 +3,7 @@ import { datePartInTimeZone } from "@/lib/date-time"
 import { mockDatabase } from "./database"
 import type { MockCampusEvent } from "./database/types"
 import { resolveMockWallClock } from "./date-time"
-import { sessionWindow, sessionsFor, shiftCalls } from "./event-sessions"
+import { refreshStart, sessionIdOf, sessionWindow, sessionsFor, shiftCalls } from "./event-sessions"
 import { addSessionTeams } from "./session-teams"
 
 type Slot = ApiOperationResponse<"saveSessionTemplate">["sessions"][number]
@@ -21,7 +21,7 @@ const hasPeople = (eventId: string, sessionId: string) => {
 	const teamIds = Object.values(mockDatabase.campusEventTeams)
 		.filter(
 			(team) =>
-				team.sessionId === sessionId &&
+				sessionIdOf(team, eventId) === sessionId &&
 				mockDatabase.campusEventMinistries[team.campusEventMinistryId].campusEventId === eventId,
 		)
 		.map((team) => team.id)
@@ -64,9 +64,17 @@ export function templateUsage(
 
 /** Remove a session along with its teams and invitations. */
 export function deleteSession(event: MockCampusEvent, sessionId: string) {
-	event.sessions = event.sessions!.filter((item) => item.id !== sessionId)
+	event.sessions = sessionsFor(event).filter((item) => item.id !== sessionId)
+	event.shifts = event.shifts
+		?.map((shift) => ({
+			...shift,
+			sessionIds: shift.sessionIds.filter((id) => id !== sessionId),
+		}))
+		.filter((shift) => shift.sessionIds.length > 1)
+	refreshStart(event)
 	for (const [id, team] of Object.entries(mockDatabase.campusEventTeams)) {
-		if (team.sessionId !== sessionId) continue
+		const { campusEventId } = mockDatabase.campusEventMinistries[team.campusEventMinistryId]
+		if (campusEventId !== event.id || sessionIdOf(team, event.id) !== sessionId) continue
 		for (const [key, item] of Object.entries(mockDatabase.campusEventTeamVolunteers))
 			if (item.campusEventTeamId === id) delete mockDatabase.campusEventTeamVolunteers[key]
 		for (const [key, item] of Object.entries(mockDatabase.volunteerRequests))
@@ -95,7 +103,7 @@ function updateTeams(eventId: string, session: EventSessionResponse, before: Slo
 		Object.entries(mockDatabase.campusEventTeams).filter(
 			([, team]) =>
 				mockDatabase.campusEventMinistries[team.campusEventMinistryId].campusEventId === eventId &&
-				(team.sessionId ? team.sessionId === session.id : session.isPrimary),
+				sessionIdOf(team, eventId) === session.id,
 		)
 	for (const item of after.teams ?? []) {
 		const previous = before.teams?.find((team) => team.teamId === item.teamId)
@@ -129,12 +137,9 @@ export function updateLinked(slot: Slot, retimed: boolean, before: Slot) {
 			})
 			if (next.isPending) next.confirmBefore = confirmBefore(next.startsAt, event.timeZone)
 			shiftCalls(event.id, session, next)
-			if (next.isPrimary) {
-				event.startsAt = next.startsAt
-				event.endsAt = next.endsAt
-			}
 		}
 		event.sessions = event.sessions!.map((item) => (item.id === next.id ? next : item))
+		refreshStart(event)
 		updateTeams(event.id, next, before, slot)
 	}
 }
@@ -157,7 +162,6 @@ export function addPending(templateId: string, slot: Slot) {
 				templateSessionId: slot.id,
 				name: slot.name,
 				isPublic: slot.isPublic ?? false,
-				isPrimary: false,
 				isPending: true,
 				confirmBefore: confirmBefore(window.startsAt, event.timeZone),
 				dayOffset: slot.dayOffset ?? 0,
@@ -166,7 +170,7 @@ export function addPending(templateId: string, slot: Slot) {
 				...window,
 			},
 		]
-		addSessionTeams(event.id, { id, isPrimary: false, ...window }, slot.teams ?? [])
+		addSessionTeams(event.id, { id, ...window }, slot.teams ?? [])
 	}
 }
 

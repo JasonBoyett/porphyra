@@ -29,6 +29,7 @@ export function SeriesEditor({
 	occurrence,
 	edit,
 	churchWide,
+	teamTemplates,
 	onSave,
 	onClose,
 }: SeriesEditorProps) {
@@ -59,9 +60,9 @@ export function SeriesEditor({
 	const [rule, setRule] = useState<Recurrence>(
 		series?.recurrence ?? { freq: "WEEKLY", interval: 1 },
 	)
-	// A single date starts with everything its main session would be saved with.
+	// A single date starts with everything its first session would be saved with.
 	const [teams, setTeams] = useState<TeamDraft[]>(() =>
-		toDrafts((occurrence ? series?.mainSessionTeams : undefined) ?? series?.teams ?? []),
+		toDrafts((occurrence ? series?.openingTeams : undefined) ?? series?.teams ?? []),
 	)
 	const [active, setActive] = useState(series?.isActive ?? true)
 	const [warningDays, setWarningDays] = useState(String(series?.reminderDays ?? 7))
@@ -365,7 +366,12 @@ export function SeriesEditor({
 								<Localized str="series.active" />
 							</FieldLabel>
 						)}
-						<TeamFields church={church} teams={teams} onChange={setTeams} />
+						<TeamFields
+							church={church}
+							onChange={setTeams}
+							teams={teams}
+							templates={teamTemplates}
+						/>
 						{volunteers.length > 0 && (
 							<Field>
 								<FieldLabel htmlFor="series-invite">

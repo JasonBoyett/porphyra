@@ -1,13 +1,19 @@
 import type { ApiOperationInput, EventSessionResponse } from "@porphyra/frontend/api/types"
+import { openingSession } from "@/components/planning/event-sessions/layout"
 import { datePartInTimeZone, timePartInTimeZone } from "@/lib/date-time"
 import { mockDatabase } from "./database"
-import type { MockCampusEvent } from "./database/types"
+import type { MockCampusEvent, MockCampusEventTeam } from "./database/types"
 import { resolveMockWallClock } from "./date-time"
 
-function primaryFor(event: MockCampusEvent): EventSessionResponse {
+/** The session a saved event starts out with, and the one its unassigned teams serve. */
+const firstSessionId = (eventId: string) => `session-${eventId}`
+
+export const sessionIdOf = (team: Pick<MockCampusEventTeam, "sessionId">, eventId: string) =>
+	team.sessionId ?? firstSessionId(eventId)
+
+function firstSession(event: MockCampusEvent): EventSessionResponse {
 	return {
-		id: `primary-${event.id}`,
-		isPrimary: true,
+		id: firstSessionId(event.id),
 		isPublic: false,
 		isPending: false,
 		name: event.title,
@@ -21,7 +27,17 @@ function primaryFor(event: MockCampusEvent): EventSessionResponse {
 	}
 }
 
-export const sessionsFor = (event: MockCampusEvent) => event.sessions ?? [primaryFor(event)]
+export const sessionsFor = (event: MockCampusEvent) => event.sessions ?? [firstSession(event)]
+
+/** Sessions are equals; the event simply begins with the earliest one that day. */
+export const openingOf = (event: MockCampusEvent) =>
+	openingSession({ sessions: sessionsFor(event) })!
+
+export function refreshStart(event: MockCampusEvent) {
+	const opening = openingOf(event)
+	event.startsAt = opening.startsAt
+	event.endsAt = opening.endsAt
+}
 
 export function sessionWindow(
 	event: Pick<MockCampusEvent, "startsAt" | "timeZone">,
@@ -78,7 +94,7 @@ export function shiftCalls(
 	for (const [teamId, team] of Object.entries(mockDatabase.campusEventTeams)) {
 		if (mockDatabase.campusEventMinistries[team.campusEventMinistryId].campusEventId !== eventId)
 			continue
-		if (team.sessionId ? team.sessionId !== before.id : !before.isPrimary) continue
+		if (sessionIdOf(team, eventId) !== before.id) continue
 		if (team.callTime) team.callTime = new Date(Date.parse(team.callTime) + delta).toISOString()
 		if (upcoming) reinvite(teamId)
 	}
@@ -87,10 +103,11 @@ export function shiftCalls(
 export function moveSessions(event: MockCampusEvent) {
 	const previous = mockDatabase.campusEvents[event.id]
 	const sessions = sessionsFor(previous)
+	const openingId = openingOf(previous).id
 	const moved = sessions.map((session) =>
-		session.isPrimary
+		session.id === openingId
 			? {
-					...primaryFor(event),
+					...firstSession(event),
 					name: session.name === previous.title ? event.title : session.name,
 					isPublic: session.isPublic,
 					id: session.id,

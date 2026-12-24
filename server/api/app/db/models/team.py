@@ -19,8 +19,6 @@ class Team(DatabaseModel, table=True):
     __table_args__ = (UniqueConstraint("ministry_id", "name"),)
 
     name: str
-    # "session" fills each session separately; "shift" invites for a whole shift.
-    scheduling_unit: str = typed_field(default="session")
     ministry_id: UUID = typed_field(foreign_key="ministry.id")
     ministry: "Ministry" = typed_relationship(back_populates="teams")
     roles: list["TeamRole"] = typed_relationship(

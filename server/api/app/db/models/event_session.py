@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import JSON, CheckConstraint, Index, String, text
+from sqlalchemy import JSON, CheckConstraint, String
 
 from app.db.field import typed_field
 from app.db.models.base_model import DatabaseModel
@@ -26,16 +26,6 @@ class EventSession(DatabaseModel, table=True):
             "(campus_event_id IS NULL) <> (church_event_id IS NULL)",
             name="ck_session_one_event",
         ),
-        *(
-            Index(
-                f"uq_primary_session_{scope}",
-                f"{scope}_event_id",
-                unique=True,
-                sqlite_where=text("is_primary"),
-                postgresql_where=text("is_primary"),
-            )
-            for scope in ("campus", "church")
-        ),
     )
     campus_event_id: UUID | None = typed_field(
         default=None, nullable=True, foreign_key="campusevent.id", index=True
@@ -51,7 +41,8 @@ class EventSession(DatabaseModel, table=True):
     origin_template_session_id: UUID | None = typed_field(default=None, nullable=True)
     name: str
     is_public: bool = False
-    is_primary: bool = False
+    # Created from the series' own time and teams, so changes to those reach it.
+    follows_series: bool = False
     # Added to the template after this date was planned; awaits confirmation.
     is_pending: bool = False
     timing: dict[str, object] = typed_field(sa_type=JSON, nullable=False)
@@ -84,8 +75,5 @@ class EventSession(DatabaseModel, table=True):
     def window(
         self, event: "CampusEvent | ChurchEvent"
     ) -> tuple[datetime, datetime | None]:
-        if self.is_primary:
-            # Legacy starts and ends can have sub-minute precision.
-            return event.starts_at, event.ends_at
         anchor = event.starts_at.astimezone(ZoneInfo(event.time_zone)).date()
         return self.session_time.resolve(anchor, event.time_zone, self.disambiguation)

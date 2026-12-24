@@ -31,7 +31,6 @@ class EventSessionResponse(ApiModel):
     id: UUID
     name: str
     is_public: bool
-    is_primary: bool
     is_pending: bool = False
     confirm_before: AwareDatetime | None = None
     disambiguation: Literal["earlier", "later"] | None = None
@@ -331,8 +330,13 @@ class CampusEventTeamIdentity(ApiModel):
 
 
 class CampusEventTeamScheduleResponse(ApiModel, SyncModel[CampusEventTeamIdentity]):
-    # Sessions one invitation covers, when the team is scheduled by shift.
+    # Sessions one invitation covers, this one included.
     shift_session_ids: list[UUID] = Field(default_factory=list)
+    # Set when several crews of this team share the session.
+    shift_id: UUID | None = None
+    # When this crew arrives that day: its call for the first session it serves.
+    arrives_at: AwareDatetime | None = None
+    team_template_id: UUID | None = None
     session_id: UUID | None = None
     sync_tag: ClassVar[str] = "campus-event-teams"
     id: UUID

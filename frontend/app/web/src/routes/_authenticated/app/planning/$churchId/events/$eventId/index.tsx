@@ -1,18 +1,20 @@
 import { createFileRoute } from "@tanstack/react-router"
 
-import { PlanningScheduleBoard } from "@/features/planning"
+import { PlanningScheduleBoard, type PlanningScreen } from "@/features/planning"
 
 export const Route = createFileRoute("/_authenticated/app/planning/$churchId/events/$eventId/")({
 	component: EventPlanningRoute,
-	validateSearch: (search: Record<string, unknown>): { session?: string } =>
-		typeof search.session === "string" && search.session ? { session: search.session } : {},
+	validateSearch: (search: Record<string, unknown>): PlanningScreen => ({
+		...(typeof search.session === "string" && search.session && { session: search.session }),
+		...(typeof search.team === "string" && search.team && { team: search.team }),
+	}),
 })
 
 function EventPlanningRoute() {
 	const { apiClient } = Route.useRouteContext()
 	const { churchId, eventId } = Route.useParams()
 	const navigate = Route.useNavigate()
-	const { session } = Route.useSearch()
+	const { session, team } = Route.useSearch()
 
 	return (
 		<PlanningScheduleBoard
@@ -21,7 +23,8 @@ function EventPlanningRoute() {
 			eventId={eventId}
 			key={eventId}
 			sessionId={session}
-			onSessionChange={(id) => void navigate({ search: { session: id }, resetScroll: false })}
+			eventTeamId={team}
+			onOpen={(screen) => void navigate({ search: screen })}
 			onEventChange={(churchId, nextEventId) =>
 				void navigate({
 					params: { churchId, eventId: nextEventId },

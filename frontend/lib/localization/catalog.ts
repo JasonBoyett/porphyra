@@ -194,6 +194,8 @@ export const porphyraCatalog = {
 			"series.unavailable":
 				"This series is unavailable or you don’t have access to it.",
 			"series.noTeams": "No teams have been added to this series.",
+			"series.teamsInTemplate":
+				"This series’ teams are set in its session template.",
 			"series.back": "Back to events",
 			"series.durationLabel": "{minutes} min",
 			"series.save": "Save recurring event",
@@ -311,29 +313,12 @@ export const porphyraCatalog = {
 			"churchWorkspace.continueToSetup": "Continue",
 			"churchWorkspace.unableToCreateEvent":
 				"Unable to create this event. Please try again.",
-			"shifts.title": "Shifts",
-			"shifts.help":
-				"Teams scheduled by whole shift get one invitation for all of a shift’s sessions. With no shifts, every session is one shift.",
-			"shifts.dateHelp": "These shifts apply to this date only.",
-			"shifts.name": "Shift name",
-			"shifts.sessions": "Sessions",
-			"shifts.teams": "Only for these teams (none means every team)",
-			"shifts.needsSession": "Choose at least one session.",
-			"shifts.add": "Add shift",
-			"shifts.remove": "Remove shift",
-			"shifts.useTemplate": "Use the template’s shifts",
-			"shifts.error": "Could not save the shifts. Please try again.",
 			"shifts.invitationCovers": "One invitation covers: {sessions}",
 			"shifts.declineAlsoDrops":
 				"You're already on: {sessions}. Declining takes you off those too.",
 			"shifts.oneAnswer": "One answer covers all of these.",
-			"shifts.unitTitle": "How this team is scheduled",
-			"shifts.bySession": "By session",
-			"shifts.byShift": "By whole shift",
-			"shifts.bySessionHelp": "Each session is filled and answered on its own.",
-			"shifts.byShiftHelp": "One invitation covers every session in a shift.",
-			"shifts.unitError": "Could not change how this team is scheduled.",
-			"doors.moved": "The service moved, so door times moved with it. Check they're right.",
+			"doors.moved":
+				"The service moved, so door times moved with it. Check they're right.",
 			"doors.acknowledge": "Looks right",
 			"doors.acknowledgeError": "Could not save. Please try again.",
 			"roles.alsoServing": "Also: {roles}",
@@ -345,11 +330,11 @@ export const porphyraCatalog = {
 			"templates.ownTemplate": "This campus uses its own template.",
 			"templates.teams": "Teams and roles ({count})",
 			"templates.mainTeams":
-				"The series’ own teams also serve the main session. If a team is in both places, the series’ version is used.",
+				"The series’ own teams also serve the first session on the event day. If a team is in both places, the series’ version is used.",
 			"templates.name": "Template name",
 			"templates.use": "Use for unplanned dates",
 			"templates.none": "Use the series time only",
-			"templates.edit": "Edit shared template",
+			"templates.edit": "Edit template",
 			"templates.new": "New template",
 			"templates.help":
 				"Choose a template to use its sessions in this campus’s time zone. Saved plans keep their own schedules.",
@@ -357,9 +342,19 @@ export const porphyraCatalog = {
 				"Create a schedule for any campus in this church. After saving, select it on the series to start using it.",
 			"templates.editHelp":
 				"Changes apply to unplanned dates at every campus using this template. Added sessions wait for confirmation on saved dates.",
-			"templates.primary": "Main session",
-			"templates.when": "Day {offset} · {time}",
 			"templates.remove": "Remove session",
+			"templates.newSession": "New session",
+			"templates.dayOffset": "Days from the event (−2 is two days before)",
+			"templates.eventDay": "Event day",
+			"templates.daysBefore": {
+				singular: "{count} day before",
+				plural: "{count} days before",
+			},
+			"templates.daysAfter": {
+				singular: "{count} day after",
+				plural: "{count} days after",
+			},
+			"templates.incomplete": "Give this session a name and a start time.",
 			"templates.error":
 				"Could not save the template change. Check the sessions and refresh if someone else edited the template.",
 			"templates.updateUpcoming":
@@ -380,14 +375,89 @@ export const porphyraCatalog = {
 			"sessions.lapsedHelp":
 				"This was not confirmed before its day, so it does not happen.",
 			"sessions.confirm": "Confirm session",
-			"sessions.delete": "Delete session",
+			"sessions.delete": "Delete",
+			"sessions.clone": "Clone",
+			"sessions.cloneTitle": "Clone {session}",
+			"sessions.cloneHelp":
+				"The copy has the same teams, and the same people serve both.",
+			"sessions.options": "Options for {session}",
+			"sessions.onlyOne": "Delete (cancel the event instead)",
+			"sessions.onlyOneHint":
+				"This is the only session that day. Edit the event to change its date.",
+			"sessions.addTeamTo": "Adds to {sessions}",
+			"crews.serves": "This crew serves",
+			"crews.servesHelp":
+				"The same people come to everything ticked, and one invitation covers it. Other teams are not affected.",
+			"crews.alsoServe": "Serve other sessions too",
+			"crews.alsoThere": "{crew} comes to this too",
+			"crews.named": "{crew} {team}",
+			"crews.open": "{filled} of {total} filled",
+			"crews.leaveTitle": "Take {crew} off {session}?",
+			"crews.leaveHelp": {
+				singular:
+					"{count} person will be taken off this session. They keep the rest of what this crew serves.",
+				plural:
+					"{count} people will be taken off this session. They keep the rest of what this crew serves.",
+			},
+			"crews.leave": "Take off",
+			"crews.rolesShared":
+				"Role changes apply to every session this crew serves.",
+			"crews.editHelp":
+				"Role changes apply to every session this crew serves. The call time is for this day.",
+			"crews.error": "Could not change this crew. Please try again.",
+			"overview.noTeams": "No teams yet",
+			"overview.open": {
+				singular: "{count} open spot",
+				plural: "{count} open spots",
+			},
+			"overview.waiting": {
+				singular: "Waiting on {count} reply",
+				plural: "Waiting on {count} replies",
+			},
+			"overview.full": "Full",
+			"planning.backTo": "Back to",
+			"planning.plannedTeams": "Planned teams",
+			"sessions.cloneThis": "Clone session",
+			"blocks.rename": "Rename {block}",
+			"blocks.renameHelp":
+				"The name tells the crews apart. It is changed for this date only.",
+			"blocks.name": "Name",
+			"blocks.error": "Could not save the name. Please try again.",
+			"blocks.morning": "Morning",
+			"blocks.afternoon": "Afternoon",
+			"blocks.evening": "Evening",
+			"blocks.arrives": "Call time {time}",
+			"blocks.arrivesOn": "{day} call time {time}",
+			"blocks.startsOn": "{day} starts at {time}",
+			"teamTemplates.fromTemplate": "From a template",
+			"teamTemplates.withoutTemplate": "Without a template",
+			"teamTemplates.from": "From template: {template}",
+			"teamTemplates.title": "Templates",
+			"teamTemplates.help":
+				"Set this team up once and use it for any session. Changing a template updates upcoming sessions that use it, except where someone changed the team for that date.",
+			"teamTemplates.none": "No templates yet.",
+			"teamTemplates.new": "New template",
+			"teamTemplates.edit": "Edit {template}",
+			"teamTemplates.name": "Template name",
+			"teamTemplates.usedBy": {
+				singular: "Used by {count} upcoming session",
+				plural: "Used by {count} upcoming sessions",
+			},
+			"teamTemplates.deleteBlocked":
+				"Could not delete this template. Please try again.",
+			"teamTemplates.deleteHelp": "Sessions already using it keep their setup.",
+			"teamTemplates.error":
+				"Could not save the template. Check that each role has its own name, and refresh if someone else edited it.",
+			"teamTemplates.setUpFrom": "Set up from",
+			"teamTemplates.ownSetup": "Its own setup",
+			"templates.needsDay":
+				"At least one session must be on the event day (day 0).",
 			"sessions.deleteTitle": "Delete {session}?",
 			"sessions.deleteHelp":
 				"Its teams, invitations and assignments are removed with it. This cannot be undone.",
 			"sessions.reinvite":
 				"Changing the time of an upcoming session asks accepted volunteers to accept again.",
 			"sessions.alsoConfirms": "Inviting someone also confirms the {time}.",
-			"sessions.detach": "Stop following template",
 			"sessions.changeError":
 				"Could not change this session. Refresh and try again.",
 			"series.audience": "Who is this for?",
@@ -406,26 +476,21 @@ export const porphyraCatalog = {
 			"sessions.draftTeams":
 				"Choose teams for {name}. After publishing, add teams to the other sessions in the planning board.",
 			"sessions.add": "Add session",
-			"sessions.edit": "Edit session",
+			"sessions.edit": "Change name or time",
 			"sessions.name": "Session name",
-			"sessions.day": "Days from event",
-			"sessions.dayHint":
-				"Use 0 for the event day, −1 for the day before or 1 for the day after.",
-			"sessions.primaryHint":
-				"The main session follows the event date. Edit the event to change the date.",
+			"sessions.day": "Date",
 			"sessions.duration": "Minutes (optional)",
-			"sessions.internal": "Internal",
-			"sessions.public": "Public",
-			"sessions.visibility": "Visibility",
-			"sessions.anchor": "Event date is {date}. Times use {zone}.",
+			"sessions.public": "Open to the public",
+			"sessions.anchor": "Times use {zone}.",
 			"sessions.fold": "If clocks turn back and the time occurs twice",
 			"sessions.automatic": "Ask me to choose",
 			"sessions.earlier": "Use the first time",
 			"sessions.later": "Use the second time",
 			"sessions.failed":
 				"Could not save this session. Check the date and time. If the time occurs twice, choose which one to use.",
-			"sessions.addTeam": "Add team to session",
-			"sessions.teamError": "Could not add the team to this session.",
+			"sessions.addTeam": "Add team",
+			"sessions.copyTeams": "Same teams as",
+			"sessions.teamError": "Could not add the team.",
 			"sessions.start": "Session start",
 			"sessions.arrival":
 				"Volunteers will be asked to arrive when the session starts.",
@@ -444,6 +509,12 @@ export const porphyraCatalog = {
 			"churchCalendar.severe": "Severe",
 			"churchCalendar.warning": "Warning",
 			"churchCalendar.viewSeries": "View series",
+			"churchCalendar.sessionCount": {
+				singular: "{count} session",
+				plural: "{count} sessions",
+			},
+			"churchCalendar.showSessions": "Show the sessions of {event}",
+			"churchCalendar.hideSessions": "Hide the sessions of {event}",
 			"churchWorkspace.events": "Events",
 			"churchWorkspace.quickActions": "Quick actions",
 			"churchWorkspace.editLocation": "Edit location details",
@@ -626,6 +697,9 @@ export const porphyraCatalog = {
 			"planning.noEventsDescription":
 				"There are no upcoming events on this church schedule.",
 			"planning.noUpcomingEvents": "No upcoming events",
+			"planning.noTeamsYet": "This session has no teams yet",
+			"planning.noTeamsYetDescription":
+				"Choose Add team to pick one, or to set this up with the same teams as another session.",
 			"planning.noTeams": "No teams match these filters",
 			"planning.noTeamsDescription":
 				"Try a different ministry or schedule view.",

@@ -1,10 +1,17 @@
-from uuid import UUID
+from collections import Counter
+from uuid import UUID, uuid7
 
 from fastapi import APIRouter, HTTPException, status
 
 from app.api.v1.dependencies.church_membership import get_church_membership_or_404
 from app.api.v1.dependencies.database import DatabaseSession
 from app.api.v1.events.campus.sync import update_team_role_requirements_action
+from app.api.v1.events.campus.teams.crew_roles import (
+    affected_by,
+    carry_change,
+    change_team,
+    requirements_of,
+)
 from app.api.v1.events.date_time import resolve_wall_clock_or_422
 from app.api.v1.events.schemas import (
     ScheduledTeamResponse,
@@ -18,15 +25,13 @@ from app.db.models import (
     CampusEventMinistry,
     CampusEventTeam,
     Team,
-    VolunteerRequest,
 )
 from app.permissions import require_action
 from app.scheduling.roles import (
-    RoleAssignment,
-    build_team_role_data,
     ensure_team_roles,
 )
-from app.scheduling.shift_changes import extend_shifts
+from app.scheduling.shift_changes import arrange_shifts, extend_shifts
+from app.scheduling.shifts import first_that_day, shift_rows
 from app.sync.audience import church_member_user_ids
 from app.sync.contracts import SyncTarget
 from app.sync.openapi import sync_tags
@@ -66,7 +71,7 @@ def schedule_team(
     if team is None or team.ministry_id != event_ministry.ministry_id:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT)
     event = event_ministry.event
-    session_id = payload.session_id or event.primary_session.id
+    session_id = payload.session_id or event.opening_session.id
     if not any(item.id == session_id for item in event.sessions):
         raise HTTPException(422, "Session does not belong to this event.")
     if any(
@@ -92,7 +97,7 @@ def schedule_team(
     db.add(event_team)
     db.flush()
     db.expire(event_ministry, ["teams"])
-    extend_shifts(db, event, now)
+    arrange_shifts(db, event, now)
     db.refresh(event_team)
     response = publish(
         ScheduledTeamResponse(
@@ -144,148 +149,52 @@ def update_team_role_requirements(
 
     event = event_team.event_ministry.event
     requirements = ensure_team_roles(db, event_team.team_id, payload.roles)
-    call_time = event_team.call_time
+    before = requirements_of(event_team)
+    # One crew has one set of roles, so an edit reaches every session it still serves.
+    crew = [event_team] + [
+        row
+        for row in shift_rows(event_team)
+        if row.id != event_team.id and row.session.window(event)[0] > now
+    ]
+    # It arrives once a day, at the call time of the first session it serves.
+    call_times = {row.id: row.call_time for row in crew}
     if "call_time" in payload.model_fields_set:
-        call_time = (
+        arriving = first_that_day(event_team)
+        if arriving.id not in call_times:
+            crew.append(arriving)
+        call_times[arriving.id] = (
             None
             if payload.call_time is None
             else resolve_wall_clock_or_422(payload.call_time, event.time_zone)
         )
-    call_time_changed = event_team.call_time != call_time
-    actions = {action.assignment_id: action for action in payload.affected_volunteers}
-    affected_assignments = [
-        assignment
-        for assignment in event_team.volunteers
-        if call_time_changed or assignment.role_name not in requirements.root
-    ]
-    schedule_user_ids = {
-        assignment.team_membership.church_membership.user_id
-        for assignment in event_team.volunteers
+    people = {
+        item.id: item.team_membership_id for row in crew for item in row.volunteers
     }
-    missing_actions = [
-        assignment.id
-        for assignment in affected_assignments
-        if assignment.id not in actions
-    ]
-    if missing_actions:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="Choose whether to drop or reassign every affected volunteer.",
-        )
-
-    for assignment in affected_assignments:
-        action = actions[assignment.id]
-        if action.action not in {"drop", "reassign"}:
-            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT)
-        if action.action == "reassign" and action.role_name not in requirements.root:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-                detail="Reassigned volunteers must use a configured role.",
-            )
-
-    retained_assignments = [
-        assignment
-        for assignment in event_team.volunteers
-        if assignment not in affected_assignments
-    ]
-    for assignment in retained_assignments:
-        role = requirements.root[assignment.role_name or ""]
-        assignment.role_emoji = role.emoji
-        assignment.secondary_role_names = [
-            name
-            for name in assignment.secondary_role_names
-            if name in requirements.root
-        ]
-    for request in event_team.volunteer_requests:
-        if request.status == "pending":
-            request.secondary_role_names = [
-                name
-                for name in request.secondary_role_names
-                if name in requirements.root
-            ]
-
-    role_data = build_team_role_data(
-        requirements,
-        [
-            RoleAssignment(
-                role_name=assignment.role_name,
-                user_id=assignment.team_membership.church_membership.user_id,
-                extra=assignment.secondary_role_names,
-            )
-            for assignment in retained_assignments
-        ],
+    actions = {
+        people[action.assignment_id]: action
+        for action in payload.affected_volunteers
+        if action.assignment_id in people
+    }
+    needed = {action.role_name for action in actions.values() if action.role_name}
+    wanted = {
+        row.id: requirements
+        if row.id == event_team.id
+        else carry_change(row, before, requirements, needed)
+        for row in crew
+    }
+    asked_again = Counter(
+        item.team_membership_id
+        for row in crew
+        for item in affected_by(row, wanted[row.id], call_times[row.id])
     )
-    if any(len(role.scheduled_users) > role.count for role in role_data.root.values()):
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=(
-                "A role cannot require fewer volunteers than are currently assigned."
-            ),
-        )
-    reserved_roles = {
-        role_name: len(role.scheduled_users)
-        + sum(
-            request.status == "pending"
-            and (
-                request.role_name == role_name
-                or role_name in request.secondary_role_names
-            )
-            for request in event_team.volunteer_requests
-        )
-        for role_name, role in role_data.root.items()
+    groups = {person: uuid7() for person, count in asked_again.items() if count > 1}
+    schedule_user_ids = {
+        item.team_membership.church_membership.user_id
+        for row in crew
+        for item in row.volunteers
     }
-    for assignment in affected_assignments:
-        action = actions[assignment.id]
-        if action.action != "reassign":
-            continue
-        role_name = action.role_name or ""
-        if reserved_roles[role_name] >= role_data.root[role_name].count:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="The selected role has no remaining openings.",
-            )
-        reserved_roles[role_name] += 1
-    # Reassigned people keep the extra roles that still fit.
-    carried: dict[UUID, list[str]] = {}
-    for assignment in affected_assignments:
-        action = actions[assignment.id]
-        if action.action != "reassign":
-            continue
-        for name in assignment.secondary_role_names:
-            if (
-                name != action.role_name
-                and name in role_data.root
-                and reserved_roles[name] < role_data.root[name].count
-            ):
-                reserved_roles[name] += 1
-                carried.setdefault(assignment.id, []).append(name)
-
-    event_team.roles = role_data.model_dump(mode="json")
-    event_team.call_time = call_time
-    if call_time_changed:
-        event_team.confirmed_at = None
-        event_team.confirmed_by_team_membership_id = None
-
-    for assignment in affected_assignments:
-        action = actions[assignment.id]
-        if action.action == "reassign":
-            role = requirements.root[action.role_name or ""]
-            request = VolunteerRequest(
-                campus_event_team_id=event_team.id,
-                team_membership_id=assignment.team_membership_id,
-                role_name=action.role_name,
-                role_emoji=role.emoji,
-                secondary_role_names=carried.get(assignment.id, []),
-            )
-            db.add(request)
-        db.delete(assignment)
-
-    for request in event_team.volunteer_requests:
-        if request.status == "pending" and request.role_name not in requirements.root:
-            request.status = "resolved"
-            db.add(request)
-
-    db.add(event_team)
+    for row in crew:
+        change_team(db, row, wanted[row.id], call_times[row.id], actions, groups)
     db.flush()
     extend_shifts(db, event, now)
     db.refresh(event_team)

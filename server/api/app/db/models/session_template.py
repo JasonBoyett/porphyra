@@ -7,6 +7,7 @@ from sqlalchemy import JSON
 
 from app.db.field import typed_field
 from app.db.models.base_model import DatabaseModel
+from app.db.models.opening import on_the_day
 from app.db.relationships import typed_relationship
 from app.db.schemas import SessionTime
 
@@ -27,8 +28,9 @@ class SessionTemplate(DatabaseModel, table=True):
     )
 
     @property
-    def primary(self) -> "TemplateSession":
-        return next(item for item in self.sessions if item.is_primary)
+    def opening(self) -> "TemplateSession":
+        """The earliest session on the day itself. A template always has one."""
+        return on_the_day(self.sessions)[0]
 
 
 class TemplateSession(DatabaseModel, table=True):
@@ -36,7 +38,6 @@ class TemplateSession(DatabaseModel, table=True):
     template: SessionTemplate = typed_relationship(back_populates="sessions")
     name: str
     is_public: bool = False
-    is_primary: bool = False
     timing: dict[str, object] = typed_field(sa_type=JSON, nullable=False)
     # Described here, saved onto a date only when that date is.
     teams: list[dict[str, object]] = typed_field(default_factory=list, sa_type=JSON)

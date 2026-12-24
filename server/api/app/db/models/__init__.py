@@ -42,6 +42,7 @@ from app.db.models.staff import StaffAssignment, StaffAssignmentRole, StaffOptOu
 from app.db.models.team import Team
 from app.db.models.team_membership import TeamMembership
 from app.db.models.team_role import TeamRole
+from app.db.models.team_template import TeamTemplate
 from app.db.models.user import User
 from app.db.models.volunteer_request import VolunteerRequest
 
@@ -68,6 +69,7 @@ __all__ = [
     "EventSession",
     "SessionTemplate",
     "TemplateSession",
+    "TeamTemplate",
     "Invitation",
     "InvitationRequirement",
     "InvitationRole",

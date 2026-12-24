@@ -1,7 +1,8 @@
 import type { ApiClientTransport } from "@/api/client-types"
 import type { EventSessionResponse } from "@porphyra/frontend/api/types"
+import { isOnlyOneThatDay } from "@/components/planning/event-sessions/layout"
 import { mockDatabase } from "../database"
-import { sessionsFor, sessionWindow, shiftCalls } from "../event-sessions"
+import { refreshStart, sessionsFor, sessionWindow, shiftCalls } from "../event-sessions"
 import { planningResponse } from "./getCampusEventPlanning"
 import { mockOperation as permissions } from "./getChurchPermissions"
 
@@ -19,7 +20,7 @@ export const mockOperation: ApiClientTransport["saveCampusEventSession"] = async
 	if (input.id && !previous) throw new Error("Session unavailable")
 	if (
 		!input.name.trim() ||
-		(previous?.isPrimary && input.dayOffset) ||
+		(previous && input.dayOffset && isOnlyOneThatDay({ sessions }, previous)) ||
 		(input.durationMinutes != null && input.durationMinutes < 1)
 	)
 		throw new Error("Invalid session")
@@ -27,7 +28,6 @@ export const mockOperation: ApiClientTransport["saveCampusEventSession"] = async
 	const next: EventSessionResponse = {
 		id: previous?.id ?? crypto.randomUUID(),
 		name: input.name.trim(),
-		isPrimary: previous?.isPrimary ?? false,
 		isPublic: input.isPublic ?? false,
 		isPending: previous?.isPending ?? false,
 		confirmBefore: previous?.confirmBefore,
@@ -39,12 +39,9 @@ export const mockOperation: ApiClientTransport["saveCampusEventSession"] = async
 		...sessionWindow(event, input),
 	}
 	if (previous) shiftCalls(event.id, previous, next)
-	if (next.isPrimary) {
-		event.startsAt = next.startsAt
-		event.endsAt = next.endsAt
-	}
 	event.sessions = previous
 		? sessions.map((item) => (item.id === previous.id ? next : item))
 		: [...sessions, next]
+	refreshStart(event)
 	return planningResponse(event.id)
 }

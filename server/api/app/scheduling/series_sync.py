@@ -17,7 +17,7 @@ from app.db.models import (
 )
 from app.db.schemas import RoleTemplateData
 from app.scheduling.conflicts import get_schedule_conflicts
-from app.scheduling.event_sessions import sync_event_sessions
+from app.scheduling.event_sessions import refresh_start, resolved_fold
 from app.scheduling.recurrence import Recurrence
 from app.scheduling.roles import (
     RoleAssignment,
@@ -25,6 +25,7 @@ from app.scheduling.roles import (
     same_requirements,
 )
 from app.scheduling.session_changes import retime_session_teams
+from app.scheduling.session_teams import SeriesTeam, resolved
 
 if TYPE_CHECKING:
     from app.api.v1.events.campus.recurring import SeriesFields
@@ -89,51 +90,60 @@ def sync_plan(
             409, "This date no longer occurs in the series. Edit it manually."
         )
 
-    previous_start = event.starts_at
+    # The series describes the session it created. A planner may have deleted it.
+    session = next((item for item in event.sessions if item.follows_series), None)
     if old.title != series.title:
-        if event.primary_session.name == event.title:
-            event.primary_session.name = series.title
+        for item in event.sessions:
+            if item.name == event.title:
+                item.name = series.title
         event.title = series.title
     if old.description != series.description:
         event.description = series.description
     # Linking a template never implicitly retimes a previously saved plan.
     independent = not (series.session_template_id or event.session_template_id)
-    if independent and old.starts_at != series.starts_at:
-        if target <= now:
-            raise HTTPException(409, "The new time has passed.")
-        event.starts_at = target
-    shift = event.starts_at - previous_start
-    event.flag_moved_doors(previous_start)
-    if independent and old.duration_minutes != series.duration_minutes:
-        event.ends_at = (
-            event.starts_at + timedelta(minutes=series.duration_minutes)
-            if series.duration_minutes
-            else None
+    shift = timedelta()
+    if session and independent:
+        previous_start, _ = session.window(event)
+        timing = session.session_time
+        if old.starts_at != series.starts_at:
+            if target <= now:
+                raise HTTPException(409, "The new time has passed.")
+            local = target.astimezone(ZoneInfo(event.time_zone))
+            timing = timing.model_copy(update={"starts_at": local.time()})
+            session.disambiguation = resolved_fold(local)
+        if old.duration_minutes != series.duration_minutes:
+            timing = timing.model_copy(
+                update={"duration_minutes": series.duration_minutes}
+            )
+        session.timing = timing.model_dump(mode="json")
+        try:
+            shift = session.window(event)[0] - previous_start
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from error
+        refresh_start(event)
+        retime_session_teams(
+            db, session, previous_start=previous_start, delta=shift, now=now
         )
-    elif event.ends_at:
-        event.ends_at += shift
-
-    try:
-        sync_event_sessions(event)
-    except ValueError as error:
-        raise HTTPException(422, str(error)) from error
-
-    retime_session_teams(
-        db,
-        event.primary_session,
-        previous_start=previous_start,
-        delta=shift,
-        now=now,
-    )
+    if session is None:
+        return
 
     before = {item.team_id: item for item in old.teams}
-    current = {item.team_id: item for item in series.teams}
+    current = {
+        item.team_id: item
+        for item in resolved(
+            db,
+            [
+                SeriesTeam.model_validate(item, from_attributes=True)
+                for item in series.teams
+            ],
+        )
+    }
     ministries = {m.ministry_id: m for m in event.ministries}
     existing = {
         t.team_id: t
         for m in ministries.values()
         for t in m.teams
-        if t.session_id == event.primary_session.id
+        if t.session_id == session.id
     }
     removed = before.keys() - current.keys()
     for team_id, team in existing.items():
@@ -160,11 +170,14 @@ def sync_plan(
                 )
                 db.add(ministries[ministry_id])
             snapshot = CampusEventTeam(
-                session_id=event.primary_session.id,
+                session_id=session.id,
                 campus_event_ministry_id=ministries[ministry_id].id,
                 team_id=team_id,
             )
             db.add(snapshot)
+        if prior and prior.template_id and prior.template_id == default.template_id:
+            continue  # The team template carries its own changes.
+        snapshot.team_template_id = default.template_id
         if not prior or prior.notes != default.notes:
             snapshot.notes = list(default.notes)
         if (
@@ -173,7 +186,7 @@ def sync_plan(
         ):
             offset = default.call_time_offset_minutes
             snapshot.call_time = (
-                event.starts_at + timedelta(minutes=offset)
+                session.window(event)[0] + timedelta(minutes=offset)
                 if offset is not None
                 else None
             )

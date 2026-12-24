@@ -25,13 +25,13 @@ class RecurringEvent(DatabaseModel, table=True):
     def scheduled_start(self) -> time:
         if self.session_template is None:
             return self.starts_at
-        return self.session_template.primary.session_time.starts_at
+        return self.session_template.opening.session_time.starts_at
 
     @property
     def scheduled_duration(self) -> int | None:
         if self.session_template is None:
             return self.duration_minutes
-        return self.session_template.primary.session_time.duration_minutes
+        return self.session_template.opening.session_time.duration_minutes
 
     revision: int = typed_field(default=1)
     # Set when this campus follows a pattern the church owns.
@@ -79,6 +79,9 @@ class RecurringEventTeam(DatabaseModel, table=True):
 
     recurring_event_id: UUID = typed_field(foreign_key="recurringevent.id")
     team_id: UUID = typed_field(foreign_key="team.id")
+    template_id: UUID | None = typed_field(
+        default=None, nullable=True, foreign_key="teamtemplate.id"
+    )
     call_time_offset_minutes: int | None = typed_field(default=None, nullable=True)
     notes: list[str] = typed_field(default_factory=list, sa_type=JSON)
     roles: dict[str, dict[str, object]] = typed_field(

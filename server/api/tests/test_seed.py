@@ -150,10 +150,10 @@ def test_seed_persists_campus_types_and_primary_campuses_idempotently() -> None:
                 )
 
             services = db.exec(select(RecurringEvent)).all()
-            assert len(services) == 12
+            assert len(services) == 13
             assert any(s.recurrence["byday"] == ["1TH"] for s in services)
             assert any(s.recurrence["interval"] == 2 for s in services)
-            assert all(s.teams for s in services)
+            assert all(s.teams or s.session_template_id for s in services)
             versioned = [s for s in services if s.revision > 1]
             assert versioned
             stale = db.exec(

@@ -1,11 +1,37 @@
-import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
-import { ComputedText, Localized } from "@/localization"
-import type { TeamDraft, TeamFieldsProps } from "./types"
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
+import { ComputedText, Localized, useSimpleLocalizedString } from "@/localization"
+import { rolesToDrafts } from "./team-drafts"
+import { TeamSetupFields } from "./team-setup-fields"
+import type { TeamDraft, TeamFieldsProps, TeamTemplate } from "./types"
 
-export function TeamFields({ church, teams, onChange, idPrefix = "" }: TeamFieldsProps) {
+/** Point at a template, or keep what it described as the team's own setup. */
+function setupFrom(
+	templates: TeamTemplate[],
+	templateId: string,
+	current: TeamDraft,
+): Partial<TeamDraft> {
+	const source = templates.find((template) => template.id === (templateId || current.templateId))
+	if (!source) return { templateId: null }
+	return {
+		templateId: templateId || null,
+		roles: rolesToDrafts(source.roles),
+		notes: source.notes,
+		callTimeOffsetMinutes: source.callTimeOffsetMinutes,
+	}
+}
+
+export function TeamFields({
+	church,
+	teams,
+	onChange,
+	idPrefix = "",
+	templates = [],
+	extra,
+	label,
+}: TeamFieldsProps) {
+	const ownSetup = useSimpleLocalizedString("teamTemplates.ownSetup")
 	if (!church.ministries.some((m) => m.teams.length)) return null
 	return (
 		<FieldSet>
@@ -13,110 +39,62 @@ export function TeamFields({ church, teams, onChange, idPrefix = "" }: TeamField
 				<Localized str="series.teams" />
 			</FieldLegend>
 			{church.ministries.flatMap((ministry) =>
-				ministry.teams.map((team) => {
-					const item = teams.find((t) => t.teamId === team.id)
-					const update = (changes: Partial<TeamDraft>) =>
-						onChange(teams.map((t) => (t === item ? { ...t, ...changes } : t)))
-					return (
-						<FieldSet key={team.id} className="gap-3">
-							<FieldLabel>
-								<Checkbox
-									checked={!!item}
-									onCheckedChange={(checked) =>
-										onChange(
-											checked
-												? [...teams, { teamId: team.id, roles: [] }]
-												: teams.filter((t) => t !== item),
-										)
-									}
-								/>
-								<ComputedText value={`${ministry.name} · ${team.name}`} />
-							</FieldLabel>
-							{item && (
-								<FieldSet className="gap-3 border-s ps-4">
-									<Field>
-										<FieldLabel htmlFor={`${idPrefix}${team.id}-call`}>
-											<Localized str="series.offset" />
-										</FieldLabel>
-										<Input
-											type="number"
-											min={-10080}
-											max={10080}
-											id={`${idPrefix}${team.id}-call`}
-											value={item.callTimeOffsetMinutes == null ? "" : -item.callTimeOffsetMinutes}
-											onChange={(e) =>
-												update({
-													callTimeOffsetMinutes:
-														e.target.value === "" ? null : -Number(e.target.value),
-												})
-											}
-										/>
-									</Field>
-									<Field>
-										<FieldLabel htmlFor={`${idPrefix}${team.id}-notes`}>
-											<Localized str="series.notes" />
-										</FieldLabel>
-										<Input
-											id={`${idPrefix}${team.id}-notes`}
-											value={item.notes?.join("; ") ?? ""}
-											onChange={(e) => update({ notes: e.target.value ? [e.target.value] : [] })}
-										/>
-									</Field>
-									{item.roles.map((role, index) => {
-										const setRole = (patch: Partial<typeof role>) =>
-											update({
-												roles: item.roles.map((r) => (r === role ? { ...r, ...patch } : r)),
-											})
-										const id = `${idPrefix}${team.id}-${index}`
-										return (
-											<Field key={id} orientation="horizontal" className="items-end">
-												<Field>
-													<FieldLabel htmlFor={id}>
-														<Localized str="planning.role" />
-													</FieldLabel>
-													<Input
-														id={id}
-														required
-														pattern=".*\S.*"
-														maxLength={100}
-														value={role.name}
-														onChange={(e) => setRole({ name: e.target.value })}
-													/>
-												</Field>
-												<Field className="max-w-20">
-													<FieldLabel htmlFor={`${id}-count`}>
-														<Localized str="series.positions" />
-													</FieldLabel>
-													<Input
-														type="number"
-														id={`${id}-count`}
-														min={1}
-														required
-														value={role.count || ""}
-														onChange={(e) => setRole({ count: Number(e.target.value) })}
-													/>
-												</Field>
-												<Button
-													type="button"
-													variant="ghost"
-													onClick={() => update({ roles: item.roles.filter((r) => r !== role) })}
+				ministry.teams.flatMap((team) => {
+					const choices = templates.filter((template) => template.teamId === team.id)
+					const included = teams.filter((item) => item.teamId === team.id)
+					// Two crews of one team are listed as the separate teams they are.
+					return (included.length > 0 ? included : [undefined]).map((item) => {
+						const id = `${idPrefix}${team.id}${included.length > 1 ? `-${item?.shiftId}` : ""}`
+						const name = (item && label?.(item, team.name)) ?? team.name
+						const update = (changes: Partial<TeamDraft>) =>
+							onChange(teams.map((t) => (t === item ? { ...t, ...changes } : t)))
+						return (
+							<FieldSet key={id} className="gap-3">
+								<FieldLabel>
+									<Checkbox
+										checked={!!item}
+										onCheckedChange={(checked) =>
+											onChange(
+												checked
+													? [...teams, { teamId: team.id, roles: [] }]
+													: teams.filter((t) => t !== item),
+											)
+										}
+									/>
+									<ComputedText value={`${ministry.name} · ${name}`} />
+								</FieldLabel>
+								{item && (
+									<FieldSet className="gap-3 border-s ps-4">
+										{choices.length > 0 && (
+											<Field>
+												<FieldLabel htmlFor={`${id}-template`}>
+													<Localized str="teamTemplates.setUpFrom" />
+												</FieldLabel>
+												<NativeSelect
+													id={`${id}-template`}
+													onChange={(event) => update(setupFrom(choices, event.target.value, item))}
+													value={item.templateId ?? ""}
 												>
-													<Localized str="series.remove" />
-												</Button>
+													<NativeSelectOption label={ownSetup} value="" />
+													{choices.map((template) => (
+														<NativeSelectOption
+															key={template.id}
+															label={template.name}
+															value={template.id}
+														/>
+													))}
+												</NativeSelect>
 											</Field>
-										)
-									})}
-									<Button
-										type="button"
-										variant="outline"
-										onClick={() => update({ roles: [...item.roles, { name: "", count: 1 }] })}
-									>
-										<Localized str="series.addRole" />
-									</Button>
-								</FieldSet>
-							)}
-						</FieldSet>
-					)
+										)}
+										{!item.templateId && (
+											<TeamSetupFields idPrefix={id} onChange={update} setup={item} />
+										)}
+										{extra?.(item, team.name)}
+									</FieldSet>
+								)}
+							</FieldSet>
+						)
+					})
 				}),
 			)}
 		</FieldSet>

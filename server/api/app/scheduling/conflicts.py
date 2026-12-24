@@ -5,6 +5,7 @@ from uuid import UUID
 from sqlmodel import Session, select
 
 from app.db.models import CampusEventTeam, CampusEventTeamVolunteer, TeamMembership
+from app.scheduling.shifts import first_that_day, shift_rows
 
 
 @dataclass(frozen=True)
@@ -19,7 +20,9 @@ class ScheduleConflict:
 def _assignment_window(event_team: CampusEventTeam) -> tuple[datetime, datetime]:
 	event = event_team.event_ministry.event
 	start, end = event_team.session.window(event)
-	return event_team.call_time or start, end or start
+	# A crew arrives once, so later sessions that day begin when they begin.
+	arrives = first_that_day(event_team).id == event_team.id
+	return (event_team.call_time if arrives else None) or start, end or start
 
 
 def get_schedule_conflicts(
@@ -32,8 +35,15 @@ def get_schedule_conflicts(
 	user_id = team_membership.church_membership.user_id
 	assignments = db.exec(select(CampusEventTeamVolunteer)).all()
 	conflicts: list[ScheduleConflict] = []
+	same_shift = {row.id for row in shift_rows(event_team)}
 	for assignment in assignments:
-		if assignment.event_team.id == event_team.id:
+		if assignment.event_team.id in same_shift:
+			continue
+		# Two crews of one team share a session. Someone can be on both.
+		if (
+			assignment.event_team.session_id == event_team.session_id
+			and assignment.event_team.team_id == event_team.team_id
+		):
 			continue
 		if assignment.team_membership.church_membership.user_id != user_id:
 			continue

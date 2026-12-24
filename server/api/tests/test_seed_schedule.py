@@ -1,7 +1,7 @@
 from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from sqlmodel import Session, SQLModel, select
+from sqlmodel import Session, SQLModel, col, select
 
 from app.db.engine import create_database_engine
 from app.db.models import CampusEvent, CampusEventTeam, Team
@@ -79,10 +79,17 @@ def test_reseeding_rolls_existing_events_forward_without_duplicates() -> None:
 			event.title: event for event in db.exec(select(CampusEvent)).all()
 		}
 		band = db.exec(
-			select(CampusEventTeam).join(Team).where(Team.name == "Band")
+			select(CampusEventTeam).join(Team).where(
+					Team.name == "Band",
+					col(CampusEventTeam.team_template_id).is_(None),
+				)
 		).one()
 
-	assert len(events) == 2
+	assert set(events) == {
+		"Sunday Worship Service",
+		"Last Sunday's Worship Service",
+		"Weekend Services",
+	}
 	upcoming = events["Sunday Worship Service"]
 	previous = events["Last Sunday's Worship Service"]
 	assert as_utc(upcoming.starts_at) == datetime(2026, 12, 20, 16, tzinfo=UTC)

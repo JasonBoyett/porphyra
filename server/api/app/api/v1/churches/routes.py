@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Literal, cast
+from typing import cast
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -22,7 +22,6 @@ from app.api.v1.churches.schemas import (
     TeamDetailResponse,
     TeamMemberResponse,
     TeamResponse,
-    TeamSchedulingRequest,
     UpdateCampusRequest,
 )
 from app.api.v1.dependencies.church_membership import get_church_membership_or_404
@@ -52,9 +51,7 @@ from app.permissions import require_action
 from app.scheduling.recurrence import WEEKDAYS
 from app.scheduling.requirements import unmet
 from app.schemas import CampusType
-from app.sync.audience import church_member_user_ids
 from app.sync.openapi import sync_tags
-from app.sync.publish import publish
 
 router = APIRouter()
 
@@ -497,33 +494,6 @@ def rename_team(
     return TeamResponse(id=team.id, name=team.name)
 
 
-@router.put(
-    "/{church_id}/teams/{team_id}/scheduling",
-    operation_id="setTeamScheduling",
-    openapi_extra=sync_tags("dashboard", "campus-event-planning"),
-)
-def set_team_scheduling(
-    church_id: UUID,
-    team_id: UUID,
-    payload: TeamSchedulingRequest,
-    db: DatabaseSession,
-    user: CurrentUser,
-) -> TeamSchedulingRequest:
-    """Choose whether a team is filled by session or by whole shift."""
-    _managed(db, church_id, user)
-    team = _team_or_404(db, church_id, team_id)
-    team.scheduling_unit = payload.scheduling_unit
-    db.add(team)
-    publish(
-        payload,
-        tags=("dashboard", "campus-event-planning"),
-        recipients=church_member_user_ids(db, church_id),
-        session=db,
-    )
-    db.commit()
-    return payload
-
-
 def _team_usage(db: DatabaseSession, team: Team) -> dict[str, int]:
     def count(model: type, column: str) -> int:
         return len(
@@ -613,7 +583,6 @@ def get_team(
         ministry_id=team.ministry_id,
         ministry_name=team.ministry.name,
         scheduling_level=team.ministry.scheduling_level,
-        scheduling_unit=cast(Literal["session", "shift"], team.scheduling_unit),
         members=members,
         planned_event_count=usage["events"],
         staff_count=usage["staff"],
