@@ -27,7 +27,7 @@ CHECK_EVERY_MS = 15 * 60 * 1000
 
 STEP_LABELS = {
     "Homebrew": "Install Homebrew",
-    "Tools": "Install git, Node, Bun and uv",
+    "Tools": "Install git, Node and uv",
     "Download": "Download Porphyra",
     "Install": "Install Porphyra",
     "Data": "Create your demo data",

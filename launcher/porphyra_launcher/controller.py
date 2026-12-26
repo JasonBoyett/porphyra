@@ -5,15 +5,15 @@ from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
-from porphyra_launcher import database, homebrew
+from porphyra_launcher import bun, database, homebrew
 from porphyra_launcher.errors import LauncherError
 from porphyra_launcher.paths import Paths
 from porphyra_launcher.repository import Repository
 from porphyra_launcher.runner import Log, Runner, find_tool
 from porphyra_launcher.services import Services, porphyra_services
 
-# Tool name to Homebrew formula.
-TOOLS = {"git": "git", "node": "node", "bun": "bun", "uv": "uv"}
+# Tool name to Homebrew formula. Bun is pinned, so `bun.install` handles it.
+TOOLS = {"git": "git", "node": "node", "uv": "uv"}
 # Only the web workflow is installed; the Expo apps are left out.
 WORKSPACES = ("@porphyra/web", "@porphyra/auth", "@porphyra/frontend")
 
@@ -41,7 +41,7 @@ class Controller:
     def is_set_up(self) -> bool:
         return (
             self._repository.exists
-            and self._marker.exists()
+            and self._paths.installed_revision.exists()
             and self._paths.database.exists()
             and all(find_tool(tool) for tool in TOOLS)
         )
@@ -96,7 +96,9 @@ class Controller:
             )
 
         progress("Download")
-        if not self._repository.exists:
+        if self._repository.exists:
+            self._refresh_download()
+        else:
             self._repository.clone()
 
         progress("Install")
@@ -109,7 +111,11 @@ class Controller:
         if not self.is_set_up:
             raise LauncherError("Run setup first.")
         # Skipping an unchanged install lets Porphyra start without internet.
-        if self._marker.read_text() != self._repository.head():
+        installed = self._paths.installed_revision.read_text()
+        if (
+            installed != self._repository.head()
+            or not bun.executable(self._paths).exists()
+        ):
             self._install()
         self._migrate()
         self._services.start(porphyra_services(self._paths))
@@ -152,9 +158,14 @@ class Controller:
                 database.restore(self._paths, saved)
             raise
 
-    @property
-    def _marker(self) -> Path:
-        return self._paths.data / "installed-revision"
+    def _refresh_download(self) -> None:
+        """Update an earlier download, in case it is the reason setup failed."""
+        with self._fetching:
+            self._repository.fetch()
+        if self._repository.has_update():
+            self._repository.ensure_unchanged()
+            database.backup(self._paths, datetime.now())
+            self._repository.checkout(self._repository.target)
 
     def _roll_back(self, revision: str, saved: Path | None) -> None:
         self._repository.checkout(revision)
@@ -163,19 +174,24 @@ class Controller:
         self._install()
 
     def _install(self) -> None:
-        self._marker.unlink(missing_ok=True)
+        self._paths.installed_revision.unlink(missing_ok=True)
+        bun.install(self._paths, self._runner)
         filters = [f"--filter={workspace}" for workspace in WORKSPACES]
         self._runner.run(
-            ["bun", "install", "--frozen-lockfile", *filters],
+            [
+                *(str(bun.executable(self._paths)), "install", "--frozen-lockfile"),
+                *filters,
+            ],
             cwd=self._paths.repo,
-            failure="Could not install the web app. Check your internet connection.",
+            failure="Could not install the web app. Check your internet connection "
+            "or see details.",
         )
         self._runner.run(
             ["uv", "sync", "--frozen", "--no-dev"],
             cwd=self._paths.repo / "server" / "api",
             failure="Could not install the server. Check your internet connection.",
         )
-        self._marker.write_text(self._repository.head())
+        self._paths.installed_revision.write_text(self._repository.head())
 
     def _migrate(self) -> None:
         # Migrate before the API starts: it would otherwise create tables that

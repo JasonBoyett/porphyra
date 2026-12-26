@@ -10,6 +10,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from porphyra_launcher import bun
 from porphyra_launcher.errors import LauncherError
 from porphyra_launcher.paths import Paths
 from porphyra_launcher.runner import environment
@@ -32,11 +33,12 @@ def porphyra_services(paths: Paths) -> list[Service]:
     The ports are fixed because the web app and CORS settings expect them. Every
     server listens on this Mac only, since sign-in has no password yet.
     """
+    bun_program = str(bun.executable(paths))
     database = f"sqlite:///{paths.database}"
     return [
         Service(
             "sign-in",
-            ("bun", "src/index.ts"),
+            (bun_program, "src/index.ts"),
             "server/auth",
             "http://localhost:4000/health",
             {
@@ -57,7 +59,7 @@ def porphyra_services(paths: Paths) -> list[Service]:
         Service(
             "web",
             (
-                *("bun", "run", "vite", "--host", "localhost"),
+                *(bun_program, "run", "vite", "--host", "localhost"),
                 *("--port", "3000", "--strictPort"),
             ),
             "frontend/app/web",

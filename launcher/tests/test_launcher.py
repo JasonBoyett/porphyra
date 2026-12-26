@@ -1,5 +1,8 @@
 import hashlib
+import json
+import os
 import re
+import shutil
 import subprocess
 import sys
 from datetime import datetime, timedelta
@@ -7,15 +10,21 @@ from pathlib import Path
 
 import pytest
 
-from porphyra_launcher import database, homebrew, theme
+from porphyra_launcher import bun, database, homebrew, theme
 from porphyra_launcher.controller import Controller
 from porphyra_launcher.errors import LauncherError
 from porphyra_launcher.paths import Paths
 from porphyra_launcher.repository import Repository
 from porphyra_launcher.runner import Runner
-from porphyra_launcher.services import Service, Services, responds
+from porphyra_launcher.services import (
+    Service,
+    Services,
+    porphyra_services,
+    responds,
+)
 
 ROOT = Path(__file__).parents[2]
+PACKAGE = "porphyra_launcher"
 
 
 def git(folder: Path, *arguments: str) -> None:
@@ -81,6 +90,77 @@ def test_update_check_notices_new_commits(paths, origin) -> None:
 
     origin.rename(origin.with_name("offline"))
     assert controller.update_available() is None
+
+
+def test_retrying_setup_fetches_a_fixed_version(paths, origin, monkeypatch) -> None:
+    monkeypatch.setattr(homebrew, "installed", lambda: True)
+    monkeypatch.setattr("porphyra_launcher.controller.TOOLS", {})
+    installs: list[str] = []
+
+    def install(paths: Paths, _: Runner) -> None:
+        installs.append((paths.repo / "file.txt").read_text())
+        raise LauncherError("broken")
+
+    monkeypatch.setattr(bun, "install", install)
+    for content in ("one", "fixed"):
+        if content != "one":
+            commit(origin, content)
+        with pytest.raises(LauncherError, match="broken"):
+            Controller(paths, lambda _: None).setup(lambda _: None)
+    assert installs == ["one", "fixed"]
+
+
+def test_bun_is_the_version_the_repository_pins(paths) -> None:
+    pinned = json.loads((ROOT / "package.json").read_text())["packageManager"]
+    paths.repo.mkdir()
+    (paths.repo / "package.json").write_text((ROOT / "package.json").read_text())
+    commands: list[list[str]] = []
+
+    class FakeNpm(Runner):
+        def run(self, command, **_):
+            commands.append(list(command))
+            program = bun.executable(paths)
+            program.parent.mkdir(parents=True)
+            program.touch()
+            return ""
+
+    runner = FakeNpm(lambda _: None)
+    bun.install(paths, runner)
+    bun.install(paths, runner)
+    assert len(commands) == 1
+    assert commands[0][-1].endswith(pinned.removeprefix("bun"))
+    for service in porphyra_services(paths):
+        assert service.command[0] in (str(bun.executable(paths)), "uv")
+
+
+@pytest.mark.parametrize(
+    ("downloaded", "set_up", "expected"),
+    [
+        ("def main(): print('downloaded')", True, "downloaded"),
+        ("def main(): print('downloaded')", False, "built in"),
+        ("raise RuntimeError", True, "built in"),
+        ("def main(): raise RuntimeError", True, "built in"),
+    ],
+)
+def test_app_falls_back_to_its_built_in_launcher(
+    paths, tmp_path, downloaded, set_up, expected
+) -> None:
+    built_in = tmp_path / "bundle"
+    shutil.copytree(ROOT / "launcher" / "porphyra_launcher", built_in / PACKAGE)
+    shutil.copy(ROOT / "launcher" / "app.py", built_in)
+    (built_in / PACKAGE / "ui.py").write_text("def main(): print('built in')")
+    shutil.copytree(built_in / PACKAGE, paths.repo / "launcher" / PACKAGE)
+    (paths.repo / "launcher" / PACKAGE / "ui.py").write_text(downloaded)
+    if set_up:
+        paths.installed_revision.write_text("revision")
+
+    output = subprocess.check_output(
+        [sys.executable, "app.py"],
+        cwd=built_in,
+        env={**os.environ, "PORPHYRA_LAUNCHER_HOME": str(paths.home)},
+        text=True,
+    )
+    assert output.strip() == expected
 
 
 def test_local_changes_block_an_update(paths, origin) -> None:
