@@ -1,0 +1,24 @@
+[project]
+name = "porphyra-launcher"
+version = "0.1.0"
+description = "Mac launcher and updater for Porphyra"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest>=8.0.0", "ruff>=0.8.0"]
+build = ["pyinstaller>=6.10"]
+
+[tool.uv]
+package = false
+# Homebrew's Python has no Tkinter; uv's own builds include it.
+python-preference = "only-managed"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "SLF001"]
