@@ -10,7 +10,7 @@ import pytest
 from porphyra_launcher import database, homebrew, theme
 from porphyra_launcher.errors import LauncherError
 from porphyra_launcher.paths import Paths
-from porphyra_launcher.repository import Repository, latest_release
+from porphyra_launcher.repository import Repository
 from porphyra_launcher.runner import Runner
 from porphyra_launcher.services import Service, Services, responds
 
@@ -54,31 +54,19 @@ def repository(paths: Paths) -> Repository:
     return Repository(paths, Runner(lambda _: None))
 
 
-def test_latest_release_compares_numbers_and_ignores_other_tags() -> None:
-    assert latest_release(["v0.9.0", "v0.10.0", "nightly", "v1.0.0-rc1"]) == "v0.10.0"
-    assert latest_release(["nightly"]) is None
-
-
-def test_update_follows_main_until_a_release_exists(paths, origin) -> None:
-    copy = repository(paths)
-    copy.clone()
-    assert not copy.has_update(copy.target())
-
-    commit(origin, "two")
-    copy.fetch()
-    assert copy.target().ref == "origin/main"
-    assert copy.has_update(copy.target())
-
-
-def test_releases_are_preferred_and_never_move_backwards(paths, origin) -> None:
+def test_update_follows_main_and_ignores_release_tags(paths, origin) -> None:
     git(origin, "tag", "v1.0.0")
     commit(origin, "unreleased")
     copy = repository(paths)
     copy.clone()
-    assert (paths.repo / "file.txt").read_text() == "one"
+    assert (paths.repo / "file.txt").read_text() == "unreleased"
+    assert not copy.has_update()
 
-    copy.checkout("origin/main")
-    assert not copy.has_update(copy.target())
+    commit(origin, "newer")
+    copy.fetch()
+    assert copy.has_update()
+    copy.checkout(copy.target)
+    assert (paths.repo / "file.txt").read_text() == "newer"
 
 
 def test_local_changes_block_an_update(paths, origin) -> None:

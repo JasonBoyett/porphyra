@@ -103,8 +103,7 @@ class Controller:
     def update(self) -> str:
         """Move to the newest version and return a message describing the result."""
         self._repository.fetch()
-        target = self._repository.target()
-        if not self._repository.has_update(target):
+        if not self._repository.has_update():
             return "Porphyra is already up to date."
         self._repository.ensure_unchanged()
         self.stop()
@@ -112,7 +111,7 @@ class Controller:
         previous = self._repository.head()
         saved = database.backup(self._paths, datetime.now())
         try:
-            self._repository.checkout(target.ref)
+            self._repository.checkout(self._repository.target)
             self._install()
             self._migrate()
         except Exception as error:
@@ -121,7 +120,7 @@ class Controller:
             raise LauncherError(
                 "The update failed, so your previous version was put back."
             ) from error
-        return f"Updated to {target.label}. Quit and reopen Porphyra to finish."
+        return "Porphyra was updated. Quit and reopen it to finish."
 
     def reset_data(self) -> None:
         self.stop()
