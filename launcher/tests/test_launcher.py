@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from porphyra_launcher import database, homebrew, theme
+from porphyra_launcher.controller import Controller
 from porphyra_launcher.errors import LauncherError
 from porphyra_launcher.paths import Paths
 from porphyra_launcher.repository import Repository
@@ -67,6 +68,19 @@ def test_update_follows_main_and_ignores_release_tags(paths, origin) -> None:
     assert copy.has_update()
     copy.checkout(copy.target)
     assert (paths.repo / "file.txt").read_text() == "newer"
+
+
+def test_update_check_notices_new_commits(paths, origin) -> None:
+    controller = Controller(paths, lambda _: None)
+    assert controller.update_available() is None
+
+    repository(paths).clone()
+    assert controller.update_available() is False
+    commit(origin, "two")
+    assert controller.update_available() is True
+
+    origin.rename(origin.with_name("offline"))
+    assert controller.update_available() is None
 
 
 def test_local_changes_block_an_update(paths, origin) -> None:
