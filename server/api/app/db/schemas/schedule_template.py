@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from pydantic import BaseModel, Field, RootModel, model_validator
+from pydantic import AliasChoices, BaseModel, Field, RootModel, model_validator
 
 
 class _RoleInfoForTemplate(BaseModel):
@@ -8,6 +8,13 @@ class _RoleInfoForTemplate(BaseModel):
 
 	emoji: str | None = Field(default=None, max_length=16)
 	count: int = Field(ge=1)
+	# Stable id of the team's library role. The snapshot's name may drift, so
+	# rules and staff match on this instead. The API spells it `roleId`.
+	role_id: UUID | None = Field(
+		default=None,
+		validation_alias=AliasChoices("roleId", "role_id"),
+		serialization_alias="roleId",
+	)
 
 
 class RoleInfoForTeamJson(_RoleInfoForTemplate):
@@ -39,13 +46,11 @@ class TeamRoleData(RootModel[dict[str, RoleInfoForTeamJson]]):
 		if any(not role_name.strip() for role_name in role_names):
 			raise ValueError("Role names must not be blank.")
 
-		scheduled_users = [
-			user_id
-			for role in role_names.values()
-			for user_id in role.scheduled_users
-		]
-		if len(scheduled_users) != len(set(scheduled_users)):
-			raise ValueError("A user may only fill one role on an event team.")
+		# One person may hold several roles on a team (Team roles level), but
+		# never the same role twice.
+		for role in role_names.values():
+			if len(role.scheduled_users) != len(set(role.scheduled_users)):
+				raise ValueError("A user may only fill a role once.")
 		return self
 
 	@property

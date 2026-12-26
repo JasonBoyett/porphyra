@@ -2,10 +2,15 @@ from typing import cast
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, status
+from sqlalchemy.orm import Session, object_session
 from sqlmodel import select
 
 from app.api.v1.campuses._responses import campus_location_response
 from app.api.v1.dependencies.database import DatabaseSession
+from app.api.v1.events._responses import (
+    event_session_responses,
+    event_shift_responses,
+)
 from app.api.v1.events.campus.sync import (
     my_volunteer_assignments_refresh,
     volunteer_request_refresh,
@@ -22,6 +27,7 @@ from app.api.v1.events.schemas import (
     VolunteerRequestRosterResponse,
 )
 from app.auth import CurrentUser
+from app.clock import Now
 from app.db.models import (
     CampusEvent,
     CampusEventTeam,
@@ -32,6 +38,7 @@ from app.db.models import (
 )
 from app.permissions import action_is_permitted, require_action
 from app.scheduling.conflicts import get_schedule_conflicts
+from app.scheduling.shifts import arrival, shift_rows
 from app.schemas import EventStatus
 from app.sync.audience import church_member_user_ids
 from app.sync.openapi import sync_tags
@@ -54,6 +61,8 @@ def _scheduled_volunteer(
         role_name=assignment.role_name,
         role_emoji=assignment.role_emoji,
         conflict_confirmed_at=assignment.conflict_confirmed_at,
+        secondary_role_names=assignment.secondary_role_names,
+        dropped_role_names=assignment.dropped_role_names,
     )
 
 
@@ -74,6 +83,39 @@ def _eligible_volunteer(
     )
 
 
+def _accepted_group(assignment: CampusEventTeamVolunteer) -> UUID | None:
+    return next(
+        (
+            item.invitation_group_id
+            for item in assignment.event_team.volunteer_requests
+            if item.team_membership_id == assignment.team_membership_id
+            and item.status == "accepted"
+            and item.invitation_group_id
+        ),
+        None,
+    )
+
+
+def _also_on(db: Session | None, request: VolunteerRequest) -> list[str]:
+    if db is None or request.invitation_group_id is None:
+        return []
+    accepted = db.scalars(
+        select(VolunteerRequest).where(
+            VolunteerRequest.invitation_group_id == request.invitation_group_id,
+            VolunteerRequest.status == "accepted",
+        )
+    ).all()
+    sessions = [
+        (item.event_team.session, item.event_team.event_ministry.event)
+        for item in accepted
+        if item.id != request.id
+    ]
+    return [
+        session.name
+        for session, _ in sorted(sessions, key=lambda pair: pair[0].window(pair[1])[0])
+    ]
+
+
 def _request_roster_item(
     request: VolunteerRequest,
 ) -> VolunteerRequestRosterResponse:
@@ -85,6 +127,7 @@ def _request_roster_item(
         campus_event_team_id=request.campus_event_team_id,
         team_membership_id=request.team_membership_id,
         role_name=request.role_name,
+        secondary_role_names=request.secondary_role_names,
         role_emoji=request.role_emoji,
         status=request.status,
         replacing_id=request.replacing_id,
@@ -95,8 +138,13 @@ def _request_roster_item(
         church_name=event.church.name,
         campus_name=event.campus.name,
         event_title=event.title,
-        event_starts_at=event.starts_at,
-        call_time=event_team.call_time,
+        event_starts_at=event_team.session.window(event)[0],
+        call_time=arrival(event_team, request.team_membership_id),
+        session_name=event_team.session.name,
+        invitation_group_id=request.invitation_group_id,
+        also_on_session_names=_also_on(object_session(request), request)
+        if request.status == "pending"
+        else [],
         time_zone=event.time_zone,
     )
 
@@ -116,14 +164,17 @@ def _my_volunteer_assignment(
         event_id=event.id,
         event_title=event.title,
         time_zone=event.time_zone,
-        event_starts_at=event.starts_at,
+        event_starts_at=event_team.session.window(event)[0],
         ministry_id=event_ministry.ministry_id,
         ministry_name=event_ministry.ministry.name,
         team_id=event_team.id,
         team_name=event_team.team.name,
         role_name=assignment.role_name,
+        secondary_role_names=assignment.secondary_role_names,
         role_emoji=assignment.role_emoji,
-        call_time=event_team.call_time,
+        call_time=arrival(event_team, assignment.team_membership_id),
+        session_name=event_team.session.name,
+        invitation_group_id=_accepted_group(assignment),
         notes=event_team.notes,
     )
 
@@ -152,13 +203,11 @@ def _role_response(event_team, db: DatabaseSession) -> TeamRoleResponseData:
                 accepted_counts.get(assignment.role_name, 0) + 1
             )
     for request in terminal_requests:
-        if (
-            request.status == "pending"
-            and request.role_name is not None
-        ):
-            pending_counts[request.role_name] = (
-                pending_counts.get(request.role_name, 0) + 1
-            )
+        if request.status != "pending":
+            continue
+        for name in (request.role_name, *request.secondary_role_names):
+            if name is not None:
+                pending_counts[name] = pending_counts.get(name, 0) + 1
     return TeamRoleResponseData.from_role_data(
         event_team.role_data,
         accepted_counts=accepted_counts,
@@ -171,6 +220,14 @@ def _planning_response(
     event: CampusEvent,
 ) -> CampusEventPlanningResponse:
     return CampusEventPlanningResponse(
+        shifts=event_shift_responses(event),
+        has_own_shifts=event.shifts is not None,
+        doors_moved=event.doors_moved,
+        sessions=event_session_responses(event),
+        session_template_id=event.session_template_id,
+        series_revision=event.series_revision,
+        recurring_event_id=event.recurring_event_id,
+        original_occurrence_at=event.original_occurrence_at,
         sync_recipient_ids=church_member_user_ids(db, event.church_id),
         id=event.id,
         church_id=event.church_id,
@@ -180,6 +237,8 @@ def _planning_response(
         campus_location=campus_location_response(event.campus),
         title=event.title,
         description=event.description,
+        building_opens_at=event.building_opens_at,
+        public_doors_at=event.public_doors_at,
         time_zone=event.time_zone,
         starts_at=event.starts_at,
         ends_at=event.ends_at,
@@ -196,6 +255,13 @@ def _planning_response(
                 name=event_ministry.ministry.name,
                 teams=[
                     CampusEventTeamScheduleResponse(
+                        session_id=event_team.session_id,
+                        shift_id=event_team.shift_id,
+                        shift_session_ids=[
+                            row.session_id for row in shift_rows(event_team)
+                        ],
+                        arrives_at=arrival(event_team),
+                        team_template_id=event_team.team_template_id,
                         id=event_team.id,
                         team_id=event_team.team_id,
                         name=event_team.team.name,
@@ -222,10 +288,9 @@ def _planning_response(
                             for team_membership in event_team.team.memberships
                             if team_membership.church_membership.church_id
                             == event.church_id
-                            and not get_schedule_conflicts(
-                                db,
-                                event_team,
-                                team_membership,
+                            and not any(
+                                get_schedule_conflicts(db, row, team_membership)
+                                for row in shift_rows(event_team)
                             )
                             and not any(
                                 assignment.team_membership_id == team_membership.id
@@ -246,6 +311,29 @@ def _planning_response(
     )
 
 
+def campus_event_list_item(event: CampusEvent) -> CampusEventListItem:
+    return CampusEventListItem(
+        is_church_wide=event.is_church_wide,
+        sessions=event_session_responses(event),
+        series_revision=event.series_revision,
+        recurring_event_id=event.recurring_event_id,
+        original_occurrence_at=event.original_occurrence_at,
+        id=event.id,
+        church_id=event.church_id,
+        church_name=event.church.name,
+        campus_id=event.campus_id,
+        campus_name=event.campus.name,
+        campus_location=campus_location_response(event.campus),
+        title=event.title,
+        time_zone=event.time_zone,
+        starts_at=event.starts_at,
+        ends_at=event.ends_at,
+        status=cast(EventStatus, event.status),
+        is_staffed=event.is_staffed,
+        is_fully_staffed=event.is_fully_staffed,
+    )
+
+
 @router.get(
     "/",
     operation_id="getCampusEvents",
@@ -254,30 +342,17 @@ def _planning_response(
 def get_campus_events(
     db: DatabaseSession,
     user: CurrentUser,
+    now: Now,
 ) -> list[CampusEventListItem]:
     memberships = db.exec(
         select(ChurchMembership).where(ChurchMembership.user_id == user.id)
     ).all()
     return sorted(
         [
-            CampusEventListItem(
-                id=event.id,
-                church_id=event.church_id,
-                church_name=event.church.name,
-                campus_id=event.campus_id,
-                campus_name=event.campus.name,
-                campus_location=campus_location_response(event.campus),
-                title=event.title,
-                time_zone=event.time_zone,
-                starts_at=event.starts_at,
-                ends_at=event.ends_at,
-                status=cast(EventStatus, event.status),
-                is_staffed=event.is_staffed,
-                is_fully_staffed=event.is_fully_staffed,
-            )
+            campus_event_list_item(event)
             for membership in memberships
             for event in membership.church.campus_events
-            if not event.has_ended
+            if not event.has_ended(now)
             and (
                 event.status == "published"
                 or event.status == "draft"

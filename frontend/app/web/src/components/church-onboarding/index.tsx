@@ -1,4 +1,4 @@
-import { AlertCircle, Building2, Plus } from "lucide-react"
+import { AlertCircle } from "lucide-react"
 import { useState, type FormEvent } from "react"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -11,14 +11,6 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@/components/ui/card"
-import {
-	Empty,
-	EmptyContent,
-	EmptyDescription,
-	EmptyHeader,
-	EmptyMedia,
-	EmptyTitle,
-} from "@/components/ui/empty"
 import {
 	Field,
 	FieldDescription,
@@ -64,8 +56,7 @@ const weekDays = [
 	[6, "churchOnboarding.sunday"],
 ] as const
 
-export const ChurchOnboarding = ({ isPending, onSubmit }: ChurchOnboardingProps) => {
-	const [isStarted, setIsStarted] = useState(false)
+export const ChurchOnboarding = ({ isPending, onCancel, onSubmit }: ChurchOnboardingProps) => {
 	const [mode, setMode] = useState<"single" | "multiple">("single")
 	const [includeAddress, setIncludeAddress] = useState(false)
 	const [includeService, setIncludeService] = useState(false)
@@ -133,117 +124,95 @@ export const ChurchOnboarding = ({ isPending, onSubmit }: ChurchOnboardingProps)
 	return (
 		<LocalizationScope name="church-onboarding">
 			<main className="mx-auto max-w-4xl px-6 py-12">
-				{!isStarted ? (
-					<Empty className="min-h-96 border bg-card">
-						<EmptyHeader>
-							<EmptyMedia variant="icon">
-								<Building2 />
-							</EmptyMedia>
-							<EmptyTitle>
-								<Localized str="churchOnboarding.emptyTitle" />
-							</EmptyTitle>
-							<EmptyDescription>
-								<Localized str="churchOnboarding.emptyDescription" />
-							</EmptyDescription>
-						</EmptyHeader>
-						<EmptyContent>
-							<Button onClick={() => setIsStarted(true)}>
-								<Plus data-icon="inline-start" />
-								<Localized str="churchOnboarding.createChurch" />
+				<form onSubmit={handleSubmit}>
+					<Card>
+						<CardHeader>
+							<CardTitle className="font-serif text-3xl">
+								<Localized str="churchOnboarding.title" />
+							</CardTitle>
+							<CardDescription>
+								<Localized str="churchOnboarding.description" />
+							</CardDescription>
+						</CardHeader>
+						<CardContent className="flex flex-col gap-8">
+							<FieldGroup>
+								<Field>
+									<FieldLabel htmlFor="church-name">
+										<Localized str="churchOnboarding.churchName" />
+									</FieldLabel>
+									<Input id="church-name" name="churchName" required />
+								</Field>
+								<FieldSet>
+									<FieldLegend>
+										<Localized str="churchOnboarding.structure" />
+									</FieldLegend>
+									<ToggleGroup
+										onValueChange={(value) => {
+											if (value === "single" || value === "multiple") setMode(value)
+										}}
+										type="single"
+										value={mode}
+										variant="outline"
+									>
+										<ToggleGroupItem value="single">
+											<Localized str="churchOnboarding.singleLocation" />
+										</ToggleGroupItem>
+										<ToggleGroupItem value="multiple">
+											<Localized str="churchOnboarding.multipleCampuses" />
+										</ToggleGroupItem>
+									</ToggleGroup>
+								</FieldSet>
+							</FieldGroup>
+
+							{mode === "single" ? (
+								<SingleCampusFields
+									includeAddress={includeAddress}
+									includeService={includeService}
+									onAddressToggle={() => setIncludeAddress((value) => !value)}
+									onServiceToggle={() => setIncludeService((value) => !value)}
+									timeZone={timeZone}
+								/>
+							) : (
+								<MultiCampusEditor
+									defaultTimeZone={timeZone}
+									onChange={setMultiCampusValue}
+									value={multiCampusValue}
+								/>
+							)}
+
+							{mode === "single" && (
+								<FieldDescription>
+									<Localized str="churchOnboarding.timeZoneDetected" />{" "}
+									<ComputedText value={timeZone} />
+								</FieldDescription>
+							)}
+
+							{submissionError && (
+								<Alert variant="destructive">
+									<AlertCircle />
+									<AlertDescription>
+										<Localized str="churchOnboarding.submitError" />
+									</AlertDescription>
+								</Alert>
+							)}
+						</CardContent>
+						<CardFooter className="justify-between gap-3">
+							<Button type="button" variant="ghost" disabled={isPending} onClick={onCancel}>
+								<Localized str="churchOnboarding.cancel" />
 							</Button>
-						</EmptyContent>
-					</Empty>
-				) : (
-					<form onSubmit={handleSubmit}>
-						<Card>
-							<CardHeader>
-								<CardTitle className="font-serif text-3xl">
-									<Localized str="churchOnboarding.title" />
-								</CardTitle>
-								<CardDescription>
-									<Localized str="churchOnboarding.description" />
-								</CardDescription>
-							</CardHeader>
-							<CardContent className="flex flex-col gap-8">
-								<FieldGroup>
-									<Field>
-										<FieldLabel htmlFor="church-name">
-											<Localized str="churchOnboarding.churchName" />
-										</FieldLabel>
-										<Input id="church-name" name="churchName" required />
-									</Field>
-									<FieldSet>
-										<FieldLegend>
-											<Localized str="churchOnboarding.structure" />
-										</FieldLegend>
-										<ToggleGroup
-											onValueChange={(value) => {
-												if (value === "single" || value === "multiple") setMode(value)
-											}}
-											type="single"
-											value={mode}
-											variant="outline"
-										>
-											<ToggleGroupItem value="single">
-												<Localized str="churchOnboarding.singleLocation" />
-											</ToggleGroupItem>
-											<ToggleGroupItem value="multiple">
-												<Localized str="churchOnboarding.multipleCampuses" />
-											</ToggleGroupItem>
-										</ToggleGroup>
-									</FieldSet>
-								</FieldGroup>
-
-								{mode === "single" ? (
-									<SingleCampusFields
-										includeAddress={includeAddress}
-										includeService={includeService}
-										onAddressToggle={() => setIncludeAddress((value) => !value)}
-										onServiceToggle={() => setIncludeService((value) => !value)}
-										timeZone={timeZone}
-									/>
-								) : (
-									<MultiCampusEditor
-										defaultTimeZone={timeZone}
-										onChange={setMultiCampusValue}
-										value={multiCampusValue}
-									/>
-								)}
-
-								{mode === "single" && (
-									<FieldDescription>
-										<Localized str="churchOnboarding.timeZoneDetected" />{" "}
-										<ComputedText value={timeZone} />
-									</FieldDescription>
-								)}
-
-								{submissionError && (
-									<Alert variant="destructive">
-										<AlertCircle />
-										<AlertDescription>
-											<Localized str="churchOnboarding.submitError" />
-										</AlertDescription>
-									</Alert>
-								)}
-							</CardContent>
-							<CardFooter className="justify-between gap-3">
-								<Button type="button" variant="ghost" onClick={() => setIsStarted(false)}>
-									<Localized str="churchOnboarding.cancel" />
-								</Button>
-								<Button
-									disabled={
-										isPending || (mode === "multiple" && !isValidMultiCampusValue(multiCampusValue))
-									}
-									type="submit"
-								>
-									<Localized
-										str={isPending ? "churchOnboarding.creating" : "churchOnboarding.createChurch"}
-									/>
-								</Button>
-							</CardFooter>
-						</Card>
-					</form>
-				)}
+							<Button
+								disabled={
+									isPending || (mode === "multiple" && !isValidMultiCampusValue(multiCampusValue))
+								}
+								type="submit"
+							>
+								<Localized
+									str={isPending ? "churchOnboarding.creating" : "churchOnboarding.createChurch"}
+								/>
+							</Button>
+						</CardFooter>
+					</Card>
+				</form>
 			</main>
 		</LocalizationScope>
 	)

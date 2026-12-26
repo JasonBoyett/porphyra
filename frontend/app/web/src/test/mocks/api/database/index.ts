@@ -8,7 +8,9 @@
  * authenticated user. These records are mock-internal, not API response DTOs.
  */
 import seedJson from "../../../../../../../../server/api/app/seed/data.json"
+import standaloneServices from "../../../../../../../../server/api/tests/fixtures/standalone_services.json"
 
+import { resolveSeedEventTimes, seedCallTime, type SeedEventSchedule } from "./seed-schedule"
 import type {
 	MockCampus,
 	MockChurch,
@@ -22,7 +24,7 @@ export type * from "./types"
 
 type SeedTeam = {
 	name: string
-	callTime: string | null
+	callTimeOffsetMinutes: number | null
 	notes: string[]
 	roles: Record<string, { emoji: string; count: number }>
 	volunteerRequests?: SeedVolunteerRequest[]
@@ -37,14 +39,35 @@ type SeedVolunteerRequest = {
 type SeedMinistry = { name: string; teams: string[] }
 type SeedEventMinistry = { name: string; teams: SeedTeam[] }
 type SeedCampusEvent = {
+	seriesKey?: string
 	title: string
 	description: string
 	campus: string
-	startsAt: string
-	endsAt: string
+	schedule: SeedEventSchedule
 	ministries: SeedEventMinistry[]
 }
 type SeedChurch = {
+	recurringEvents: Array<{
+		key: string
+		reminderDays?: number
+		revision?: number
+		visibilityDays?: number
+		severeDays?: number
+		campus: string
+		title: string
+		description?: string
+		startDate: string
+		startsAt: string
+		durationMinutes: number
+		recurrence: MockDatabase["recurringEvents"][string]["recurrence"]
+		teams: Array<{
+			ministry: string
+			name: string
+			notes?: string[]
+			callTimeOffsetMinutes: number
+			roles: Record<string, { count: number; emoji?: string }>
+		}>
+	}>
 	name: string
 	description: string
 	campuses: Array<{ name: string; location: MockCampus["location"] }>
@@ -54,7 +77,14 @@ type SeedChurch = {
 }
 type SeedData = { developmentUser: Omit<MockUser, "id">; churches: SeedChurch[] }
 
-const seedData = seedJson as SeedData
+// The demo folds Grace Harbor's Sunday services into one weekend. Tests keep the
+// separate, single-session events, as the API's own tests do.
+const seedData = {
+	...seedJson,
+	churches: seedJson.churches.map((church) =>
+		church.name === "Grace Harbor Church" ? { ...church, ...standaloneServices } : church,
+	),
+} as SeedData
 
 const recordId = (kind: string, ...parts: string[]): MockId =>
 	`${kind}:${parts.map(slug).join(":")}`
@@ -75,6 +105,10 @@ const emptyDatabase = (): MockDatabase => ({
 	teamMemberships: {},
 	ministryLeaderships: {},
 	campusEvents: {},
+	sessionTemplates: {},
+	churchSeries: {},
+	recurringEvents: {},
+	onboarding: {},
 	campusEventMinistries: {},
 	campusEventTeams: {},
 	campusEventTeamVolunteers: {},
@@ -162,6 +196,38 @@ function buildInitialMockDatabase(data: SeedData): MockDatabase {
 			}
 		})
 
+		for (const series of churchData.recurringEvents) {
+			const campusId = recordId("campus", churchId, series.campus)
+			const id = recordId("series", churchId, series.key)
+			database.recurringEvents[id] = {
+				id,
+				campusId,
+				title: series.title,
+				description: series.description ?? "",
+				timeZone: database.campuses[campusId].location.timeZone,
+				isActive: true,
+				reminderDays: series.reminderDays ?? 7,
+				visibilityDays: series.visibilityDays ?? 30,
+				revision: series.revision ?? 1,
+				severeDays: series.severeDays ?? 3,
+				urgency: null,
+				isChurchWide: false,
+				hasOwnTemplate: false,
+				needsCustomization: false,
+				startDate: series.startDate,
+				startsAt: series.startsAt,
+				durationMinutes: series.durationMinutes,
+				recurrence: series.recurrence,
+				upcoming: [],
+				teams: series.teams.map((item) => ({
+					teamId: recordId("team", recordId("ministry", churchId, item.ministry), item.name),
+					roles: item.roles,
+					notes: item.notes ?? [],
+					callTimeOffsetMinutes: item.callTimeOffsetMinutes,
+				})),
+			}
+		}
+
 		for (const eventData of churchData.campusEvents ?? []) {
 			const campus = Object.values(database.campuses).find(
 				(candidate) => candidate.churchId === churchId && candidate.name === eventData.campus,
@@ -170,16 +236,22 @@ function buildInitialMockDatabase(data: SeedData): MockDatabase {
 				throw new Error(
 					`Seed event ${eventData.title} references unknown campus ${eventData.campus}.`,
 				)
+			const eventTimes = resolveSeedEventTimes(eventData.schedule, campus.location.timeZone)
 			const eventId = recordId("campus-event", campus.id, eventData.title)
 			database.campusEvents[eventId] = {
+				recurringEventId: eventData.seriesKey
+					? recordId("series", churchId, eventData.seriesKey)
+					: null,
+				originalOccurrenceAt: eventData.seriesKey ? eventTimes.startsAt.toISOString() : null,
+				seriesRevision: eventData.seriesKey ? 1 : null,
 				id: eventId,
 				churchId,
 				campusId: campus.id,
 				title: eventData.title,
 				description: eventData.description,
 				timeZone: campus.location.timeZone,
-				startsAt: eventData.startsAt,
-				endsAt: eventData.endsAt,
+				startsAt: eventTimes.startsAt.toISOString(),
+				endsAt: eventTimes.endsAt.toISOString(),
 				status: "published",
 			}
 			for (const eventMinistryData of eventData.ministries) {
@@ -211,7 +283,7 @@ function buildInitialMockDatabase(data: SeedData): MockDatabase {
 						id: eventTeamId,
 						campusEventMinistryId: eventMinistryId,
 						teamId: team.id,
-						callTime: eventTeamData.callTime,
+						callTime: seedCallTime(eventTimes, eventTeamData.callTimeOffsetMinutes),
 						notes: eventTeamData.notes,
 						roleRequirements: eventTeamData.roles,
 					}

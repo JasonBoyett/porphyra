@@ -3,8 +3,10 @@
  * Edit this stub to provide mock behavior. Future API generation preserves edits.
  */
 
+import { crewsOf } from "@/components/planning/team-shift/crews"
 import type { ApiClientTransport } from "@/api/client-types"
 import type { ApiOperationResponse } from "@porphyra/frontend/api/types"
+import { sessionIdOf, sessionsFor } from "../event-sessions"
 import { getMockViewer, mockDatabase } from "../database"
 
 type TeamWithConfirmation = (typeof mockDatabase.campusEventTeams)[string] & {
@@ -80,6 +82,7 @@ export function planningResponse(eventId: string): ApiOperationResponse<"getCamp
 	const teams = plannedTeams.filter((team) =>
 		ministries.some((ministry) => ministry.id === team.campusEventMinistryId),
 	)
+	const sessions = sessionsFor(event)
 	const isFullyStaffed = teams.every((team) => scheduledTeamResponse(team).isFullyStaffed)
 	return {
 		id: event.id,
@@ -93,9 +96,19 @@ export function planningResponse(eventId: string): ApiOperationResponse<"getCamp
 		timeZone: event.timeZone,
 		startsAt: event.startsAt,
 		endsAt: event.endsAt,
+		buildingOpensAt: event.buildingOpensAt,
+		publicDoorsAt: event.publicDoorsAt,
+		sessions,
+		sessionTemplateId: event.sessionTemplateId,
 		status: event.status,
+		recurringEventId: event.recurringEventId,
+		originalOccurrenceAt: event.originalOccurrenceAt,
+		seriesRevision: event.seriesRevision,
 		isStaffed: teams.length > 0,
 		isFullyStaffed,
+		shifts: event.shifts ?? [],
+		hasOwnShifts: Boolean(event.shifts),
+		doorsMoved: false,
 		teamsNeedingConfirmation: teams.filter((team) => !team.confirmedAt).map((team) => team.id),
 		ministries: ministries.map((ministry) => ({
 			id: ministry.id,
@@ -105,6 +118,11 @@ export function planningResponse(eventId: string): ApiOperationResponse<"getCamp
 				.filter((team) => team.campusEventMinistryId === ministry.id)
 				.map((team) => {
 					const base = scheduledTeamResponse(team)
+					const session = sessions.find((item) => item.id === sessionIdOf(team, event.id))
+					const shifts = crewsOf(
+						{ sessions, shifts: event.shifts, timeZone: event.timeZone },
+						team.teamId,
+					).filter((shift) => session && shift.sessionIds.includes(session.id))
 					const assignedMembershipIds = new Set(
 						Object.values(mockDatabase.campusEventTeamVolunteers)
 							.filter((a) => a.campusEventTeamId === team.id)
@@ -140,6 +158,10 @@ export function planningResponse(eventId: string): ApiOperationResponse<"getCamp
 					}
 					return {
 						...base,
+						sessionId: session?.id,
+						teamTemplateId: team.teamTemplateId,
+						// Separate crews at one session are not modelled here; the API tests cover them.
+						shiftSessionIds: shifts.length === 1 ? shifts[0].sessionIds : [],
 						name: mockDatabase.teams[team.teamId].name,
 						volunteers: Object.values(mockDatabase.campusEventTeamVolunteers)
 							.filter((a) => a.campusEventTeamId === team.id)
@@ -155,7 +177,7 @@ export function planningResponse(eventId: string): ApiOperationResponse<"getCamp
 								churchName: church.name,
 								campusName: campus.name,
 								eventTitle: event.title,
-								eventStartsAt: event.startsAt,
+								eventStartsAt: session?.startsAt ?? event.startsAt,
 								callTime: team.callTime,
 								timeZone: event.timeZone,
 							})),

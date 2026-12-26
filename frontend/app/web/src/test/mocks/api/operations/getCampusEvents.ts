@@ -4,6 +4,7 @@
  */
 
 import type { ApiClientTransport } from "@/api/client-types"
+import { sessionsFor } from "../event-sessions"
 import { getMockViewer, mockDatabase } from "../database"
 import { planningResponse } from "./getCampusEventPlanning"
 
@@ -13,9 +14,13 @@ export const mockOperation: ApiClientTransport["getCampusEvents"] = async () => 
 	return Object.values(mockDatabase.campusEvents)
 		.filter(
 			(event) =>
-				new Date(event.endsAt ?? event.startsAt).getTime() +
-					(event.endsAt === null ? 24 : 1) * 60 * 60 * 1000 >=
-					currentTime &&
+				event.status !== "cancelled" &&
+				sessionsFor(event).some(
+					(session) =>
+						Date.parse(session.endsAt ?? session.startsAt) +
+							(session.endsAt === null ? 24 : 1) * 60 * 60 * 1000 >=
+						currentTime,
+				) &&
 				Object.values(mockDatabase.churchMemberships).some(
 					(m) => m.userId === viewer.id && m.churchId === event.churchId,
 				),
@@ -25,6 +30,11 @@ export const mockOperation: ApiClientTransport["getCampusEvents"] = async () => 
 			const planning = planningResponse(event.id)
 			return {
 				id: event.id,
+				sessions: planning.sessions,
+				isChurchWide: event.isChurchWide ?? false,
+				recurringEventId: event.recurringEventId,
+				originalOccurrenceAt: event.originalOccurrenceAt,
+				seriesRevision: event.seriesRevision,
 				churchId: event.churchId,
 				churchName: planning.churchName,
 				campusId: event.campusId,

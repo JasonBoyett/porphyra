@@ -1,8 +1,9 @@
+from datetime import UTC, datetime
 from typing import cast
 
 import pytest
 from fastapi import HTTPException
-from sqlmodel import Session, SQLModel, select
+from sqlmodel import Session, SQLModel, col, select
 
 from app.api.v1.events.campus.get import get_campus_event_planning
 from app.api.v1.events.campus.teams.post import update_team_role_requirements
@@ -26,7 +27,11 @@ from app.db.models import (
 	TeamMembership,
 	User,
 )
-from app.seed.load import seed_database
+from tests.standalone_services import seed_standalone_services
+
+
+def _now() -> datetime:
+	return datetime.now(UTC)
 
 
 def _assign_development_user(
@@ -52,6 +57,7 @@ def _assign_development_user(
 		),
 		db,
 		user,
+		now=_now(),
 	)
 	assignment = accept_volunteer_request(event_team.id, request.id, db, user)
 	persisted_assignment = db.get(CampusEventTeamVolunteer, assignment.id)
@@ -64,7 +70,7 @@ def test_overlapping_assignment_requires_explicit_confirmation() -> None:
 	SQLModel.metadata.create_all(engine)
 	try:
 		with Session(engine) as db:
-			seed_database(db)
+			seed_standalone_services(db)
 			choir = db.exec(
 				select(CampusEventTeam)
 				.join(Team)
@@ -73,12 +79,18 @@ def test_overlapping_assignment_requires_explicit_confirmation() -> None:
 			band = db.exec(
 				select(CampusEventTeam)
 				.join(Team)
-				.where(Team.name == "Band")
+				.where(
+					Team.name == "Band",
+					col(CampusEventTeam.team_template_id).is_(None),
+				)
 			).one()
 			toddlers = db.exec(
 				select(CampusEventTeam)
 				.join(Team)
-				.where(Team.name == "Toddlers")
+				.where(
+					Team.name == "Toddlers",
+					col(CampusEventTeam.team_template_id).is_(None),
+				)
 			).one()
 			user = db.exec(select(User).where(User.email == "dev@a244.tech")).one()
 			_assign_development_user(band, "Worship leader", db, user)
@@ -98,6 +110,7 @@ def test_overlapping_assignment_requires_explicit_confirmation() -> None:
 					AssignVolunteerRequest(team_membership_id=choir_membership.id),
 					db,
 					user,
+					now=_now(),
 				)
 
 			assert error.value.status_code == 409
@@ -131,6 +144,7 @@ def test_overlapping_assignment_requires_explicit_confirmation() -> None:
 				),
 				db,
 				user,
+				now=_now(),
 			)
 
 			assert request.status == "pending"
@@ -152,11 +166,14 @@ def test_event_team_roles_track_the_user_filling_each_requirement() -> None:
 	SQLModel.metadata.create_all(engine)
 	try:
 		with Session(engine) as db:
-			seed_database(db)
+			seed_standalone_services(db)
 			band = db.exec(
 				select(CampusEventTeam)
 				.join(Team)
-				.where(Team.name == "Band")
+				.where(
+					Team.name == "Band",
+					col(CampusEventTeam.team_template_id).is_(None),
+				)
 			).one()
 			user = db.exec(select(User).where(User.email == "dev@a244.tech")).one()
 			assignment = _assign_development_user(band, "Worship leader", db, user)
@@ -173,6 +190,7 @@ def test_event_team_roles_track_the_user_filling_each_requirement() -> None:
 				),
 				db,
 				user,
+				now=_now(),
 			)
 			assert response.is_fully_staffed is False
 			assert response.roles.root["Worship leader"].scheduled_users == [user.id]
@@ -202,11 +220,14 @@ def test_dropping_a_volunteer_removes_them_from_the_role_roster() -> None:
 	SQLModel.metadata.create_all(engine)
 	try:
 		with Session(engine) as db:
-			seed_database(db)
+			seed_standalone_services(db)
 			band = db.exec(
 				select(CampusEventTeam)
 				.join(Team)
-				.where(Team.name == "Band")
+				.where(
+					Team.name == "Band",
+					col(CampusEventTeam.team_template_id).is_(None),
+				)
 			).one()
 			user = db.exec(select(User).where(User.email == "dev@a244.tech")).one()
 			assignment = _assign_development_user(band, "Worship leader", db, user)
@@ -218,4 +239,48 @@ def test_dropping_a_volunteer_removes_them_from_the_role_roster() -> None:
 			assert band.role_data.root["Worship leader"].scheduled_users == []
 	finally:
 		SQLModel.metadata.drop_all(engine)
+		engine.dispose()
+
+
+def test_scheduling_conflicts_use_session_times_within_one_event() -> None:
+	from datetime import time
+
+	from app.db.models import EventSession
+	from app.db.schemas import SessionTime
+	from app.scheduling.conflicts import get_schedule_conflicts
+
+	engine = create_database_engine("sqlite://")
+	try:
+		SQLModel.metadata.create_all(engine)
+		with Session(engine) as db:
+			seed_standalone_services(db)
+			band = db.exec(
+				select(CampusEventTeam).join(Team).where(
+					Team.name == "Band",
+					col(CampusEventTeam.team_template_id).is_(None),
+				)
+			).one()
+			user = db.exec(select(User).where(User.email == "dev@a244.tech")).one()
+			assignment = _assign_development_user(band, "Worship leader", db, user)
+			event = band.event_ministry.event
+			different = SessionTime(starts_at=time(22), duration_minutes=30)
+			session = EventSession(
+				name="Evening",
+				timing=different.model_dump(mode="json"),
+				local_day=event.opening_session.local_day,
+			)
+			event.sessions.append(session)
+			later_team = CampusEventTeam(
+				team_id=band.team_id,
+				session_id=session.id,
+				campus_event_ministry_id=band.campus_event_ministry_id,
+			)
+			db.add(later_team)
+			db.flush()
+			person = assignment.team_membership
+			assert not get_schedule_conflicts(db, later_team, person)
+			session.timing = dict(event.opening_session.timing)
+			conflicts = get_schedule_conflicts(db, later_team, person)
+			assert any(conflict.event_id == event.id for conflict in conflicts)
+	finally:
 		engine.dispose()

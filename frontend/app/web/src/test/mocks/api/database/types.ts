@@ -9,12 +9,18 @@ export type MockUser = {
 	name: string
 }
 
-export type MockChurch = { id: MockId; name: string; description: string }
+export type MockChurch = {
+	id: MockId
+	name: string
+	description: string
+	primaryCampusId?: MockId | null
+}
 
 export type MockCampus = {
 	id: MockId
 	churchId: MockId
 	name: string
+	campusType?: "physical" | "online" | "administrative" | "ministry_center"
 	location: {
 		addressLine1: string
 		addressLine2?: string
@@ -26,10 +32,24 @@ export type MockCampus = {
 	}
 }
 
-export type MockMinistry = { id: MockId; churchId: MockId; name: string }
-export type MockTeam = { id: MockId; ministryId: MockId; name: string }
+export type MockMinistry = {
+	id: MockId
+	churchId: MockId
+	name: string
+	schedulingLevel?: "basic" | "standard" | "team_roles" | "detailed"
+}
+export type MockTeam = {
+	id: MockId
+	ministryId: MockId
+	name: string
+}
 
-export type MockChurchMembership = { id: MockId; userId: MockId; churchId: MockId }
+export type MockChurchMembership = {
+	id: MockId
+	userId: MockId
+	churchId: MockId
+	administrator?: boolean
+}
 export type MockTeamMembership = {
 	id: MockId
 	churchMembershipId: MockId
@@ -39,6 +59,13 @@ export type MockTeamMembership = {
 export type MockMinistryLeadership = { id: MockId; churchMembershipId: MockId; ministryId: MockId }
 
 export type MockCampusEvent = {
+	isChurchWide?: boolean
+	sessionTemplateId?: string | null
+	sessions?: ApiOperationResponse<"getCampusEventPlanning">["sessions"]
+	shifts?: ApiOperationResponse<"getCampusEventPlanning">["shifts"]
+	recurringEventId?: string | null
+	originalOccurrenceAt?: string | null
+	seriesRevision?: number | null
 	id: MockId
 	churchId: MockId
 	campusId: MockId
@@ -47,6 +74,8 @@ export type MockCampusEvent = {
 	timeZone: string
 	startsAt: string
 	endsAt: string | null
+	buildingOpensAt?: string | null
+	publicDoorsAt?: string | null
 	status: ApiOperationResponse<"getCampusEvents">[number]["status"]
 }
 export type MockCampusEventMinistry = {
@@ -56,6 +85,8 @@ export type MockCampusEventMinistry = {
 }
 export type MockRoleRequirement = { emoji: string; count: number }
 export type MockCampusEventTeam = {
+	teamTemplateId?: string | null
+	sessionId?: string
 	id: MockId
 	campusEventMinistryId: MockId
 	teamId: MockId
@@ -84,6 +115,11 @@ export type MockVolunteerRequest = {
 }
 
 export type MockDatabase = {
+	onboarding: Record<string, ApiOperationResponse<"createChurch">>
+	churchSeries?: Record<MockId, ApiOperationResponse<"saveChurchSeries"> & { churchId: MockId }>
+	teamTemplates?: Record<MockId, ApiOperationResponse<"saveTeamTemplate"> & { churchId: MockId }>
+	sessionTemplates: Record<MockId, Record<MockId, ApiOperationResponse<"saveSessionTemplate">>>
+	recurringEvents: Record<MockId, ApiOperationResponse<"saveRecurringEvent">>
 	users: Record<MockId, MockUser>
 	churches: Record<MockId, MockChurch>
 	campuses: Record<MockId, MockCampus>

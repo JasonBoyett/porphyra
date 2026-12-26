@@ -7,7 +7,7 @@ from app.api.v1.campuses.schemas import (
     CampusFieldsRequest,
     CampusLocationResponse,
 )
-from app.schemas import ApiModel, CampusType
+from app.schemas import ApiModel, CampusType, SchedulingLevel
 
 
 class CreateRecurringServiceRequest(ApiModel):
@@ -55,6 +55,7 @@ class RecurringServiceResponse(ApiModel):
 class CampusResponse(ApiModel):
     id: UUID
     name: str
+    avatar_url: str
     campus_type: CampusType
     location: CampusLocationResponse
     recurring_services: list[RecurringServiceResponse]
@@ -69,6 +70,61 @@ class ChurchResponse(ApiModel):
 
 class SetPrimaryCampusRequest(ApiModel):
     primary_campus_id: UUID | None
+
+
+class _NamedRequest(ApiModel):
+    name: str = Field(min_length=1, max_length=200)
+
+    @model_validator(mode="after")
+    def _strip_name(self) -> "_NamedRequest":
+        self.name = self.name.strip()
+        if not self.name:
+            raise ValueError("Name must not be blank.")
+        return self
+
+
+class CreateMinistryRequest(_NamedRequest):
+    pass
+
+
+class CreateTeamRequest(_NamedRequest):
+    pass
+
+
+class TeamResponse(ApiModel):
+    id: UUID
+    name: str
+
+
+class MinistryResponse(ApiModel):
+    id: UUID
+    name: str
+    scheduling_level: SchedulingLevel = "basic"
+    teams: list[TeamResponse]
+
+
+class RenameRequest(_NamedRequest):
+    pass
+
+
+class TeamMemberResponse(ApiModel):
+    team_membership_id: UUID
+    user_id: UUID
+    name: str
+    avatar_url: str | None
+    requirements_unmet: int
+
+
+class TeamDetailResponse(ApiModel):
+    id: UUID
+    name: str
+    ministry_id: UUID
+    ministry_name: str
+    scheduling_level: SchedulingLevel
+    members: list[TeamMemberResponse]
+    planned_event_count: int
+    staff_count: int
+    requirement_count: int
 
 
 class UpdateCampusRequest(ApiModel):

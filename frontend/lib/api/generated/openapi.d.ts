@@ -38,6 +38,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/churches/{church_id}/campuses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Campus */
+        post: operations["createCampus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/churches/": {
         parameters: {
             query?: never;
@@ -88,6 +105,83 @@ export interface paths {
         head?: never;
         /** Update Campus */
         patch: operations["updateCampus"];
+        trace?: never;
+    };
+    "/api/v1/churches/{church_id}/ministries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Ministry */
+        post: operations["createMinistry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/churches/{church_id}/ministries/{ministry_id}/teams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Team */
+        post: operations["createTeam"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/churches/{church_id}/ministries/{ministry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Ministry
+         * @description Remove a ministry that nothing depends on; otherwise explain what does.
+         */
+        delete: operations["deleteMinistry"];
+        options?: never;
+        head?: never;
+        /** Rename Ministry */
+        patch: operations["renameMinistry"];
+        trace?: never;
+    };
+    "/api/v1/churches/{church_id}/teams/{team_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Team */
+        get: operations["getTeam"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Team
+         * @description Remove an unused team; a team with people or history is refused.
+         */
+        delete: operations["deleteTeam"];
+        options?: never;
+        head?: never;
+        /** Rename Team */
+        patch: operations["renameTeam"];
         trace?: never;
     };
     "/api/v1/invitations/": {
@@ -153,6 +247,825 @@ export interface paths {
         get: operations["getDashboard"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/session-templates/{church_id}/{template_id}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Template Usage */
+        get: operations["getSessionTemplateUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/session-templates/{church_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save Template */
+        post: operations["saveSessionTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/session-templates/series/{series_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Link Template
+         * @description Choose the template for one campus's series.
+         *
+         *     On a church pattern, a different choice stays with this campus. Choosing the
+         *     church's template follows the church again.
+         */
+        put: operations["linkSessionTemplate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/team-templates/{church_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Team Templates
+         * @description The templates of every team this person schedules.
+         */
+        get: operations["getTeamTemplates"];
+        put?: never;
+        /** Save Team Template */
+        post: operations["saveTeamTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/team-templates/{church_id}/{template_id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete Team Template
+         * @description Sessions that followed it keep the setup they have.
+         */
+        post: operations["deleteTeamTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/recurring/{church_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Recurring Events */
+        get: operations["getRecurringEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/recurring/church/{church_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save Church Series
+         * @description Set a pattern once for every campus.
+         */
+        post: operations["saveChurchSeries"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/recurring/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save Recurring Event */
+        post: operations["saveRecurringEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/recurring/{series_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit Recurring Event
+         * @description Commit the template only. Return plans for explicit, per-date review.
+         */
+        patch: operations["editRecurringEvent"];
+        trace?: never;
+    };
+    "/api/v1/events/recurring/{series_id}/events/{event_id}/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sync Recurring Event */
+        post: operations["syncRecurringEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/recurring/{series_id}/occurrences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save Event Occurrence */
+        post: operations["saveEventOccurrence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/calendar/{church_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Event Calendar */
+        get: operations["getEventCalendar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scheduling/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save Service Group */
+        post: operations["saveServiceGroup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scheduling/groups/{group_id}/shared": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Edit Group Shared
+         * @description Apply shared changes to each service, versioning each series as usual.
+         *
+         *     Returns every upcoming plan affected so the planner can sync, edit or skip
+         *     them per event, exactly as when editing one series.
+         */
+        post: operations["editServiceGroupShared"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scheduling/ministries/{ministry_id}/level": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Set Ministry Level */
+        patch: operations["setMinistrySchedulingLevel"];
+        trace?: never;
+    };
+    "/api/v1/scheduling/teams/{team_id}/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Team Roles */
+        get: operations["listTeamRoles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scheduling/roles/{role_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Save Team Role */
+        patch: operations["saveTeamRole"];
+        trace?: never;
+    };
+    "/api/v1/scheduling/teams/{team_id}/requirements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Team Requirements */
+        get: operations["listTeamRequirements"];
+        put?: never;
+        /** Save Team Requirement */
+        post: operations["saveTeamRequirement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scheduling/requirements/{requirement_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Team Requirement */
+        delete: operations["removeTeamRequirement"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scheduling/teams/{team_id}/membership-requirements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Membership Requirements
+         * @description The review queue: everyone's progress on this team's requirements.
+         */
+        get: operations["listMembershipRequirements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scheduling/me/{church_id}/requirements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List My Requirements */
+        get: operations["listMyRequirements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scheduling/membership-requirements/{requirement_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit Requirement
+         * @description The person reports they completed it (an audition done, a form sent).
+         */
+        post: operations["submitMembershipRequirement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scheduling/membership-requirements/{requirement_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Review Requirement
+         * @description Approve, reject or explicitly waive. Every decision names its reviewer.
+         */
+        post: operations["reviewMembershipRequirement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scheduling/staff/{church_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Staff */
+        get: operations["listStaffAssignments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scheduling/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save Staff */
+        post: operations["saveStaffAssignment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scheduling/staff/{staff_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Staff */
+        delete: operations["removeStaffAssignment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scheduling/staff/{staff_id}/opt-outs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Opt Out Staff */
+        post: operations["optOutStaff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scheduling/events/{event_id}/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Event Staff */
+        get: operations["getEventStaff"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scheduling/staff/me/{church_id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get My Staff Schedule
+         * @description Every upcoming event the caller is on staff for, planned or not yet.
+         */
+        get: operations["getMyStaffSchedule"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scheduling/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save Role Rule */
+        post: operations["saveRoleRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scheduling/rules/{series_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Role Rules */
+        get: operations["listRoleRules"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scheduling/rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Role Rule */
+        delete: operations["removeRoleRule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scheduling/rules/cascade-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Cascade
+         * @description What assigning this person would add, for the planner to confirm.
+         */
+        post: operations["previewRoleCascade"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scheduling/rules/cascade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply Cascade
+         * @description Invite the person to each confirmed target, reporting what could not apply.
+         *
+         *     Each target is independent: one that fails (a conflict, a missing team
+         *     membership) never stops the others, and nothing is added silently.
+         */
+        post: operations["applyRoleCascade"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/campus/{event_id}/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save Campus Event Session */
+        post: operations["saveCampusEventSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/campus/{event_id}/sessions/{session_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm Campus Event Session */
+        post: operations["confirmCampusEventSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/campus/{event_id}/sessions/{session_id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete Campus Event Session
+         * @description Delete a session that has not started. Past sessions are history.
+         */
+        post: operations["deleteCampusEventSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/campus/{event_id}/sessions/{session_id}/clone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Clone Campus Event Session
+         * @description Repeat a session with the same teams, each with the same people.
+         */
+        post: operations["cloneCampusEventSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/campus/{event_id}/teams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Campus Event Team
+         * @description Put a team, set up from its template if one is named, on some sessions.
+         */
+        post: operations["addCampusEventTeam"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/campus/{event_id}/teams/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Copy Campus Event Teams
+         * @description Set sessions up with another session's teams and roles, but not its people.
+         */
+        post: operations["copyCampusEventTeams"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/campus/{event_id}/teams/{event_team_id}/shift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Campus Event Team Shift
+         * @description Choose the sessions one team's crew serves, leaving other teams alone.
+         */
+        post: operations["setCampusEventTeamShift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/campus/{event_id}/door-times/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Acknowledge Door Times
+         * @description The planner has seen that the doors moved with the service.
+         */
+        post: operations["acknowledgeCampusEventDoorTimes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/campus/{event_id}/shifts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save Campus Event Shifts
+         * @description Arrange one date's shifts.
+         */
+        post: operations["saveCampusEventShifts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/campus/{event_id}/detach-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Detach Campus Event Template
+         * @description Make this date its own thing, so template changes no longer reach it.
+         */
+        post: operations["detachCampusEventTemplate"];
         delete?: never;
         options?: never;
         head?: never;
@@ -519,6 +1432,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/events/campus/volunteer-requests/respond": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Respond To Volunteer Requests
+         * @description Accept or decline every request in an invitation, reporting each outcome.
+         *
+         *     Responses stay per role. This is the default "accept all / decline all" path;
+         *     a volunteer who customizes calls the single-request routes instead.
+         */
+        post: operations["respondToVolunteerRequests"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/campus/{event_team_id}/volunteers/{volunteer_id}/secondary-roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Volunteer Secondary Roles
+         * @description Let someone hold extra roles on their own team (the Team roles level).
+         *
+         *     Below that level a person fills one role. The team lead decides whether the
+         *     combination makes sense; cross-team combinations belong to Detailed.
+         */
+        post: operations["setVolunteerSecondaryRoles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/events/campus/{event_team_id}/confirmation": {
         parameters: {
             query?: never;
@@ -591,6 +1550,18 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AddEventTeam */
+        AddEventTeam: {
+            /**
+             * Teamid
+             * Format: uuid
+             */
+            teamId: string;
+            /** Templateid */
+            templateId?: string | null;
+            /** Sessionids */
+            sessionIds: string[];
+        };
         /** AffectedVolunteerAction */
         AffectedVolunteerAction: {
             /**
@@ -615,10 +1586,92 @@ export interface components {
              * @default false
              */
             confirmConflict: boolean;
+            /**
+             * Confirmwarnings
+             * @default false
+             */
+            confirmWarnings: boolean;
+            /** Overridereason */
+            overrideReason?: string | null;
             /** Rolename */
             roleName?: string | null;
             /** Roleemoji */
             roleEmoji?: string | null;
+        };
+        /**
+         * BulkResponseInput
+         * @description Answer every request in an invitation at once, with one shared note.
+         */
+        BulkResponseInput: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "accept" | "decline";
+            /** Responses */
+            responses: components["schemas"]["BulkResponseItem"][];
+            /** Note */
+            note?: string | null;
+        };
+        /** BulkResponseItem */
+        BulkResponseItem: {
+            /**
+             * Eventteamid
+             * Format: uuid
+             */
+            eventTeamId: string;
+            /**
+             * Requestid
+             * Format: uuid
+             */
+            requestId: string;
+        };
+        /** BulkResponseResult */
+        BulkResponseResult: {
+            /** Succeeded */
+            succeeded: string[];
+            /** Failed */
+            failed: string[];
+        };
+        /**
+         * CalendarOpenDate
+         * @description A date a recurring series expects, with no plan saved for it yet.
+         */
+        CalendarOpenDate: {
+            /** Originaloccurrenceat */
+            originalOccurrenceAt?: string | null;
+            /** Templatesessionid */
+            templateSessionId?: string | null;
+            /** Sessionname */
+            sessionName?: string | null;
+            /**
+             * Seriesid
+             * Format: uuid
+             */
+            seriesId: string;
+            /**
+             * Campusid
+             * Format: uuid
+             */
+            campusId: string;
+            /** Campusname */
+            campusName: string;
+            /** Title */
+            title: string;
+            /**
+             * Ischurchwide
+             * @default false
+             */
+            isChurchWide: boolean;
+            /** Timezone */
+            timeZone: string;
+            /**
+             * Startsat
+             * Format: date-time
+             */
+            startsAt: string;
+            /** Urgency */
+            urgency: ("warning" | "severe") | null;
         };
         /** CampusAddressRequest */
         CampusAddressRequest: {
@@ -647,6 +1700,19 @@ export interface components {
         };
         /** CampusEventListItem */
         CampusEventListItem: {
+            /**
+             * Ischurchwide
+             * @default false
+             */
+            isChurchWide: boolean;
+            /** Sessions */
+            sessions?: components["schemas"]["EventSessionResponse"][];
+            /** Seriesrevision */
+            seriesRevision?: number | null;
+            /** Recurringeventid */
+            recurringEventId?: string | null;
+            /** Originaloccurrenceat */
+            originalOccurrenceAt?: string | null;
             /**
              * Id
              * Format: uuid
@@ -707,6 +1773,20 @@ export interface components {
         };
         /** CampusEventPlanningResponse */
         CampusEventPlanningResponse: {
+            /** Shifts */
+            shifts?: components["schemas"]["EventShift"][];
+            /**
+             * Doorsmoved
+             * @default false
+             */
+            doorsMoved: boolean;
+            /**
+             * Hasownshifts
+             * @default false
+             */
+            hasOwnShifts: boolean;
+            /** Sessions */
+            sessions?: components["schemas"]["EventSessionResponse"][];
             /**
              * Id
              * Format: uuid
@@ -728,6 +1808,10 @@ export interface components {
              * Format: date-time
              */
             startsAt: string;
+            /** Buildingopensat */
+            buildingOpensAt?: string | null;
+            /** Publicdoorsat */
+            publicDoorsAt?: string | null;
             /** Endsat */
             endsAt: string | null;
             /**
@@ -741,6 +1825,14 @@ export interface components {
             isFullyStaffed: boolean;
             /** Teamsneedingconfirmation */
             teamsNeedingConfirmation: string[];
+            /** Sessiontemplateid */
+            sessionTemplateId?: string | null;
+            /** Seriesrevision */
+            seriesRevision?: number | null;
+            /** Recurringeventid */
+            recurringEventId?: string | null;
+            /** Originaloccurrenceat */
+            originalOccurrenceAt?: string | null;
             /**
              * Campusid
              * Format: uuid
@@ -756,6 +1848,20 @@ export interface components {
         };
         /** CampusEventResponse */
         CampusEventResponse: {
+            /** Shifts */
+            shifts?: components["schemas"]["EventShift"][];
+            /**
+             * Doorsmoved
+             * @default false
+             */
+            doorsMoved: boolean;
+            /**
+             * Hasownshifts
+             * @default false
+             */
+            hasOwnShifts: boolean;
+            /** Sessions */
+            sessions?: components["schemas"]["EventSessionResponse"][];
             /**
              * Id
              * Format: uuid
@@ -777,6 +1883,10 @@ export interface components {
              * Format: date-time
              */
             startsAt: string;
+            /** Buildingopensat */
+            buildingOpensAt?: string | null;
+            /** Publicdoorsat */
+            publicDoorsAt?: string | null;
             /** Endsat */
             endsAt: string | null;
             /**
@@ -790,6 +1900,14 @@ export interface components {
             isFullyStaffed: boolean;
             /** Teamsneedingconfirmation */
             teamsNeedingConfirmation: string[];
+            /** Sessiontemplateid */
+            sessionTemplateId?: string | null;
+            /** Seriesrevision */
+            seriesRevision?: number | null;
+            /** Recurringeventid */
+            recurringEventId?: string | null;
+            /** Originaloccurrenceat */
+            originalOccurrenceAt?: string | null;
             /**
              * Campusid
              * Format: uuid
@@ -799,6 +1917,16 @@ export interface components {
         };
         /** CampusEventTeamScheduleResponse */
         CampusEventTeamScheduleResponse: {
+            /** Shiftsessionids */
+            shiftSessionIds?: string[];
+            /** Shiftid */
+            shiftId?: string | null;
+            /** Arrivesat */
+            arrivesAt?: string | null;
+            /** Teamtemplateid */
+            teamTemplateId?: string | null;
+            /** Sessionid */
+            sessionId?: string | null;
             /**
              * Id
              * Format: uuid
@@ -865,6 +1993,8 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            /** Avatarurl */
+            avatarUrl: string;
             /**
              * Campustype
              * @enum {string}
@@ -873,6 +2003,114 @@ export interface components {
             location: components["schemas"]["CampusLocationResponse"];
             /** Recurringservices */
             recurringServices: components["schemas"]["RecurringServiceResponse"][];
+        };
+        /**
+         * CascadeApplyInput
+         * @description Apply the cascade for the targets a planner confirmed from the preview.
+         */
+        CascadeApplyInput: {
+            /**
+             * Seriesid
+             * Format: uuid
+             */
+            seriesId: string;
+            /**
+             * Roleid
+             * Format: uuid
+             */
+            roleId: string;
+            /**
+             * Userid
+             * Format: uuid
+             */
+            userId: string;
+            /**
+             * Occurrenceat
+             * Format: date-time
+             */
+            occurrenceAt: string;
+            /** Sourcerequestid */
+            sourceRequestId?: string | null;
+            /** Targets */
+            targets: components["schemas"]["CascadeTarget"][];
+        };
+        /** CascadeApplyResult */
+        CascadeApplyResult: {
+            /** Applied */
+            applied: components["schemas"]["CascadeTarget"][];
+            /** Failed */
+            failed: components["schemas"]["CascadeFailure"][];
+        };
+        /** CascadeEntry */
+        CascadeEntry: {
+            /**
+             * Seriesid
+             * Format: uuid
+             */
+            seriesId: string;
+            /**
+             * Occurrenceat
+             * Format: date-time
+             */
+            occurrenceAt: string;
+            /**
+             * Roleid
+             * Format: uuid
+             */
+            roleId: string;
+            /** Skippedreason */
+            skippedReason?: string | null;
+        };
+        /** CascadeFailure */
+        CascadeFailure: {
+            /**
+             * Seriesid
+             * Format: uuid
+             */
+            seriesId: string;
+            /**
+             * Occurrenceat
+             * Format: date-time
+             */
+            occurrenceAt: string;
+            /** Reason */
+            reason: string;
+        };
+        /** CascadePreviewInput */
+        CascadePreviewInput: {
+            /**
+             * Seriesid
+             * Format: uuid
+             */
+            seriesId: string;
+            /**
+             * Roleid
+             * Format: uuid
+             */
+            roleId: string;
+            /**
+             * Userid
+             * Format: uuid
+             */
+            userId: string;
+            /**
+             * Occurrenceat
+             * Format: date-time
+             */
+            occurrenceAt: string;
+        };
+        /** CascadeTarget */
+        CascadeTarget: {
+            /**
+             * Seriesid
+             * Format: uuid
+             */
+            seriesId: string;
+            /**
+             * Occurrenceat
+             * Format: date-time
+             */
+            occurrenceAt: string;
         };
         /** ChurchMembership */
         ChurchMembership: {
@@ -925,6 +2163,125 @@ export interface components {
             /** Campuses */
             campuses: components["schemas"]["CampusResponse"][];
         };
+        /** ChurchSeriesInput */
+        ChurchSeriesInput: {
+            /** Title */
+            title: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Startdate
+             * Format: date
+             */
+            startDate: string;
+            /**
+             * Startsat
+             * Format: time
+             */
+            startsAt: string;
+            /** Durationminutes */
+            durationMinutes?: number | null;
+            recurrence: components["schemas"]["Recurrence"];
+            /** Teams */
+            teams: components["schemas"]["SeriesTeam"][];
+            /**
+             * Isactive
+             * @default true
+             */
+            isActive: boolean;
+            /**
+             * Reminderdays
+             * @description Days before an unplanned occurrence to remind planners; 0 is off.
+             * @default 7
+             */
+            reminderDays: number;
+            /**
+             * Severedays
+             * @default 3
+             */
+            severeDays: number;
+            /**
+             * Visibilitydays
+             * @default 30
+             */
+            visibilityDays: number;
+            /** Id */
+            id?: string | null;
+            /** Expectedrevision */
+            expectedRevision?: number | null;
+            /** Sessiontemplateid */
+            sessionTemplateId?: string | null;
+        };
+        /** ChurchSeriesResponse */
+        ChurchSeriesResponse: {
+            /** Title */
+            title: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Startdate
+             * Format: date
+             */
+            startDate: string;
+            /**
+             * Startsat
+             * Format: time
+             */
+            startsAt: string;
+            /** Durationminutes */
+            durationMinutes?: number | null;
+            recurrence: components["schemas"]["Recurrence"];
+            /** Teams */
+            teams: components["schemas"]["SeriesTeam"][];
+            /**
+             * Isactive
+             * @default true
+             */
+            isActive: boolean;
+            /**
+             * Reminderdays
+             * @description Days before an unplanned occurrence to remind planners; 0 is off.
+             * @default 7
+             */
+            reminderDays: number;
+            /**
+             * Severedays
+             * @default 3
+             */
+            severeDays: number;
+            /**
+             * Visibilitydays
+             * @default 30
+             */
+            visibilityDays: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Revision */
+            revision: number;
+            /** Sessiontemplateid */
+            sessionTemplateId?: string | null;
+        };
+        /** CloneSession */
+        CloneSession: {
+            /**
+             * Localstart
+             * Format: time
+             */
+            localStart: string;
+            /** Name */
+            name?: string | null;
+            /** Blockname */
+            blockName: string;
+        };
         /** ConfirmScheduleRequest */
         ConfirmScheduleRequest: {
             /**
@@ -932,6 +2289,16 @@ export interface components {
              * Format: uuid
              */
             teamMembershipId: string;
+        };
+        /** CopyEventTeams */
+        CopyEventTeams: {
+            /**
+             * Fromsessionid
+             * Format: uuid
+             */
+            fromSessionId: string;
+            /** Sessionids */
+            sessionIds: string[];
         };
         /** CreateCampusEventRequest */
         CreateCampusEventRequest: {
@@ -956,6 +2323,8 @@ export interface components {
             timeZone?: string | null;
             startsAt: components["schemas"]["WallClockDateTime"];
             endsAt?: components["schemas"]["WallClockDateTime"] | null;
+            buildingOpensAt?: components["schemas"]["WallClockDateTime"] | null;
+            publicDoorsAt?: components["schemas"]["WallClockDateTime"] | null;
         };
         /** CreateCampusRequest */
         CreateCampusRequest: {
@@ -994,6 +2363,8 @@ export interface components {
             timeZone: string;
             startsAt: components["schemas"]["WallClockDateTime"];
             endsAt?: components["schemas"]["WallClockDateTime"] | null;
+            buildingOpensAt?: components["schemas"]["WallClockDateTime"] | null;
+            publicDoorsAt?: components["schemas"]["WallClockDateTime"] | null;
         };
         /** CreateChurchRequest */
         CreateChurchRequest: {
@@ -1031,6 +2402,13 @@ export interface components {
              * @default P7D
              */
             expiresIn: string;
+            /** Requirements */
+            requirements?: components["schemas"]["InvitationRequirementInput"][];
+        };
+        /** CreateMinistryRequest */
+        CreateMinistryRequest: {
+            /** Name */
+            name: string;
         };
         /** CreateRecurringServiceRequest */
         CreateRecurringServiceRequest: {
@@ -1048,6 +2426,11 @@ export interface components {
             startsAt: string;
             /** Durationminutes */
             durationMinutes?: number | null;
+        };
+        /** CreateTeamRequest */
+        CreateTeamRequest: {
+            /** Name */
+            name: string;
         };
         /** CreatedInvitationResponse */
         CreatedInvitationResponse: {
@@ -1072,6 +2455,8 @@ export interface components {
             teamIds: string[];
             /** Roleids */
             roleIds: string[];
+            /** Requirements */
+            requirements?: components["schemas"]["InvitationRequirementInput"][];
             /**
              * Createdat
              * Format: date-time
@@ -1100,6 +2485,19 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            /** Avatarurl */
+            avatarUrl: string;
+            /**
+             * Campustype
+             * @default physical
+             * @enum {string}
+             */
+            campusType: "physical" | "online" | "administrative" | "ministry_center";
+            /**
+             * Isprimary
+             * @default false
+             */
+            isPrimary: boolean;
             location: components["schemas"]["CampusLocationResponse"];
         };
         /** DashboardChurchResponse */
@@ -1129,6 +2527,12 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            /**
+             * Schedulinglevel
+             * @default basic
+             * @enum {string}
+             */
+            schedulingLevel: "basic" | "standard" | "team_roles" | "detailed";
             /** Teams */
             teams: components["schemas"]["DashboardTeamResponse"][];
         };
@@ -1147,6 +2551,11 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            /**
+             * Membercount
+             * @default 0
+             */
+            memberCount: number;
         };
         /** DashboardViewerResponse */
         DashboardViewerResponse: {
@@ -1162,8 +2571,93 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** EditSeriesInput */
+        EditSeriesInput: {
+            /** Title */
+            title: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Startdate
+             * Format: date
+             */
+            startDate: string;
+            /**
+             * Startsat
+             * Format: time
+             */
+            startsAt: string;
+            /** Durationminutes */
+            durationMinutes?: number | null;
+            recurrence: components["schemas"]["Recurrence"];
+            /** Teams */
+            teams: components["schemas"]["SeriesTeam"][];
+            /**
+             * Isactive
+             * @default true
+             */
+            isActive: boolean;
+            /**
+             * Reminderdays
+             * @description Days before an unplanned occurrence to remind planners; 0 is off.
+             * @default 7
+             */
+            reminderDays: number;
+            /**
+             * Severedays
+             * @default 3
+             */
+            severeDays: number;
+            /**
+             * Visibilitydays
+             * @default 30
+             */
+            visibilityDays: number;
+            /**
+             * Campusid
+             * Format: uuid
+             */
+            campusId: string;
+            /** Groupid */
+            groupId?: string | null;
+            /** Exemptuserids */
+            exemptUserIds?: string[];
+            /**
+             * Ischurchwide
+             * @default false
+             */
+            isChurchWide: boolean;
+            /** Expectedrevision */
+            expectedRevision: number;
+        };
+        /** EventCalendarResponse */
+        EventCalendarResponse: {
+            /** Manageablecampusids */
+            manageableCampusIds: string[];
+            /** Planned */
+            planned: components["schemas"]["CampusEventListItem"][];
+            /** Opendates */
+            openDates: components["schemas"]["CalendarOpenDate"][];
+        };
         /** EventResponse */
         EventResponse: {
+            /** Shifts */
+            shifts?: components["schemas"]["EventShift"][];
+            /**
+             * Doorsmoved
+             * @default false
+             */
+            doorsMoved: boolean;
+            /**
+             * Hasownshifts
+             * @default false
+             */
+            hasOwnShifts: boolean;
+            /** Sessions */
+            sessions?: components["schemas"]["EventSessionResponse"][];
             /**
              * Id
              * Format: uuid
@@ -1185,6 +2679,10 @@ export interface components {
              * Format: date-time
              */
             startsAt: string;
+            /** Buildingopensat */
+            buildingOpensAt?: string | null;
+            /** Publicdoorsat */
+            publicDoorsAt?: string | null;
             /** Endsat */
             endsAt: string | null;
             /**
@@ -1199,10 +2697,128 @@ export interface components {
             /** Teamsneedingconfirmation */
             teamsNeedingConfirmation: string[];
         };
+        /** EventSessionResponse */
+        EventSessionResponse: {
+            /** Templatesessionid */
+            templateSessionId?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Ispublic */
+            isPublic: boolean;
+            /**
+             * Ispending
+             * @default false
+             */
+            isPending: boolean;
+            /** Confirmbefore */
+            confirmBefore?: string | null;
+            /** Disambiguation */
+            disambiguation?: ("earlier" | "later") | null;
+            /** Dayoffset */
+            dayOffset: number;
+            /**
+             * Localstart
+             * Format: time
+             */
+            localStart: string;
+            /** Durationminutes */
+            durationMinutes: number | null;
+            /**
+             * Startsat
+             * Format: date-time
+             */
+            startsAt: string;
+            /** Endsat */
+            endsAt: string | null;
+        };
+        /** EventShift */
+        EventShift: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Sessionids */
+            sessionIds: string[];
+            /** Teamids */
+            teamIds?: string[];
+        };
+        /** EventStaffResponse */
+        EventStaffResponse: {
+            /**
+             * Userid
+             * Format: uuid
+             */
+            userId: string;
+            /** Name */
+            name: string;
+            /**
+             * Eventteamid
+             * Format: uuid
+             */
+            eventTeamId: string;
+            /**
+             * Staffassignmentid
+             * Format: uuid
+             */
+            staffAssignmentId: string;
+            /** Filledroleids */
+            filledRoleIds: string[];
+            /** Optedoutroleids */
+            optedOutRoleIds: string[];
+            /** Floating */
+            floating: boolean;
+            /** Optedout */
+            optedOut: boolean;
+        };
+        /**
+         * GroupSharedInput
+         * @description Fields shared by every service in a group. Times stay per service.
+         */
+        GroupSharedInput: {
+            /** Description */
+            description?: string | null;
+            /** Durationminutes */
+            durationMinutes?: number | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * InvitationRequirementInput
+         * @description An optional extra for one invitation, such as a background check.
+         */
+        InvitationRequirementInput: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "background_check" | "audition" | "interview" | "training" | "reference" | "other";
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Teamid */
+            teamId?: string | null;
+            /**
+             * Blocking
+             * @default true
+             */
+            blocking: boolean;
+            /** Validfordays */
+            validForDays?: number | null;
         };
         /** InvitationResponse */
         InvitationResponse: {
@@ -1227,6 +2843,8 @@ export interface components {
             teamIds: string[];
             /** Roleids */
             roleIds: string[];
+            /** Requirements */
+            requirements?: components["schemas"]["InvitationRequirementInput"][];
             /**
              * Createdat
              * Format: date-time
@@ -1244,6 +2862,109 @@ export interface components {
             /** Claimedbyuserid */
             claimedByUserId: string | null;
         };
+        /** LibraryRoleInput */
+        LibraryRoleInput: {
+            /** Emoji */
+            emoji?: string | null;
+            /** Location */
+            location?: string | null;
+            /** Isprimary */
+            isPrimary?: boolean | null;
+            /** Windowstartoffsetminutes */
+            windowStartOffsetMinutes?: number | null;
+            /** Windowendoffsetminutes */
+            windowEndOffsetMinutes?: number | null;
+        };
+        /** LibraryRoleResponse */
+        LibraryRoleResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Teamid
+             * Format: uuid
+             */
+            teamId: string;
+            /** Name */
+            name: string;
+            /** Emoji */
+            emoji: string | null;
+            /** Location */
+            location: string | null;
+            /** Isprimary */
+            isPrimary: boolean | null;
+            /** Windowstartoffsetminutes */
+            windowStartOffsetMinutes: number | null;
+            /** Windowendoffsetminutes */
+            windowEndOffsetMinutes: number | null;
+        };
+        /** MembershipRequirementResponse */
+        MembershipRequirementResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Teammembershipid
+             * Format: uuid
+             */
+            teamMembershipId: string;
+            /**
+             * Teamid
+             * Format: uuid
+             */
+            teamId: string;
+            /** Teamname */
+            teamName: string;
+            /** Personname */
+            personName: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "background_check" | "audition" | "interview" | "training" | "reference" | "other";
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Blocking */
+            blocking: boolean;
+            /** Validfordays */
+            validForDays: number | null;
+            /** Status */
+            status: string;
+            /** Ismet */
+            isMet: boolean;
+            /** Submittedat */
+            submittedAt: string | null;
+            /** Reviewedat */
+            reviewedAt: string | null;
+            /** Expiresat */
+            expiresAt: string | null;
+            /** Note */
+            note: string | null;
+        };
+        /** MinistryResponse */
+        MinistryResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Schedulinglevel
+             * @default basic
+             * @enum {string}
+             */
+            schedulingLevel: "basic" | "standard" | "team_roles" | "detailed";
+            /** Teams */
+            teams: components["schemas"]["TeamResponse"][];
+        };
         /** MyVolunteerAssignmentResponse */
         MyVolunteerAssignmentResponse: {
             /**
@@ -1256,6 +2977,10 @@ export interface components {
              * Format: uuid
              */
             campusEventTeamId: string;
+            /** Sessionname */
+            sessionName?: string | null;
+            /** Invitationgroupid */
+            invitationGroupId?: string | null;
             /**
              * Campusid
              * Format: uuid
@@ -1300,6 +3025,8 @@ export interface components {
             callTime: string | null;
             /** Notes */
             notes: string[];
+            /** Secondaryrolenames */
+            secondaryRoleNames?: string[];
         };
         /** MyVolunteerAssignmentsResponse */
         MyVolunteerAssignmentsResponse: {
@@ -1310,6 +3037,69 @@ export interface components {
             userId: string;
             /** Assignments */
             assignments: components["schemas"]["MyVolunteerAssignmentResponse"][];
+        };
+        /** OccurrenceInput */
+        OccurrenceInput: {
+            /**
+             * Originaloccurrenceat
+             * Format: date-time
+             */
+            originalOccurrenceAt: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "published" | "cancelled";
+            startsAt?: components["schemas"]["WallClockDateTime"] | null;
+            /** Title */
+            title?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Durationminutes */
+            durationMinutes?: number | null;
+            /** Teams */
+            teams?: components["schemas"]["SeriesTeam"][] | null;
+            invitation?: components["schemas"]["AssignVolunteerRequest"] | null;
+        };
+        /**
+         * Recurrence
+         * @description The supported RFC 5545 subset. Dates are inclusive campus-local dates.
+         */
+        Recurrence: {
+            /**
+             * Freq
+             * @enum {string}
+             */
+            freq: "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY";
+            /**
+             * Interval
+             * @default 1
+             */
+            interval: number;
+            /** Byday */
+            byday?: string[];
+            /** Count */
+            count?: number | null;
+            /** Until */
+            until?: string | null;
+        };
+        /** RecurringSchedule */
+        RecurringSchedule: {
+            /** Templates */
+            templates?: components["schemas"]["SessionTemplateDetails"][];
+            /**
+             * Canmanagetemplates
+             * @default false
+             */
+            canManageTemplates: boolean;
+            /** Churchseries */
+            churchSeries?: components["schemas"]["ChurchSeriesResponse"][];
+            /** Groups */
+            groups?: components["schemas"]["ServiceGroupResponse"][];
+            /** Series */
+            series: components["schemas"]["SeriesResponse"][];
+            /** Volunteers */
+            volunteers: components["schemas"]["VolunteerChoice"][];
         };
         /** RecurringServiceResponse */
         RecurringServiceResponse: {
@@ -1352,6 +3142,100 @@ export interface components {
              * Format: uuid
              */
             membershipId: string;
+            /**
+             * Pendingrequirements
+             * @default 0
+             */
+            pendingRequirements: number;
+        };
+        /** RenameRequest */
+        RenameRequest: {
+            /** Name */
+            name: string;
+        };
+        /** RequirementReview */
+        RequirementReview: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approved" | "rejected" | "waived";
+            /** Note */
+            note?: string | null;
+        };
+        /** RequirementSubmission */
+        RequirementSubmission: {
+            /** Note */
+            note?: string | null;
+        };
+        /** RoleRuleInput */
+        RoleRuleInput: {
+            /**
+             * Sourceseriesid
+             * Format: uuid
+             */
+            sourceSeriesId: string;
+            /**
+             * Sourceroleid
+             * Format: uuid
+             */
+            sourceRoleId: string;
+            /** Targetseriesid */
+            targetSeriesId?: string | null;
+            /** Targetgroupid */
+            targetGroupId?: string | null;
+            /**
+             * Targetroleid
+             * Format: uuid
+             */
+            targetRoleId: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "includes" | "requires";
+            /**
+             * Windowdays
+             * @default 7
+             */
+            windowDays: number;
+        };
+        /** RoleRuleResponse */
+        RoleRuleResponse: {
+            /**
+             * Sourceseriesid
+             * Format: uuid
+             */
+            sourceSeriesId: string;
+            /**
+             * Sourceroleid
+             * Format: uuid
+             */
+            sourceRoleId: string;
+            /** Targetseriesid */
+            targetSeriesId?: string | null;
+            /** Targetgroupid */
+            targetGroupId?: string | null;
+            /**
+             * Targetroleid
+             * Format: uuid
+             */
+            targetRoleId: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "includes" | "requires";
+            /**
+             * Windowdays
+             * @default 7
+             */
+            windowDays: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
         };
         /**
          * RoleTemplateData
@@ -1359,6 +3243,78 @@ export interface components {
          */
         RoleTemplateData: {
             [key: string]: components["schemas"]["_RoleInfoForTemplate"];
+        };
+        /** SaveCampusEventSessionRequest */
+        SaveCampusEventSessionRequest: {
+            /** Id */
+            id?: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Ispublic
+             * @default false
+             */
+            isPublic: boolean;
+            /**
+             * Dayoffset
+             * @default 0
+             */
+            dayOffset: number;
+            /**
+             * Localstart
+             * Format: time
+             */
+            localStart: string;
+            /** Durationminutes */
+            durationMinutes?: number | null;
+            /** Disambiguation */
+            disambiguation?: ("earlier" | "later") | null;
+        };
+        /** SaveEventShifts */
+        SaveEventShifts: {
+            /** Shifts */
+            shifts: components["schemas"]["ShiftInput"][] | null;
+        };
+        /** SaveSessionTemplate */
+        SaveSessionTemplate: {
+            /** Shifts */
+            shifts?: components["schemas"]["TemplateShift"][];
+            /** Name */
+            name: string;
+            /** Sessions */
+            sessions: components["schemas"]["TemplateSlot"][];
+            /** Id */
+            id?: string | null;
+            /** Expectedrevision */
+            expectedRevision?: number | null;
+            /**
+             * Updateupcoming
+             * @default false
+             */
+            updateUpcoming: boolean;
+            /** Removesessionids */
+            removeSessionIds?: string[];
+            /** Cancelscheduledsessionids */
+            cancelScheduledSessionIds?: string[];
+        };
+        /** SaveTeamTemplate */
+        SaveTeamTemplate: {
+            /**
+             * Teamid
+             * Format: uuid
+             */
+            teamId: string;
+            /** Name */
+            name: string;
+            roles: components["schemas"]["RoleTemplateData"];
+            /** Notes */
+            notes?: string[];
+            /** Calltimeoffsetminutes */
+            callTimeOffsetMinutes?: number | null;
+            /** Id */
+            id?: string | null;
+            /** Expectedrevision */
+            expectedRevision?: number | null;
         };
         /** ScheduleMinistryRequest */
         ScheduleMinistryRequest: {
@@ -1370,6 +3326,8 @@ export interface components {
         };
         /** ScheduleTeamRequest */
         ScheduleTeamRequest: {
+            /** Sessionid */
+            sessionId?: string | null;
             /**
              * Teamid
              * Format: uuid
@@ -1443,16 +3401,484 @@ export interface components {
             roleEmoji: string | null;
             /** Conflictconfirmedat */
             conflictConfirmedAt: string | null;
+            /** Secondaryrolenames */
+            secondaryRoleNames?: string[];
+            /** Droppedrolenames */
+            droppedRoleNames?: string[];
+        };
+        /** SchedulingLevelInput */
+        SchedulingLevelInput: {
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "basic" | "standard" | "team_roles" | "detailed";
+        };
+        /** SchedulingLevelResponse */
+        SchedulingLevelResponse: {
+            /**
+             * Ministryid
+             * Format: uuid
+             */
+            ministryId: string;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "basic" | "standard" | "team_roles" | "detailed";
+        };
+        /** SecondaryRolesInput */
+        SecondaryRolesInput: {
+            /** Rolenames */
+            roleNames: string[];
+        };
+        /** SeriesInput */
+        SeriesInput: {
+            /** Title */
+            title: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Startdate
+             * Format: date
+             */
+            startDate: string;
+            /**
+             * Startsat
+             * Format: time
+             */
+            startsAt: string;
+            /** Durationminutes */
+            durationMinutes?: number | null;
+            recurrence: components["schemas"]["Recurrence"];
+            /** Teams */
+            teams: components["schemas"]["SeriesTeam"][];
+            /**
+             * Isactive
+             * @default true
+             */
+            isActive: boolean;
+            /**
+             * Reminderdays
+             * @description Days before an unplanned occurrence to remind planners; 0 is off.
+             * @default 7
+             */
+            reminderDays: number;
+            /**
+             * Severedays
+             * @default 3
+             */
+            severeDays: number;
+            /**
+             * Visibilitydays
+             * @default 30
+             */
+            visibilityDays: number;
+            /**
+             * Campusid
+             * Format: uuid
+             */
+            campusId: string;
+            /** Groupid */
+            groupId?: string | null;
+            /** Exemptuserids */
+            exemptUserIds?: string[];
+            /**
+             * Ischurchwide
+             * @default false
+             */
+            isChurchWide: boolean;
+            /** Id */
+            id?: string | null;
+        };
+        /** SeriesResponse */
+        SeriesResponse: {
+            /** Title */
+            title: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Startdate
+             * Format: date
+             */
+            startDate: string;
+            /**
+             * Startsat
+             * Format: time
+             */
+            startsAt: string;
+            /** Durationminutes */
+            durationMinutes?: number | null;
+            recurrence: components["schemas"]["Recurrence"];
+            /** Teams */
+            teams: components["schemas"]["SeriesTeam"][];
+            /**
+             * Isactive
+             * @default true
+             */
+            isActive: boolean;
+            /**
+             * Reminderdays
+             * @description Days before an unplanned occurrence to remind planners; 0 is off.
+             * @default 7
+             */
+            reminderDays: number;
+            /**
+             * Severedays
+             * @default 3
+             */
+            severeDays: number;
+            /**
+             * Visibilitydays
+             * @default 30
+             */
+            visibilityDays: number;
+            /**
+             * Campusid
+             * Format: uuid
+             */
+            campusId: string;
+            /** Groupid */
+            groupId?: string | null;
+            /** Exemptuserids */
+            exemptUserIds?: string[];
+            /**
+             * Ischurchwide
+             * @default false
+             */
+            isChurchWide: boolean;
+            /** Openingteams */
+            openingTeams?: components["schemas"]["SeriesTeam"][];
+            /** Churchseriesid */
+            churchSeriesId?: string | null;
+            /**
+             * Hasowntemplate
+             * @default false
+             */
+            hasOwnTemplate: boolean;
+            /** Sessiontemplateid */
+            sessionTemplateId?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Revision */
+            revision: number;
+            /** Needscustomization */
+            needsCustomization: boolean;
+            /** Urgency */
+            urgency: ("warning" | "severe") | null;
+            /** Timezone */
+            timeZone: string;
+            /** Upcoming */
+            upcoming: string[];
+            /** Nextvisibilityat */
+            nextVisibilityAt?: string | null;
+        };
+        /** SeriesTeam */
+        SeriesTeam: {
+            /**
+             * Teamid
+             * Format: uuid
+             */
+            teamId: string;
+            /** Templateid */
+            templateId?: string | null;
+            /** Shiftid */
+            shiftId?: string | null;
+            roles: components["schemas"]["RoleTemplateData"];
+            /** Notes */
+            notes?: string[];
+            /** Calltimeoffsetminutes */
+            callTimeOffsetMinutes?: number | null;
+        };
+        /** ServiceGroupInput */
+        ServiceGroupInput: {
+            /** Id */
+            id?: string | null;
+            /**
+             * Campusid
+             * Format: uuid
+             */
+            campusId: string;
+            /** Name */
+            name: string;
+        };
+        /** ServiceGroupResponse */
+        ServiceGroupResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Campusid
+             * Format: uuid
+             */
+            campusId: string;
+            /** Name */
+            name: string;
+        };
+        /** SessionTemplateDetails */
+        SessionTemplateDetails: {
+            /** Shifts */
+            shifts?: components["schemas"]["TemplateShift"][];
+            /** Name */
+            name: string;
+            /** Sessions */
+            sessions: components["schemas"]["TemplateSlot"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Revision */
+            revision: number;
         };
         /** SetPrimaryCampusRequest */
         SetPrimaryCampusRequest: {
             /** Primarycampusid */
             primaryCampusId: string | null;
         };
+        /** SetTeamShift */
+        SetTeamShift: {
+            /** Sessionids */
+            sessionIds: string[];
+            /** Name */
+            name: string;
+        };
+        /** ShiftInput */
+        ShiftInput: {
+            /** Id */
+            id?: string | null;
+            /** Name */
+            name: string;
+            /** Sessionids */
+            sessionIds: string[];
+            /** Teamids */
+            teamIds?: string[];
+        };
+        /** StaffInput */
+        StaffInput: {
+            /**
+             * Userid
+             * Format: uuid
+             */
+            userId: string;
+            /** Teamid */
+            teamId?: string | null;
+            /** Ministryid */
+            ministryId?: string | null;
+            /** Roleids */
+            roleIds?: string[];
+        };
+        /** StaffOptOutInput */
+        StaffOptOutInput: {
+            /** Campuseventid */
+            campusEventId?: string | null;
+            /** Recurringeventid */
+            recurringEventId?: string | null;
+            /** Teamroleid */
+            teamRoleId?: string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** StaffOptOutResponse */
+        StaffOptOutResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Staffassignmentid
+             * Format: uuid
+             */
+            staffAssignmentId: string;
+            /** Campuseventid */
+            campusEventId: string | null;
+            /** Recurringeventid */
+            recurringEventId: string | null;
+            /** Teamroleid */
+            teamRoleId: string | null;
+        };
+        /** StaffResponse */
+        StaffResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Userid
+             * Format: uuid
+             */
+            userId: string;
+            /** Name */
+            name: string;
+            /** Teamid */
+            teamId: string | null;
+            /** Ministryid */
+            ministryId: string | null;
+            /** Roleids */
+            roleIds: string[];
+        };
+        /** StaffScheduleItem */
+        StaffScheduleItem: {
+            /**
+             * Seriesid
+             * Format: uuid
+             */
+            seriesId: string;
+            /** Title */
+            title: string;
+            /**
+             * Occurrenceat
+             * Format: date-time
+             */
+            occurrenceAt: string;
+            /** Eventid */
+            eventId: string | null;
+            /**
+             * Teamid
+             * Format: uuid
+             */
+            teamId: string;
+            /** Roleids */
+            roleIds: string[];
+            /** Floating */
+            floating: boolean;
+            /** Optedout */
+            optedOut: boolean;
+        };
+        /** SyncSeriesInput */
+        SyncSeriesInput: {
+            /** Expectedrevision */
+            expectedRevision: number;
+        };
+        /** TeamDetailResponse */
+        TeamDetailResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Ministryid
+             * Format: uuid
+             */
+            ministryId: string;
+            /** Ministryname */
+            ministryName: string;
+            /**
+             * Schedulinglevel
+             * @enum {string}
+             */
+            schedulingLevel: "basic" | "standard" | "team_roles" | "detailed";
+            /** Members */
+            members: components["schemas"]["TeamMemberResponse"][];
+            /** Plannedeventcount */
+            plannedEventCount: number;
+            /** Staffcount */
+            staffCount: number;
+            /** Requirementcount */
+            requirementCount: number;
+        };
+        /** TeamMemberResponse */
+        TeamMemberResponse: {
+            /**
+             * Teammembershipid
+             * Format: uuid
+             */
+            teamMembershipId: string;
+            /**
+             * Userid
+             * Format: uuid
+             */
+            userId: string;
+            /** Name */
+            name: string;
+            /** Avatarurl */
+            avatarUrl: string | null;
+            /** Requirementsunmet */
+            requirementsUnmet: number;
+        };
         /** TeamPermissionSnapshot */
         TeamPermissionSnapshot: {
             /** Permissions */
             permissions: string[];
+        };
+        /** TeamRequirementInput */
+        TeamRequirementInput: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "background_check" | "audition" | "interview" | "training" | "reference" | "other";
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Blocking
+             * @default true
+             */
+            blocking: boolean;
+            /** Validfordays */
+            validForDays?: number | null;
+            /**
+             * Applytoexisting
+             * @default false
+             */
+            applyToExisting: boolean;
+        };
+        /** TeamRequirementResponse */
+        TeamRequirementResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Teamid
+             * Format: uuid
+             */
+            teamId: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "background_check" | "audition" | "interview" | "training" | "reference" | "other";
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Blocking */
+            blocking: boolean;
+            /** Validfordays */
+            validForDays: number | null;
+        };
+        /** TeamResponse */
+        TeamResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
         };
         /** TeamRoleResponse */
         TeamRoleResponse: {
@@ -1480,6 +3906,110 @@ export interface components {
         TeamRoleResponseData: {
             [key: string]: components["schemas"]["TeamRoleResponse"];
         };
+        /** TeamTemplateDetails */
+        TeamTemplateDetails: {
+            /**
+             * Teamid
+             * Format: uuid
+             */
+            teamId: string;
+            /** Name */
+            name: string;
+            roles: components["schemas"]["RoleTemplateData"];
+            /** Notes */
+            notes?: string[];
+            /** Calltimeoffsetminutes */
+            callTimeOffsetMinutes?: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Revision */
+            revision: number;
+            /** Teamname */
+            teamName: string;
+            /** Ministryname */
+            ministryName: string;
+            /** Upcomingcount */
+            upcomingCount: number;
+        };
+        /** TemplateLink */
+        TemplateLink: {
+            /** Templateid */
+            templateId: string | null;
+        };
+        /** TemplateShift */
+        TemplateShift: {
+            /** Id */
+            id?: string | null;
+            /** Name */
+            name: string;
+            /** Sessionindexes */
+            sessionIndexes: number[];
+            /** Teamids */
+            teamIds?: string[];
+        };
+        /** TemplateSlot */
+        TemplateSlot: {
+            /** Id */
+            id?: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Dayoffset
+             * @default 0
+             */
+            dayOffset: number;
+            /**
+             * Localstart
+             * Format: time
+             */
+            localStart: string;
+            /** Durationminutes */
+            durationMinutes?: number | null;
+            /**
+             * Ispublic
+             * @default false
+             */
+            isPublic: boolean;
+            /** Teams */
+            teams?: components["schemas"]["SeriesTeam"][];
+        };
+        /**
+         * TemplateUsage
+         * @description An upcoming saved session that still follows a template session.
+         */
+        TemplateUsage: {
+            /**
+             * Sessionid
+             * Format: uuid
+             */
+            sessionId: string;
+            /**
+             * Templatesessionid
+             * Format: uuid
+             */
+            templateSessionId: string;
+            /**
+             * Eventid
+             * Format: uuid
+             */
+            eventId: string;
+            /** Eventtitle */
+            eventTitle: string;
+            /** Campusname */
+            campusName: string;
+            /** Timezone */
+            timeZone: string;
+            /**
+             * Startsat
+             * Format: date-time
+             */
+            startsAt: string;
+            /** Haspeople */
+            hasPeople: boolean;
+        };
         /** UpdateCampusEventDraftRequest */
         UpdateCampusEventDraftRequest: {
             /**
@@ -1500,6 +4030,8 @@ export interface components {
             timezoneChange?: "preserve_wall_time" | null;
             startsAt: components["schemas"]["WallClockDateTime"];
             endsAt?: components["schemas"]["WallClockDateTime"] | null;
+            buildingOpensAt?: components["schemas"]["WallClockDateTime"] | null;
+            publicDoorsAt?: components["schemas"]["WallClockDateTime"] | null;
         };
         /** UpdateCampusEventDraftStructureRequest */
         UpdateCampusEventDraftStructureRequest: {
@@ -1526,6 +4058,8 @@ export interface components {
             timezoneChange?: "preserve_wall_time" | null;
             startsAt: components["schemas"]["WallClockDateTime"];
             endsAt?: components["schemas"]["WallClockDateTime"] | null;
+            buildingOpensAt?: components["schemas"]["WallClockDateTime"] | null;
+            publicDoorsAt?: components["schemas"]["WallClockDateTime"] | null;
         };
         /** UpdateCampusRequest */
         UpdateCampusRequest: {
@@ -1614,6 +4148,28 @@ export interface components {
             roleEmoji: string | null;
             /** Conflictconfirmedat */
             conflictConfirmedAt: string | null;
+            /** Secondaryrolenames */
+            secondaryRoleNames?: string[];
+        };
+        /** VolunteerChoice */
+        VolunteerChoice: {
+            /**
+             * Teamid
+             * Format: uuid
+             */
+            teamId: string;
+            /**
+             * Teammembershipid
+             * Format: uuid
+             */
+            teamMembershipId: string;
+            /** Name */
+            name: string;
+            /**
+             * Requirementsunmet
+             * @default 0
+             */
+            requirementsUnmet: number;
         };
         /** VolunteerRequestResponse */
         VolunteerRequestResponse: {
@@ -1643,6 +4199,8 @@ export interface components {
             status: "pending" | "accepted" | "rejected" | "cancelled" | "dropped" | "rejected_resolved" | "resolved";
             /** Replacingid */
             replacingId: string | null;
+            /** Secondaryrolenames */
+            secondaryRoleNames?: string[];
         };
         /** VolunteerRequestRosterResponse */
         VolunteerRequestRosterResponse: {
@@ -1672,6 +4230,14 @@ export interface components {
             status: "pending" | "accepted" | "rejected" | "cancelled" | "dropped" | "rejected_resolved" | "resolved";
             /** Replacingid */
             replacingId: string | null;
+            /** Secondaryrolenames */
+            secondaryRoleNames?: string[];
+            /** Sessionname */
+            sessionName?: string | null;
+            /** Invitationgroupid */
+            invitationGroupId?: string | null;
+            /** Alsoonsessionnames */
+            alsoOnSessionNames?: string[];
             /**
              * Userid
              * Format: uuid
@@ -1700,6 +4266,14 @@ export interface components {
             timeZone: string;
         };
         /**
+         * VolunteerResponseInput
+         * @description An optional note a volunteer leaves with their answer.
+         */
+        VolunteerResponseInput: {
+            /** Note */
+            note?: string | null;
+        };
+        /**
          * WallClockDateTime
          * @description A local calendar value that has not yet been resolved to an instant.
          */
@@ -1721,6 +4295,8 @@ export interface components {
             emoji?: string | null;
             /** Count */
             count: number;
+            /** Roleid */
+            roleId?: string | null;
         };
     };
     responses: never;
@@ -1769,6 +4345,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChurchMembership"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    createCampus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                church_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCampusRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampusResponse"];
                 };
             };
             /** @description Validation Error */
@@ -1903,6 +4514,241 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CampusResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    createMinistry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                church_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMinistryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MinistryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    createTeam: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                church_id: string;
+                ministry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTeamRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deleteMinistry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                church_id: string;
+                ministry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    renameMinistry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                church_id: string;
+                ministry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenameRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MinistryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getTeam: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                church_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deleteTeam: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                church_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    renameTeam: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                church_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenameRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamResponse"];
                 };
             };
             /** @description Validation Error */
@@ -2058,6 +4904,1528 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DashboardResponse"];
+                };
+            };
+        };
+    };
+    getSessionTemplateUsage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                church_id: string;
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateUsage"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    saveSessionTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                church_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSessionTemplate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionTemplateDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    linkSessionTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                series_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateLink"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateLink"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getTeamTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                church_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamTemplateDetails"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    saveTeamTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                church_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveTeamTemplate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamTemplateDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deleteTeamTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                church_id: string;
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getRecurringEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                church_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringSchedule"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    saveChurchSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                church_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChurchSeriesInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChurchSeriesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    saveRecurringEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeriesInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeriesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    editRecurringEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                series_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditSeriesInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampusEventResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    syncRecurringEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                series_id: string;
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncSeriesInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampusEventResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    saveEventOccurrence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                series_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OccurrenceInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampusEventResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getEventCalendar: {
+        parameters: {
+            query: {
+                range_start: string;
+                range_end: string;
+            };
+            header?: never;
+            path: {
+                church_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventCalendarResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    saveServiceGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceGroupInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceGroupResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    editServiceGroupShared: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupSharedInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampusEventResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    setMinistrySchedulingLevel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ministry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SchedulingLevelInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchedulingLevelResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listTeamRoles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryRoleResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    saveTeamRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                role_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LibraryRoleInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryRoleResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listTeamRequirements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamRequirementResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    saveTeamRequirement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamRequirementInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamRequirementResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    removeTeamRequirement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requirement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listMembershipRequirements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipRequirementResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listMyRequirements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                church_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipRequirementResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submitMembershipRequirement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requirement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequirementSubmission"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipRequirementResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reviewMembershipRequirement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requirement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequirementReview"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipRequirementResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listStaffAssignments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                church_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    saveStaffAssignment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    removeStaffAssignment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                staff_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    optOutStaff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                staff_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffOptOutInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffOptOutResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getEventStaff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventStaffResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getMyStaffSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                church_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffScheduleItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    saveRoleRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleRuleInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleRuleResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listRoleRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                series_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleRuleResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    removeRoleRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    previewRoleCascade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CascadePreviewInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CascadeEntry"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    applyRoleCascade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CascadeApplyInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CascadeApplyResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    saveCampusEventSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveCampusEventSessionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampusEventResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirmCampusEventSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampusEventResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deleteCampusEventSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampusEventResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cloneCampusEventSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloneSession"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampusEventResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    addCampusEventTeam: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddEventTeam"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampusEventResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    copyCampusEventTeams: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CopyEventTeams"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampusEventResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    setCampusEventTeamShift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+                event_team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetTeamShift"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampusEventResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    acknowledgeCampusEventDoorTimes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampusEventResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    saveCampusEventShifts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveEventShifts"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampusEventResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    detachCampusEventTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampusEventResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -2618,7 +6986,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["VolunteerResponseInput"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -2650,7 +7022,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["VolunteerResponseInput"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -2751,6 +7127,75 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VolunteerAssignmentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    respondToVolunteerRequests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkResponseInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkResponseResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    setVolunteerSecondaryRoles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_team_id: string;
+                volunteer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecondaryRolesInput"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

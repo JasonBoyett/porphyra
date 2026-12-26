@@ -1,3 +1,4 @@
+import { teamStart } from "../event-sessions/team-start"
 import { useState } from "react"
 import { toast } from "sonner"
 
@@ -41,11 +42,13 @@ export const SchedulingDialog = (props: SchedulingDialogProps) => {
 	if (role === undefined) return null
 
 	const isFull = role.scheduledUsers.length >= role.count
+	const session = props.event.sessions?.find((item) => item.id === team.sessionId)
 	const sendRequest = async (volunteer: PlannedVolunteer) => {
 		setError(null)
 		setSendingVolunteerId(volunteer.teamMembershipId)
 		const request = {
 			confirmConflict: false,
+			confirmWarnings: false,
 			roleEmoji: role.emoji,
 			roleName,
 			teamMembershipId: volunteer.teamMembershipId,
@@ -81,9 +84,13 @@ export const SchedulingDialog = (props: SchedulingDialogProps) => {
 						{props.team.callTime === null ? (
 							<LocalizationScope name="planning.scheduling-dialog-event-start-time">
 								<Localized
-									str="planning.eventStartsAt"
+									str={
+										(props.event.sessions?.length ?? 0) > 1
+											? "sessions.startsAt"
+											: "planning.eventStartsAt"
+									}
 									values={{
-										time: formatTime(props.event.startsAt, props.event.timeZone),
+										time: formatTime(teamStart(props.event, props.team), props.event.timeZone),
 									}}
 								/>
 							</LocalizationScope>
@@ -104,6 +111,19 @@ export const SchedulingDialog = (props: SchedulingDialogProps) => {
 				<p className="text-sm text-muted-foreground">
 					<Localized str="planning.chooseVolunteer" values={{ role: roleName }} />
 				</p>
+
+				{session?.isPending && (
+					<Alert>
+						<AlertDescription>
+							<LocalizationScope name="planning.scheduling-dialog-confirms-session">
+								<Localized
+									str="sessions.alsoConfirms"
+									values={{ time: formatTime(session.startsAt, props.event.timeZone) }}
+								/>
+							</LocalizationScope>
+						</AlertDescription>
+					</Alert>
+				)}
 
 				{error !== null && (
 					<Alert variant="destructive">

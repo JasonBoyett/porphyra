@@ -114,6 +114,24 @@ export const RosterVolunteer = (props: RosterVolunteerProps) => {
 						</Badge>
 					</LocalizationScope>
 				</div>
+				<LocalizationScope name="planning.roster-volunteer-roles">
+					{!!props.secondaryRoleNames?.length && (
+						<small className="block text-xs">
+							<Localized
+								str="roles.alsoServing"
+								values={{ roles: props.secondaryRoleNames.join(", ") }}
+							/>
+						</small>
+					)}
+					{!!props.droppedRoleNames?.length && (
+						<small className="block text-xs text-destructive">
+							<Localized
+								str="roles.couldNotKeep"
+								values={{ roles: props.droppedRoleNames.join(", ") }}
+							/>
+						</small>
+					)}
+				</LocalizationScope>
 			</div>
 			{canManageAssignment && (
 				<>

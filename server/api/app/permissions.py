@@ -20,6 +20,7 @@ if TYPE_CHECKING:
 
 Permission = Literal[
     "events.manage",
+    "events.view",
     "schedule.manage",
     "roles.manage",
     "volunteer.respond",
@@ -76,6 +77,24 @@ def action_is_permitted(
         )
     )
     return bool(db.exec(statement).one())
+
+
+def can_view_events(
+    membership: ChurchMembership,
+    db: Session,
+    *,
+    church_id: UUID,
+    campus_id: UUID | None = None,
+) -> bool:
+    """Return whether a membership may see every event, planned or not.
+
+    Managing events implies viewing them, so a role does not need both.
+    """
+    return action_is_permitted(
+        membership, db, action="events.view", church_id=church_id, campus_id=campus_id
+    ) or action_is_permitted(
+        membership, db, action="events.manage", church_id=church_id, campus_id=campus_id
+    )
 
 
 def require_action(

@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from sqlalchemy import UniqueConstraint
+from sqlalchemy import JSON, UniqueConstraint
 from sqlmodel import Session, select
 
 from app.db.field import typed_field
@@ -24,6 +24,15 @@ class VolunteerRequest(DatabaseModel, table=True):
 	team_membership_id: UUID = typed_field(foreign_key="teammembership.id")
 	role_name: str | None = typed_field(default=None, nullable=True)
 	role_emoji: str | None = typed_field(default=None, nullable=True)
+	# Extra roles this invitation also holds a place for.
+	secondary_role_names: list[str] = typed_field(
+		default_factory=list, sa_type=JSON, nullable=False
+	)
+	response_note: str | None = typed_field(default=None, nullable=True)
+	# Set when a rule cascaded this request from another one.
+	derived_from_id: UUID | None = typed_field(
+		default=None, foreign_key="volunteerrequest.id", nullable=True
+	)
 	status: VolunteerRequestStatus = typed_field(
 		default="pending",
 		sa_type=sql_enum_from_literal_list(
@@ -31,6 +40,10 @@ class VolunteerRequest(DatabaseModel, table=True):
 			name="volunteer_request_status_values",
 		),
 		nullable=False,
+	)
+	# Requests sent as one invitation are answered together.
+	invitation_group_id: UUID | None = typed_field(
+		default=None, nullable=True, index=True
 	)
 	replacing_id: UUID | None = typed_field(
 		default=None,

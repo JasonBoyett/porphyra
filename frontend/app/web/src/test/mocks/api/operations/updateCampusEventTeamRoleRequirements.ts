@@ -4,6 +4,9 @@
  */
 
 import type { ApiClientTransport } from "@/api/client-types"
+import { crewsOf } from "@/components/planning/team-shift/crews"
+import { teamsAt } from "../copy-session-teams"
+import { sessionIdOf, sessionsFor } from "../event-sessions"
 import { resolveMockWallClock } from "../date-time"
 import { mockDatabase } from "../database"
 import { requireChurchAccess, scheduledTeamResponse } from "./getCampusEventPlanning"
@@ -68,6 +71,15 @@ export const mockOperation: ApiClientTransport["updateCampusEventTeamRoleRequire
 			{ emoji: role.emoji ?? "", count: role.count },
 		]),
 	)
+	// One crew has one set of roles, wherever it serves.
+	const sessionId = sessionIdOf(eventTeam, event.id)
+	const crew = crewsOf(
+		{ sessions: sessionsFor(event), shifts: event.shifts, timeZone: event.timeZone },
+		eventTeam.teamId,
+	).find((item) => item.sessionIds.includes(sessionId))
+	for (const other of crew?.sessionIds.flatMap((id) => teamsAt(event, id)) ?? [])
+		if (other.teamId === eventTeam.teamId)
+			other.roleRequirements = structuredClone(eventTeam.roleRequirements)
 	if (resolvedCallTime !== undefined) eventTeam.callTime = resolvedCallTime
 	if (changedCallTime) {
 		;(eventTeam as typeof eventTeam & { confirmedAt?: string | null }).confirmedAt = null

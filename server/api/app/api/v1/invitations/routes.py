@@ -12,17 +12,20 @@ from app.api.v1.dependencies.database import DatabaseSession
 from app.api.v1.invitations.schemas import (
     CreatedInvitationResponse,
     CreateInvitationRequest,
+    InvitationRequirementInput,
     InvitationResponse,
     RedeemedInvitationResponse,
     RedeemInvitationRequest,
 )
 from app.auth import CurrentUser
+from app.clock import Now
 from app.db.models import (
     Campus,
     ChurchMembership,
     ChurchRole,
     ChurchRoleAssignment,
     Invitation,
+    InvitationRequirement,
     InvitationRole,
     InvitationTeam,
     Ministry,
@@ -30,6 +33,7 @@ from app.db.models import (
     TeamMembership,
 )
 from app.permissions import require_action
+from app.scheduling.requirements import materialize, unmet
 from app.sync.openapi import sync_tags
 
 router = APIRouter()
@@ -44,7 +48,27 @@ def _aware(value: datetime) -> datetime:
     return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
 
 
-def _response(invitation: Invitation) -> InvitationResponse:
+def _requirement_inputs(
+    invitation: Invitation, db: DatabaseSession
+) -> list[InvitationRequirementInput]:
+    return [
+        InvitationRequirementInput(
+            kind=item.kind,
+            name=item.name,
+            description=item.description,
+            team_id=item.team_id,
+            blocking=item.blocking,
+            valid_for_days=item.valid_for_days,
+        )
+        for item in db.exec(
+            select(InvitationRequirement).where(
+                InvitationRequirement.invitation_id == invitation.id
+            )
+        )
+    ]
+
+
+def _response(invitation: Invitation, db: DatabaseSession) -> InvitationResponse:
     return InvitationResponse(
         id=invitation.id,
         church_id=invitation.church_id,
@@ -52,6 +76,7 @@ def _response(invitation: Invitation) -> InvitationResponse:
         creator_user_id=invitation.creator_user_id,
         team_ids=[item.team_id for item in invitation.teams],
         role_ids=[item.church_role_id for item in invitation.roles],
+        requirements=_requirement_inputs(invitation, db),
         created_at=invitation.created_at,
         expires_at=invitation.expires_at,
         revoked_at=invitation.revoked_at,
@@ -154,7 +179,10 @@ def _require_invitation_authority(
     status_code=status.HTTP_201_CREATED,
 )
 def create_invitation(
-    payload: CreateInvitationRequest, db: DatabaseSession, user: CurrentUser
+    payload: CreateInvitationRequest,
+    db: DatabaseSession,
+    user: CurrentUser,
+    now: Now,
 ) -> CreatedInvitationResponse:
     if payload.expires_in > _MAX_EXPIRATION:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT)
@@ -175,14 +203,36 @@ def create_invitation(
         campus_id=payload.campus_id,
         creator_user_id=user.id,
         token_hash=_token_hash(token),
-        expires_at=datetime.now(UTC) + payload.expires_in,
+        expires_at=now + payload.expires_in,
         teams=[InvitationTeam(team_id=team.id) for team in teams],
         roles=[InvitationRole(church_role_id=role.id) for role in roles],
     )
+    invited = {team.id for team in teams}
+    for item in payload.requirements:
+        if item.team_id is not None and item.team_id not in invited:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail="Requirements can only target invited teams.",
+            )
     db.add(invitation)
+    db.flush()
+    for item in payload.requirements:
+        db.add(
+            InvitationRequirement(
+                invitation_id=invitation.id,
+                team_id=item.team_id,
+                kind=item.kind,
+                name=item.name.strip(),
+                description=item.description,
+                blocking=item.blocking,
+                valid_for_days=item.valid_for_days,
+            )
+        )
     db.commit()
     db.refresh(invitation)
-    return CreatedInvitationResponse(**_response(invitation).model_dump(), token=token)
+    return CreatedInvitationResponse(
+        **_response(invitation, db).model_dump(), token=token
+    )
 
 
 def _managed_invitation(
@@ -204,7 +254,7 @@ def _managed_invitation(
 def get_invitation(
     invitation_id: UUID, db: DatabaseSession, user: CurrentUser
 ) -> InvitationResponse:
-    return _response(_managed_invitation(invitation_id, db, user))
+    return _response(_managed_invitation(invitation_id, db, user), db)
 
 
 @router.delete(
@@ -213,13 +263,13 @@ def get_invitation(
     status_code=status.HTTP_204_NO_CONTENT,
 )
 def revoke_invitation(
-    invitation_id: UUID, db: DatabaseSession, user: CurrentUser
+    invitation_id: UUID, db: DatabaseSession, user: CurrentUser, now: Now
 ) -> Response:
     invitation = _managed_invitation(invitation_id, db, user)
     if invitation.redeemed_at is not None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT)
     if invitation.revoked_at is None:
-        invitation.revoked_at = datetime.now(UTC)
+        invitation.revoked_at = now
         db.add(invitation)
         db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -231,12 +281,14 @@ def revoke_invitation(
     openapi_extra=sync_tags("dashboard"),
 )
 def redeem_invitation(
-    payload: RedeemInvitationRequest, db: DatabaseSession, user: CurrentUser
+    payload: RedeemInvitationRequest,
+    db: DatabaseSession,
+    user: CurrentUser,
+    now: Now,
 ) -> RedeemedInvitationResponse:
     invitation = db.exec(
         select(Invitation).where(Invitation.token_hash == _token_hash(payload.token))
     ).one_or_none()
-    now = datetime.now(UTC)
     if (
         invitation is None
         or invitation.revoked_at is not None
@@ -288,6 +340,7 @@ def redeem_invitation(
         membership = ChurchMembership(church_id=invitation.church_id, user_id=user.id)
         db.add(membership)
         db.flush()
+    pending = 0
     for team in teams:
         existing_team = db.exec(
             select(TeamMembership).where(
@@ -296,7 +349,13 @@ def redeem_invitation(
             )
         ).one_or_none()
         if existing_team is None:
-            db.add(TeamMembership(church_membership_id=membership.id, team_id=team.id))
+            existing_team = TeamMembership(
+                church_membership_id=membership.id, team_id=team.id
+            )
+            db.add(existing_team)
+            db.flush()
+        materialize(db, existing_team, invitation)
+        pending += len(unmet(db, existing_team, now=now))
     for role in roles:
         existing_role = db.exec(
             select(ChurchRoleAssignment).where(
@@ -319,4 +378,5 @@ def redeem_invitation(
         invitation_id=invitation.id,
         church_id=invitation.church_id,
         membership_id=membership.id,
+        pending_requirements=pending,
     )

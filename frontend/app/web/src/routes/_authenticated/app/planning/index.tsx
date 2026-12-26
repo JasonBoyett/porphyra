@@ -19,7 +19,6 @@ function ChurchPickerRoute() {
 		<ChurchPicker
 			churches={dashboard.data?.churches ?? []}
 			eventCountByChurchId={eventCountByChurchId}
-			hasNoEvents={events.data?.length === 0}
 			isError={dashboard.isError}
 			isLoading={dashboard.isLoading}
 		/>

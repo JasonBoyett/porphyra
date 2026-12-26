@@ -12,7 +12,6 @@ from app.db.models import Church, ChurchMembership, User
 def _run_lifespan(monkeypatch: pytest.MonkeyPatch, environment: str):
 	engine = create_database_engine("sqlite://")
 	monkeypatch.setattr(main, "engine", engine)
-	monkeypatch.setattr(main, "maintain_seed_dates", lambda: None)
 	monkeypatch.setattr(settings, "environment", environment)
 
 	async def start_and_stop() -> None:

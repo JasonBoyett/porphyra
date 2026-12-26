@@ -104,11 +104,11 @@ const mockChurchCreation = async (page: Page) => {
 test("creates a single-location church", async ({ golden, page }) => {
 	const submittedInput = await mockChurchCreation(page)
 
-	await golden.open("/church", async () => {
+	await golden.open("/app/planning", async () => {
 		await expect(page.getByText("No church yet", { exact: true })).toBeVisible()
 	})
 
-	await page.getByRole("button", { name: "Create church" }).click()
+	await page.getByRole("link", { name: "Create church" }).click()
 	await expect(page.getByText("Create your church", { exact: true })).toBeVisible()
 	await golden.capture("church-onboarding-structure")
 
@@ -124,7 +124,7 @@ test("creates a single-location church", async ({ golden, page }) => {
 	await golden.capture("church-onboarding-single-complete")
 
 	await page.getByRole("button", { name: "Create church" }).click()
-	await expect(page).toHaveURL(`/church/${churchId}`)
+	await expect(page).toHaveURL(`/app/planning/${churchId}`)
 	await expect(page.getByRole("heading", { name: "Grace Fellowship" })).toBeVisible()
 	await expect(page.getByText("Single-location church", { exact: true })).toBeVisible()
 	await expect(page.getByAltText("Grace Fellowship profile")).toBeVisible()
@@ -147,8 +147,7 @@ test("creates a single-location church", async ({ golden, page }) => {
 test("creates a multi-campus church", async ({ golden, page }) => {
 	const submittedInput = await mockChurchCreation(page)
 
-	await page.goto("/church")
-	await page.getByRole("button", { name: "Create church" }).click()
+	await page.goto("/app/planning/new")
 	await page.getByRole("radio", { name: "Multiple campuses" }).click()
 	await expect(page.getByRole("heading", { name: "Campuses" })).toBeVisible()
 	await golden.capture("church-onboarding-multi-start")
@@ -169,7 +168,7 @@ test("creates a multi-campus church", async ({ golden, page }) => {
 	await expect(createChurch).toBeEnabled()
 	await createChurch.click()
 	await expect.poll(submittedInput).toBeDefined()
-	await expect(page).toHaveURL(`/church/${churchId}`)
+	await expect(page).toHaveURL(`/app/planning/${churchId}`)
 	await expect(page.getByRole("heading", { name: "City Hope Church" })).toBeVisible()
 	await expect(page.getByText("Multi-campus church", { exact: true })).toBeVisible()
 	await expect(page.getByAltText("City Hope Church profile")).toBeVisible()

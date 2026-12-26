@@ -53,6 +53,8 @@ describe("planning team roles", () => {
 		const event: CampusEventPlanning = {
 			id: "event",
 			churchId: "church",
+			hasOwnShifts: false,
+			doorsMoved: false,
 			churchName: "Church",
 			campusId: "campus",
 			campusName: "Campus",
@@ -111,6 +113,8 @@ describe("planning team roles", () => {
 		const event = {
 			id: "event",
 			churchId: "church",
+			hasOwnShifts: false,
+			doorsMoved: false,
 			churchName: "Church",
 			campusId: "campus",
 			campusName: "Campus",

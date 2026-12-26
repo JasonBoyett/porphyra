@@ -35,9 +35,12 @@ export const mockOperation: ApiClientTransport["getDashboard"] = async () => {
 				campuses: Object.values(mockDatabase.campuses)
 					.filter((campus) => campus.churchId === church.id)
 					.sort((left, right) => left.name.localeCompare(right.name))
-					.map((campus) => ({
+					.map((campus, index) => ({
 						id: campus.id,
 						name: campus.name,
+						avatarUrl: _avatarUrl("landscape", campus.id),
+						campusType: campus.campusType ?? ("physical" as const),
+						isPrimary: church.primaryCampusId ? church.primaryCampusId === campus.id : index === 0,
 						location: {
 							...campus.location,
 							addressLine2: campus.location.addressLine2 ?? null,
@@ -49,10 +52,17 @@ export const mockOperation: ApiClientTransport["getDashboard"] = async () => {
 					.map((ministry) => ({
 						id: ministry.id,
 						name: ministry.name,
+						schedulingLevel: ministry.schedulingLevel ?? ("basic" as const),
 						teams: Object.values(mockDatabase.teams)
 							.filter((team) => team.ministryId === ministry.id)
 							.sort((left, right) => left.name.localeCompare(right.name))
-							.map((team) => ({ id: team.id, name: team.name })),
+							.map((team) => ({
+								id: team.id,
+								name: team.name,
+								memberCount: Object.values(mockDatabase.teamMemberships).filter(
+									(member) => member.teamId === team.id,
+								).length,
+							})),
 					})),
 			})),
 	}

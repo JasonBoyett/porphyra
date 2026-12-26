@@ -1,21 +1,31 @@
 import { MapPin, Users } from "lucide-react"
 
-import { CampusListCard, NextStepsCard, SummaryCard } from "./workspace-sections"
-import type { ChurchWorkspaceChurch } from "./types"
+import { NextStepsCard } from "./next-steps-card"
+import type { ChurchWorkspaceViewProps } from "./types"
+import { CampusListCard, SummaryCard } from "./workspace-sections"
 
-export const SingleCampusChurchView = ({ church }: { church: ChurchWorkspaceChurch }) => {
-	const teamCount = church.ministries.reduce((count, ministry) => count + ministry.teams.length, 0)
-
+export const SingleCampusChurchView = ({
+	actions,
+	church,
+	showSetup,
+}: ChurchWorkspaceViewProps) => {
 	return (
 		<>
-			<section className="grid gap-4 sm:grid-cols-3">
-				<SummaryCard icon={<MapPin />} label="churchWorkspace.locations" value={1} />
+			<section className="grid gap-4 sm:grid-cols-2">
 				<SummaryCard
+					churchId={church.id}
+					destination="campuses"
+					icon={<MapPin />}
+					label="churchWorkspace.locations"
+					value={1}
+				/>
+				<SummaryCard
+					churchId={church.id}
+					destination="ministries"
 					icon={<Users />}
 					label="churchWorkspace.ministries"
 					value={church.ministries.length}
 				/>
-				<SummaryCard icon={<Users />} label="churchWorkspace.teams" value={teamCount} />
 			</section>
 
 			<section className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
@@ -24,7 +34,7 @@ export const SingleCampusChurchView = ({ church }: { church: ChurchWorkspaceChur
 					description="churchWorkspace.singleLocationDescription"
 					title="churchWorkspace.singleLocationTitle"
 				/>
-				<NextStepsCard firstStep="churchWorkspace.nextLocation" />
+				<NextStepsCard actions={actions} church={church} showSetup={showSetup} />
 			</section>
 		</>
 	)

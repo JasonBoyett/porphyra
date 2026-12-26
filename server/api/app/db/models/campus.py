@@ -3,6 +3,7 @@ from uuid import UUID
 
 from sqlalchemy import UniqueConstraint
 
+from app.avatars import dicebear_avatar_url
 from app.db.field import typed_field
 from app.db.literal_enum import sql_enum_from_literal_list
 from app.db.models.base_model import DatabaseModel
@@ -13,7 +14,7 @@ if TYPE_CHECKING:
 	# This is type-only; SQLAlchemy resolves the relationship by model name.
 	from app.db.models.campus_event import CampusEvent
 	from app.db.models.church import Church
-	from app.db.models.recurring_service import RecurringService
+	from app.db.models.recurring_event import RecurringEvent
 	from app.db.models.role_template import CampusRoleTemplate
 
 
@@ -42,7 +43,7 @@ class Campus(DatabaseModel, table=True):
 		back_populates="campuses",
 		sa_relationship_kwargs={"foreign_keys": "Campus.church_id"},
 	)
-	recurring_services: list["RecurringService"] = typed_relationship(
+	recurring_events: list["RecurringEvent"] = typed_relationship(
 		back_populates="campus",
 		sa_relationship_kwargs={"cascade": "all, delete-orphan"},
 	)
@@ -54,3 +55,14 @@ class Campus(DatabaseModel, table=True):
 		back_populates="campus",
 		sa_relationship_kwargs={"cascade": "all, delete-orphan"},
 	)
+
+	@property
+	def avatar_url(self) -> str:
+		"""Return the campus image, currently always the generated fallback.
+
+		This is the fallback image. When uploads are added, store the uploaded
+		file's URL on the campus and return it here ahead of this value, as Church
+		and User do with `profile_image_url`. Clients read only `avatar_url`, so
+		they need no change.
+		"""
+		return dicebear_avatar_url("landscape", str(self.id))

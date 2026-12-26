@@ -1,5 +1,7 @@
 import type { FormEvent } from "react"
 
+import { DoorFields } from "@/components/planning/event-doors/door-fields"
+import { doorsFromForm } from "@/components/planning/event-doors/input"
 import { Button } from "@/components/ui/button"
 import {
 	Dialog,
@@ -26,6 +28,7 @@ const inputFromForm = (form: HTMLFormElement, props: EditEventDialogProps): Edit
 	const endsAt = String(data.get("endsAt"))
 
 	return {
+		...doorsFromForm(data),
 		campusId,
 		description: props.event.description,
 		endsAt: endsAt === "" ? null : { local: endsAt },
@@ -44,7 +47,7 @@ export const EditEventDialog = (props: EditEventDialogProps) => {
 
 	return (
 		<Dialog open onOpenChange={(open) => !open && props.onClose()}>
-			<DialogContent>
+			<DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
 				<form className="flex flex-col gap-6" onSubmit={submit}>
 					<DialogHeader>
 						<DialogTitle>
@@ -104,6 +107,7 @@ export const EditEventDialog = (props: EditEventDialogProps) => {
 								/>
 							</Field>
 						</div>
+						<DoorFields event={props.event} />
 					</FieldGroup>
 
 					<DialogFooter>

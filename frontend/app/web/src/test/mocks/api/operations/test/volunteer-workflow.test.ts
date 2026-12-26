@@ -50,6 +50,7 @@ describe("volunteer workflow mock operations", () => {
 			event_team_id: eventTeam!.id,
 			teamMembershipId: membership!.id,
 			confirmConflict: false,
+			confirmWarnings: false,
 			roleName: "Worship leader",
 			roleEmoji: null,
 		} satisfies ApiOperationInput<"assignCampusEventVolunteer">
@@ -111,6 +112,7 @@ describe("volunteer workflow mock operations", () => {
 			request_id: request.id,
 			teamMembershipId: replacementMembership.id,
 			confirmConflict: false,
+			confirmWarnings: false,
 			roleName: request.roleName,
 			roleEmoji: request.roleEmoji,
 		} satisfies ApiOperationInput<"createVolunteerReplacement">)

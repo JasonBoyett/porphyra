@@ -50,10 +50,15 @@ type ApiSyncResourceActionMethod<
 			input: Omit<ApiOperationInput<TOperationId>, TBoundParameter>,
 		) => Promise<ApiOperationResponse<TOperationId>>;
 
+export type AddEventTeam = components["schemas"]["AddEventTeam"];
 export type AffectedVolunteerAction =
 	components["schemas"]["AffectedVolunteerAction"];
 export type AssignVolunteerRequest =
 	components["schemas"]["AssignVolunteerRequest"];
+export type BulkResponseInput = components["schemas"]["BulkResponseInput"];
+export type BulkResponseItem = components["schemas"]["BulkResponseItem"];
+export type BulkResponseResult = components["schemas"]["BulkResponseResult"];
+export type CalendarOpenDate = components["schemas"]["CalendarOpenDate"];
 export type CampusAddressRequest =
 	components["schemas"]["CampusAddressRequest"];
 export type CampusEventDraftMinistryRequest =
@@ -71,12 +76,23 @@ export type CampusLocationResponse =
 export type CampusPermissionSnapshot =
 	components["schemas"]["CampusPermissionSnapshot"];
 export type CampusResponse = components["schemas"]["CampusResponse"];
+export type CascadeApplyInput = components["schemas"]["CascadeApplyInput"];
+export type CascadeApplyResult = components["schemas"]["CascadeApplyResult"];
+export type CascadeEntry = components["schemas"]["CascadeEntry"];
+export type CascadeFailure = components["schemas"]["CascadeFailure"];
+export type CascadePreviewInput = components["schemas"]["CascadePreviewInput"];
+export type CascadeTarget = components["schemas"]["CascadeTarget"];
 export type ChurchMembership = components["schemas"]["ChurchMembership"];
 export type ChurchPermissionSnapshot =
 	components["schemas"]["ChurchPermissionSnapshot"];
 export type ChurchResponse = components["schemas"]["ChurchResponse"];
+export type ChurchSeriesInput = components["schemas"]["ChurchSeriesInput"];
+export type ChurchSeriesResponse =
+	components["schemas"]["ChurchSeriesResponse"];
+export type CloneSession = components["schemas"]["CloneSession"];
 export type ConfirmScheduleRequest =
 	components["schemas"]["ConfirmScheduleRequest"];
+export type CopyEventTeams = components["schemas"]["CopyEventTeams"];
 export type CreateCampusEventRequest =
 	components["schemas"]["CreateCampusEventRequest"];
 export type CreateCampusRequest = components["schemas"]["CreateCampusRequest"];
@@ -85,8 +101,11 @@ export type CreateChurchEventRequest =
 export type CreateChurchRequest = components["schemas"]["CreateChurchRequest"];
 export type CreateInvitationRequest =
 	components["schemas"]["CreateInvitationRequest"];
+export type CreateMinistryRequest =
+	components["schemas"]["CreateMinistryRequest"];
 export type CreateRecurringServiceRequest =
 	components["schemas"]["CreateRecurringServiceRequest"];
+export type CreateTeamRequest = components["schemas"]["CreateTeamRequest"];
 export type CreatedInvitationResponse =
 	components["schemas"]["CreatedInvitationResponse"];
 export type DashboardCampusResponse =
@@ -100,20 +119,49 @@ export type DashboardTeamResponse =
 	components["schemas"]["DashboardTeamResponse"];
 export type DashboardViewerResponse =
 	components["schemas"]["DashboardViewerResponse"];
+export type EditSeriesInput = components["schemas"]["EditSeriesInput"];
+export type EventCalendarResponse =
+	components["schemas"]["EventCalendarResponse"];
 export type EventResponse = components["schemas"]["EventResponse"];
+export type EventSessionResponse =
+	components["schemas"]["EventSessionResponse"];
+export type EventShift = components["schemas"]["EventShift"];
+export type EventStaffResponse = components["schemas"]["EventStaffResponse"];
+export type GroupSharedInput = components["schemas"]["GroupSharedInput"];
 export type HTTPValidationError = components["schemas"]["HTTPValidationError"];
+export type InvitationRequirementInput =
+	components["schemas"]["InvitationRequirementInput"];
 export type InvitationResponse = components["schemas"]["InvitationResponse"];
+export type LibraryRoleInput = components["schemas"]["LibraryRoleInput"];
+export type LibraryRoleResponse = components["schemas"]["LibraryRoleResponse"];
+export type MembershipRequirementResponse =
+	components["schemas"]["MembershipRequirementResponse"];
+export type MinistryResponse = components["schemas"]["MinistryResponse"];
 export type MyVolunteerAssignmentResponse =
 	components["schemas"]["MyVolunteerAssignmentResponse"];
 export type MyVolunteerAssignmentsResponse =
 	components["schemas"]["MyVolunteerAssignmentsResponse"];
+export type OccurrenceInput = components["schemas"]["OccurrenceInput"];
+export type Recurrence = components["schemas"]["Recurrence"];
+export type RecurringSchedule = components["schemas"]["RecurringSchedule"];
 export type RecurringServiceResponse =
 	components["schemas"]["RecurringServiceResponse"];
 export type RedeemInvitationRequest =
 	components["schemas"]["RedeemInvitationRequest"];
 export type RedeemedInvitationResponse =
 	components["schemas"]["RedeemedInvitationResponse"];
+export type RenameRequest = components["schemas"]["RenameRequest"];
+export type RequirementReview = components["schemas"]["RequirementReview"];
+export type RequirementSubmission =
+	components["schemas"]["RequirementSubmission"];
+export type RoleRuleInput = components["schemas"]["RoleRuleInput"];
+export type RoleRuleResponse = components["schemas"]["RoleRuleResponse"];
 export type RoleTemplateData = components["schemas"]["RoleTemplateData"];
+export type SaveCampusEventSessionRequest =
+	components["schemas"]["SaveCampusEventSessionRequest"];
+export type SaveEventShifts = components["schemas"]["SaveEventShifts"];
+export type SaveSessionTemplate = components["schemas"]["SaveSessionTemplate"];
+export type SaveTeamTemplate = components["schemas"]["SaveTeamTemplate"];
 export type ScheduleMinistryRequest =
 	components["schemas"]["ScheduleMinistryRequest"];
 export type ScheduleTeamRequest = components["schemas"]["ScheduleTeamRequest"];
@@ -123,13 +171,46 @@ export type ScheduledTeamResponse =
 	components["schemas"]["ScheduledTeamResponse"];
 export type ScheduledVolunteerResponse =
 	components["schemas"]["ScheduledVolunteerResponse"];
+export type SchedulingLevelInput =
+	components["schemas"]["SchedulingLevelInput"];
+export type SchedulingLevelResponse =
+	components["schemas"]["SchedulingLevelResponse"];
+export type SecondaryRolesInput = components["schemas"]["SecondaryRolesInput"];
+export type SeriesInput = components["schemas"]["SeriesInput"];
+export type SeriesResponse = components["schemas"]["SeriesResponse"];
+export type SeriesTeam = components["schemas"]["SeriesTeam"];
+export type ServiceGroupInput = components["schemas"]["ServiceGroupInput"];
+export type ServiceGroupResponse =
+	components["schemas"]["ServiceGroupResponse"];
+export type SessionTemplateDetails =
+	components["schemas"]["SessionTemplateDetails"];
 export type SetPrimaryCampusRequest =
 	components["schemas"]["SetPrimaryCampusRequest"];
+export type SetTeamShift = components["schemas"]["SetTeamShift"];
+export type ShiftInput = components["schemas"]["ShiftInput"];
+export type StaffInput = components["schemas"]["StaffInput"];
+export type StaffOptOutInput = components["schemas"]["StaffOptOutInput"];
+export type StaffOptOutResponse = components["schemas"]["StaffOptOutResponse"];
+export type StaffResponse = components["schemas"]["StaffResponse"];
+export type StaffScheduleItem = components["schemas"]["StaffScheduleItem"];
+export type SyncSeriesInput = components["schemas"]["SyncSeriesInput"];
+export type TeamDetailResponse = components["schemas"]["TeamDetailResponse"];
+export type TeamMemberResponse = components["schemas"]["TeamMemberResponse"];
 export type TeamPermissionSnapshot =
 	components["schemas"]["TeamPermissionSnapshot"];
+export type TeamRequirementInput =
+	components["schemas"]["TeamRequirementInput"];
+export type TeamRequirementResponse =
+	components["schemas"]["TeamRequirementResponse"];
+export type TeamResponse = components["schemas"]["TeamResponse"];
 export type TeamRoleResponse = components["schemas"]["TeamRoleResponse"];
 export type TeamRoleResponseData =
 	components["schemas"]["TeamRoleResponseData"];
+export type TeamTemplateDetails = components["schemas"]["TeamTemplateDetails"];
+export type TemplateLink = components["schemas"]["TemplateLink"];
+export type TemplateShift = components["schemas"]["TemplateShift"];
+export type TemplateSlot = components["schemas"]["TemplateSlot"];
+export type TemplateUsage = components["schemas"]["TemplateUsage"];
 export type UpdateCampusEventDraftRequest =
 	components["schemas"]["UpdateCampusEventDraftRequest"];
 export type UpdateCampusEventDraftStructureRequest =
@@ -145,10 +226,13 @@ export type User = components["schemas"]["User"];
 export type ValidationError = components["schemas"]["ValidationError"];
 export type VolunteerAssignmentResponse =
 	components["schemas"]["VolunteerAssignmentResponse"];
+export type VolunteerChoice = components["schemas"]["VolunteerChoice"];
 export type VolunteerRequestResponse =
 	components["schemas"]["VolunteerRequestResponse"];
 export type VolunteerRequestRosterResponse =
 	components["schemas"]["VolunteerRequestRosterResponse"];
+export type VolunteerResponseInput =
+	components["schemas"]["VolunteerResponseInput"];
 export type WallClockDateTime = components["schemas"]["WallClockDateTime"];
 export type _RoleInfoForTemplate =
 	components["schemas"]["_RoleInfoForTemplate"];

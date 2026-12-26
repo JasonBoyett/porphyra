@@ -4,6 +4,7 @@
  */
 
 import type { ApiClientTransport } from "@/api/client-types"
+import { openingOf, sessionIdOf } from "../event-sessions"
 import { mockDatabase } from "../database"
 import { planningResponse } from "./getCampusEventPlanning"
 
@@ -17,39 +18,63 @@ export const mockOperation: ApiClientTransport["updateCampusEventDraftStructure"
 	const existingMinistries = Object.values(mockDatabase.campusEventMinistries).filter(
 		(item) => item.campusEventId === event.id,
 	)
-	const existingMinistryIds = new Set(existingMinistries.map((item) => item.id))
-	const existingTeams = Object.values(mockDatabase.campusEventTeams).filter((item) =>
-		existingMinistryIds.has(item.campusEventMinistryId),
-	)
-	const existingTeamIds = new Set(existingTeams.map((item) => item.id))
+	const openingId = openingOf(event).id
+	const requested = input.ministries ?? []
+	for (const { ministryId, teamIds } of requested) {
+		if (mockDatabase.ministries[ministryId]?.churchId !== event.churchId)
+			throw new Error("Mock ministry does not belong to the church.")
+		if (teamIds?.some((id) => mockDatabase.teams[id]?.ministryId !== ministryId))
+			throw new Error("Mock team does not belong to the ministry.")
+	}
+
+	const existingTeams = Object.values(mockDatabase.campusEventTeams)
+	const removedTeams = new Set<string>()
+	const removedMinistries = new Set<string>()
+	for (const ministry of existingMinistries) {
+		const selected = requested.find((item) => item.ministryId === ministry.ministryId)
+		if (!selected) removedMinistries.add(ministry.id)
+		for (const team of existingTeams) {
+			if (team.campusEventMinistryId !== ministry.id) continue
+			if (sessionIdOf(team, event.id) !== openingId) {
+				if (!selected) throw new Error("Another session uses this ministry.")
+				continue
+			}
+			if (!selected?.teamIds?.includes(team.teamId)) removedTeams.add(team.id)
+		}
+	}
 
 	for (const [id, assignment] of Object.entries(mockDatabase.campusEventTeamVolunteers))
-		if (existingTeamIds.has(assignment.campusEventTeamId))
+		if (removedTeams.has(assignment.campusEventTeamId))
 			delete mockDatabase.campusEventTeamVolunteers[id]
 	for (const [id, request] of Object.entries(mockDatabase.volunteerRequests))
-		if (existingTeamIds.has(request.campusEventTeamId)) delete mockDatabase.volunteerRequests[id]
-	for (const team of existingTeams) delete mockDatabase.campusEventTeams[team.id]
-	for (const ministry of existingMinistries) delete mockDatabase.campusEventMinistries[ministry.id]
+		if (removedTeams.has(request.campusEventTeamId)) delete mockDatabase.volunteerRequests[id]
+	for (const id of removedTeams) delete mockDatabase.campusEventTeams[id]
+	for (const id of removedMinistries) delete mockDatabase.campusEventMinistries[id]
 
-	for (const selectedMinistry of input.ministries ?? []) {
-		const ministry = mockDatabase.ministries[selectedMinistry.ministryId]
-		if (!ministry || ministry.churchId !== event.churchId)
-			throw new Error("Mock ministry does not belong to the church.")
-		const eventMinistryId = `campus-event-ministry:${crypto.randomUUID()}`
+	for (const { ministryId, teamIds } of requested) {
+		const existing = existingMinistries.find((item) => item.ministryId === ministryId)
+		const eventMinistryId = existing?.id ?? `campus-event-ministry:${crypto.randomUUID()}`
 		mockDatabase.campusEventMinistries[eventMinistryId] = {
 			id: eventMinistryId,
 			campusEventId: event.id,
-			ministryId: ministry.id,
+			ministryId,
 		}
-		for (const teamId of selectedMinistry.teamIds ?? []) {
-			const team = mockDatabase.teams[teamId]
-			if (!team || team.ministryId !== ministry.id)
-				throw new Error("Mock team does not belong to the ministry.")
+		for (const teamId of new Set(teamIds)) {
+			if (
+				existingTeams.some(
+					(team) =>
+						team.campusEventMinistryId === eventMinistryId &&
+						team.teamId === teamId &&
+						sessionIdOf(team, event.id) === openingId,
+				)
+			)
+				continue
 			const eventTeamId = `campus-event-team:${crypto.randomUUID()}`
 			mockDatabase.campusEventTeams[eventTeamId] = {
 				id: eventTeamId,
 				campusEventMinistryId: eventMinistryId,
-				teamId: team.id,
+				sessionId: openingId,
+				teamId,
 				callTime: null,
 				notes: [],
 				roleRequirements: {},
@@ -60,6 +85,7 @@ export const mockOperation: ApiClientTransport["updateCampusEventDraftStructure"
 	const planning = planningResponse(event.id)
 	return {
 		id: event.id,
+		sessions: planning.sessions,
 		churchId: event.churchId,
 		campusId: event.campusId,
 		campusLocation: planning.campusLocation,
@@ -68,9 +94,13 @@ export const mockOperation: ApiClientTransport["updateCampusEventDraftStructure"
 		timeZone: event.timeZone,
 		startsAt: event.startsAt,
 		endsAt: event.endsAt,
+		buildingOpensAt: planning.buildingOpensAt,
+		publicDoorsAt: planning.publicDoorsAt,
 		status: event.status,
 		isStaffed: planning.isStaffed,
 		isFullyStaffed: planning.isFullyStaffed,
+		hasOwnShifts: false,
+		doorsMoved: false,
 		teamsNeedingConfirmation: planning.teamsNeedingConfirmation,
 	}
 }

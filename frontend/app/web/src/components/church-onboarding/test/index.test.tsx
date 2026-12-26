@@ -41,12 +41,11 @@ describe("ChurchOnboarding", () => {
 		await act(async () => {
 			root.render(
 				<TranslationProvider catalog={porphyraCatalog} localizationTest>
-					<ChurchOnboarding isPending={false} onSubmit={onSubmit as never} />
+					<ChurchOnboarding isPending={false} onCancel={vi.fn()} onSubmit={onSubmit as never} />
 				</TranslationProvider>,
 			)
 		})
 
-		await act(async () => buttonNamed("Create church")?.click())
 		await act(async () => {
 			buttonNamed("Add address")?.click()
 			buttonNamed("Add weekly service")?.click()

@@ -5,6 +5,13 @@
 
 import type { ApiClientTransport } from "@/api/client-types"
 
-export const mockOperation: ApiClientTransport["deleteCampus"] = async () => {
-	throw new Error("Mock implementation for deleteCampus is not implemented.")
+import { mockDatabase } from "../database"
+
+export const mockOperation: ApiClientTransport["deleteCampus"] = async (input) => {
+	const campus = mockDatabase.campuses[input.campus_id]
+	if (!campus || campus.churchId !== input.church_id) throw new Error("Campus not found.")
+
+	const church = mockDatabase.churches[input.church_id]
+	if (church?.primaryCampusId === campus.id) church.primaryCampusId = null
+	delete mockDatabase.campuses[campus.id]
 }

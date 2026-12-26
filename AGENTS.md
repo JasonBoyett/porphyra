@@ -50,6 +50,17 @@ Use the `_name` convention for every non-public implementation member in Python 
 - Tests must exercise public behavior rather than private members, except for narrowly scoped tests of the owning class.
 - A private-member access requires a documented, narrow justification. Reviewers should flag undocumented access, including access added by agents.
 
+## Time-Independent Tests
+
+Tests must not start failing because real time passes. A test that hardcodes a calendar date (for example `datetime(2026, 12, 21, 15)`) while the code under test reads the real clock is a defect that is only waiting for that date to arrive. Such a test also tends to pass vacuously first: once the date is in the past, an assertion like "this user cannot see the draft" holds because the event ended, not because permissions work.
+
+- When behavior depends on "now" (upcoming or ended events, in-flight windows, visibility and reminder windows, urgency, expiry, token lifetimes, "today" on a calendar), derive every date in the test from the current time. Use a small helper such as `_future(days=7, hour=15)`, a fixed hour of day, and offsets of several days so the value stays clear of midnight and DST edges.
+- Or control the clock instead, and a fixed date is then deterministic and acceptable. In the API, never call `datetime.now()` in a route or helper: take `now: Now` (from `app.clock`) in route handlers and pass `now` to helpers as a required argument. Tests override the `get_now` dependency to set the instant. In the web UI, use fake timers with `setSystemTime` and fake only what the test needs (for example `vi.useFakeTimers({ toFake: ["Date"] })`).
+- A fixed absolute date is also acceptable when it is pure input to code that never reads the clock, such as timezone conversion, DST resolution, recurrence expansion, or formatting. Say so in the test name or a short comment when it is not obvious.
+- Assertions that something is absent (hidden, excluded, forbidden) must be made while the thing would otherwise be present. Confirm the positive case in the same test or a sibling test so the negative cannot pass by accident.
+- Mock and seed data used by tests follows the same rule: generate dates relative to now, as the seed's cron-based scheduling does, rather than embedding fixed dates.
+- Review should flag any new test that embeds a calendar date together with a code path that reads the real clock, including tests written by agents.
+
 ## Web Theme
 
 The web application uses shadcn/ui as its styling and component primitive. The current canonical theme is https://tweakcn.com/r/themes/cmwed1t8g000004l84ogbafa3.

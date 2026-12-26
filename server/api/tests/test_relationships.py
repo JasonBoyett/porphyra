@@ -17,6 +17,7 @@ from app.db.models import (
     TeamMembership,
     User,
 )
+from app.scheduling.event_sessions import sync_event_sessions
 
 
 def test_team_data_is_scoped_to_a_church_membership() -> None:
@@ -99,6 +100,7 @@ def test_campus_event_requires_every_planned_team_to_confirm() -> None:
                 time_zone="America/Chicago",
                 starts_at=starts_at,
             )
+            sync_event_sessions(event)
             db.add(event)
             db.flush()
 
@@ -110,6 +112,7 @@ def test_campus_event_requires_every_planned_team_to_confirm() -> None:
             db.flush()
 
             confirmed_team = CampusEventTeam(
+                session_id=event.opening_session.id,
                 campus_event_ministry_id=event_ministry.id,
                 team_id=band.id,
                 call_time=starts_at,
@@ -117,6 +120,7 @@ def test_campus_event_requires_every_planned_team_to_confirm() -> None:
                 confirmed_by_team_membership_id=band_membership.id,
             )
             unconfirmed_team = CampusEventTeam(
+                session_id=event.opening_session.id,
                 campus_event_ministry_id=event_ministry.id,
                 team_id=choir.id,
             )

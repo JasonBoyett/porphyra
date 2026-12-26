@@ -15,6 +15,8 @@ import {
 	LocalizationScope,
 	useSimpleLocalizedString,
 } from "@/localization"
+import { groupInvitations } from "./group-invitations"
+import { ShiftSessions } from "./shift-sessions"
 import type { RequestInboxProps } from "./types"
 
 export const RequestInbox = ({ requests }: RequestInboxProps) => {
@@ -43,7 +45,9 @@ export const RequestInbox = ({ requests }: RequestInboxProps) => {
 
 	return (
 		<div className="grid gap-4">
-			{pendingRequests.map((request) => {
+			{groupInvitations(pendingRequests).map((invitation) => {
+				// Answering any one request of an invitation answers all of them.
+				const [request] = invitation
 				const callTime = request.callTime ?? request.eventStartsAt
 				const callTimeIsOnEventDate =
 					datePartInTimeZone(new Date(callTime), request.timeZone) ===
@@ -94,9 +98,22 @@ export const RequestInbox = ({ requests }: RequestInboxProps) => {
 									{request.roleName === null ? (
 										<Localized str="volunteers.volunteerRequest" />
 									) : (
-										<ComputedText value={`${request.roleEmoji ?? ""} ${request.roleName}`.trim()} />
+										<ComputedText
+											value={`${request.roleEmoji ?? ""} ${[request.roleName, ...(request.secondaryRoleNames ?? [])].join(" + ")}`.trim()}
+										/>
 									)}
 								</div>
+								{invitation.length > 1 && <ShiftSessions requests={invitation} />}
+								{!!request.alsoOnSessionNames?.length && (
+									<p className="w-full text-sm text-muted-foreground">
+										<LocalizationScope name="volunteers.request-also-on">
+											<Localized
+												str="shifts.declineAlsoDrops"
+												values={{ sessions: request.alsoOnSessionNames.join(", ") }}
+											/>
+										</LocalizationScope>
+									</p>
+								)}
 								<div className="flex gap-2">
 									<Button
 										disabled={respondedRequestIds.includes(request.id)}

@@ -66,6 +66,13 @@ class _EventBase(DatabaseModel):
 		sa_type=UTCDateTime(),
 		nullable=True,
 	)
+	# Door times are kept relative to the start, so they move with the service.
+	building_opens_offset_seconds: int | None = typed_field(
+		default=None, nullable=True
+	)
+	public_doors_offset_seconds: int | None = typed_field(default=None, nullable=True)
+	# Set when the service moved and took the doors with it, until someone looks.
+	doors_moved: bool = typed_field(default=False)
 	status: EventStatus = typed_field(
 		default="published",
 		sa_type=sql_enum_from_literal_list(
@@ -75,8 +82,38 @@ class _EventBase(DatabaseModel):
 		nullable=False,
 	)
 
+	def _from_start(self, seconds: int | None) -> datetime | None:
+		if seconds is None:
+			return None
+		return self.starts_at + timedelta(seconds=seconds)
+
+	def _to_offset(self, value: datetime | None) -> int | None:
+		if value is None:
+			return None
+		return round((value - self.starts_at).total_seconds())
+
 	@property
-	def has_ended(self) -> bool:
+	def building_opens_at(self) -> datetime | None:
+		return self._from_start(self.building_opens_offset_seconds)
+
+	@property
+	def public_doors_at(self) -> datetime | None:
+		return self._from_start(self.public_doors_offset_seconds)
+
+	def set_building_opens_at(self, value: datetime | None) -> None:
+		self.building_opens_offset_seconds = self._to_offset(value)
+
+	def set_public_doors_at(self, value: datetime | None) -> None:
+		self.public_doors_offset_seconds = self._to_offset(value)
+
+	def flag_moved_doors(self, previous_start: datetime) -> None:
+		if self.starts_at != previous_start and (
+			self.building_opens_offset_seconds is not None
+			or self.public_doors_offset_seconds is not None
+		):
+			self.doors_moved = True
+
+	def has_ended(self, now: datetime) -> bool:
 		"""Return whether the event's editable viewing window has closed."""
 		available_until = (
 			self.ends_at + timedelta(hours=1)
@@ -85,7 +122,7 @@ class _EventBase(DatabaseModel):
 		)
 		if available_until.tzinfo is None:
 			available_until = available_until.replace(tzinfo=UTC)
-		return available_until < datetime.now(UTC)
+		return available_until < now
 
 	@property
 	def _planned_teams(self) -> Sequence[_EventTeamBase]:

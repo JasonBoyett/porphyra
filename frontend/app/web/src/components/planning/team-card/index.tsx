@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, Clock3, Pencil, Plus, UserPlus } from "lucide-react"
+import { AlertTriangle, Check, Pencil, Plus, UserPlus } from "lucide-react"
 import { useState } from "react"
 
 import { EditTeamDialog } from "@/components/planning/edit-team-dialog"
@@ -14,14 +14,9 @@ import {
 	LocalizationScope,
 	useSimpleLocalizedString,
 } from "@/localization"
+import { TeamArrival } from "./team-arrival"
+import { teamStatus } from "./team-status"
 import type { TeamCardProps } from "./types"
-
-const formatTime = (value: string, timeZone: string) =>
-	new Intl.DateTimeFormat(undefined, {
-		hour: "numeric",
-		minute: "2-digit",
-		timeZone,
-	}).format(new Date(value))
 
 export const TeamCard = (props: TeamCardProps) => {
 	const [isEditing, setIsEditing] = useState(false)
@@ -36,52 +31,8 @@ export const TeamCard = (props: TeamCardProps) => {
 	)
 	const replacementRequests = [...cancelledRequests, ...declinedRequests]
 	const volunteerCount = props.team.volunteers.length + pendingRequests.length
-	const acceptedCount = Object.values(props.team.roles).reduce(
-		(total, role) => total + (role.acceptedCount ?? role.scheduledUsers.length),
-		0,
-	)
-	const pendingCount = Object.values(props.team.roles).reduce(
-		(total, role) => total + (role.pendingCount ?? 0),
-		0,
-	)
-	const requiredCount = Object.values(props.team.roles).reduce(
-		(total, role) => total + role.count,
-		0,
-	)
-	const status = (
-		replacementRequests.length > 0
-			? {
-					className: "bg-rejected/10 text-rejected hover:bg-rejected/10",
-					statusKey:
-						cancelledRequests.length > 0
-							? "planning.cancelledAssignments"
-							: "planning.pendingRejections",
-				}
-			: acceptedCount + pendingCount < requiredCount
-				? {
-						className: "bg-secondary/60 text-secondary-foreground hover:bg-secondary/60",
-						statusKey: "planning.needsVolunteers",
-					}
-				: pendingCount > 0
-					? {
-							className: "bg-accent/20 text-accent-foreground hover:bg-accent/20",
-							statusKey: "planning.awaitingConfirmation",
-						}
-					: {
-							className: "bg-primary/10 text-primary hover:bg-primary/10",
-							statusKey: "planning.ready",
-						}
-	) satisfies {
-		className: string
-		statusKey:
-			| "planning.awaitingConfirmation"
-			| "planning.cancelledAssignments"
-			| "planning.needsVolunteers"
-			| "planning.pendingRejections"
-			| "planning.ready"
-	}
+	const status = teamStatus(props.team)
 	const statusLabel = useSimpleLocalizedString(status.statusKey)
-
 	return (
 		<Card
 			aria-label={`${props.team.name}, ${statusLabel}`}
@@ -92,21 +43,12 @@ export const TeamCard = (props: TeamCardProps) => {
 					<h3 className="m-0 text-lg font-semibold">
 						<ComputedText value={props.team.name} />
 					</h3>
-					<p
-						className={`mt-2 flex items-center gap-1 text-sm font-bold ${props.team.callTime === null ? "text-muted-foreground" : "text-primary"}`}
-					>
-						<Clock3 aria-hidden="true" size={15} />
-						{props.team.callTime === null ? (
-							<Localized
-								str="planning.eventStartsAt"
-								values={{
-									time: formatTime(props.event.startsAt, props.event.timeZone),
-								}}
-							/>
-						) : (
-							<ComputedText value={formatTime(props.team.callTime, props.event.timeZone)} />
-						)}
-					</p>
+					{props.templateName && (
+						<p className="text-xs text-muted-foreground">
+							<Localized str="teamTemplates.from" values={{ template: props.templateName }} />
+						</p>
+					)}
+					<TeamArrival event={props.event} team={props.team} />
 				</div>
 				<div className="flex items-center gap-2">
 					<Badge className={status.className} variant="secondary">
@@ -123,13 +65,13 @@ export const TeamCard = (props: TeamCardProps) => {
 					</Button>
 				</div>
 			</CardHeader>
-			<CardContent>
+			<CardContent className="px-5 pt-3 pb-5">
 				{props.team.notes.map((note) => (
 					<p className="m-0 text-sm leading-6 text-muted-foreground" key={note}>
 						<ComputedText value={note} />
 					</p>
 				))}
-				<Separator />
+				<Separator className="my-3" />
 				<div>
 					<div className="flex justify-between text-xs font-bold tracking-wider text-muted-foreground uppercase">
 						<Localized asChild str="planning.serviceRoles">
@@ -256,6 +198,8 @@ export const TeamCard = (props: TeamCardProps) => {
 											roleEmoji={volunteer.roleEmoji}
 											roleName={volunteer.roleName}
 											roles={props.team.roles}
+											secondaryRoleNames={volunteer.secondaryRoleNames}
+											droppedRoleNames={volunteer.droppedRoleNames}
 											status="accepted"
 										/>
 									))}
@@ -267,6 +211,7 @@ export const TeamCard = (props: TeamCardProps) => {
 											name={request.name}
 											roleEmoji={request.roleEmoji}
 											roleName={request.roleName}
+											secondaryRoleNames={request.secondaryRoleNames}
 											status="pending"
 										/>
 									))}
@@ -279,6 +224,11 @@ export const TeamCard = (props: TeamCardProps) => {
 						</p>
 					)}
 				</div>
+				{props.onOpenShift && (
+					<Button className="mt-4" onClick={props.onOpenShift} size="sm" variant="outline">
+						<Localized str="crews.alsoServe" />
+					</Button>
+				)}
 			</CardContent>
 			{isEditing && (
 				<EditTeamDialog event={props.event} onOpenChange={setIsEditing} open team={props.team} />

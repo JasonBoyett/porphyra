@@ -56,6 +56,11 @@ const LocaleControls = () => {
 let root: Root | undefined
 let container: HTMLDivElement | undefined
 
+const localeButton = (label: string) =>
+	Array.from(container?.querySelectorAll("button") ?? []).find(
+		(button) => button.textContent?.trim() === label,
+	)
+
 afterEach(() => {
 	act(() => root?.unmount())
 	container?.remove()
@@ -259,7 +264,6 @@ describe("contextual localization integration", () => {
 						<ChurchPicker
 							churches={churches}
 							eventCountByChurchId={{}}
-							hasNoEvents={false}
 							isError={false}
 							isLoading={false}
 						/>
@@ -269,7 +273,7 @@ describe("contextual localization integration", () => {
 			),
 		)
 		expect(container.textContent?.match(/No upcoming events/g)).toHaveLength(2)
-		act(() => container?.querySelector<HTMLButtonElement>("button")?.click())
+		act(() => localeButton("Test locale")?.click())
 		const targets = container.querySelectorAll<HTMLElement>(`[data-localization-id="${churchId}"]`)
 		expect(targets).toHaveLength(2)
 		for (const target of targets) {
@@ -278,7 +282,7 @@ describe("contextual localization integration", () => {
 			expect(getComputedStyle(target).backgroundColor).toBe("rgb(255, 255, 0)")
 			expect(getComputedStyle(target).color).toBe("rgb(0, 0, 0)")
 		}
-		act(() => container?.querySelectorAll<HTMLButtonElement>("button")[1]?.click())
+		act(() => localeButton("Source locale")?.click())
 		expect(container.textContent?.match(/No upcoming events/g)).toHaveLength(2)
 		const restored = container.querySelectorAll<HTMLElement>(`[data-localization-id="${churchId}"]`)
 		expect(restored).toHaveLength(2)

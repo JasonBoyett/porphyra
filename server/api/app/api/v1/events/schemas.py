@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, time
 from typing import ClassVar, Literal, Self
 from uuid import UUID
 
@@ -16,6 +16,31 @@ from app.schemas import (
 from app.sync.model import SyncableApiModel, SyncModel
 
 
+class SaveCampusEventSessionRequest(ApiModel):
+    id: UUID | None = None
+    name: str = Field(min_length=1, max_length=200)
+    is_public: bool = False
+    day_offset: int = 0
+    local_start: time
+    duration_minutes: int | None = Field(default=None, gt=0)
+    disambiguation: Literal["earlier", "later"] | None = None
+
+
+class EventSessionResponse(ApiModel):
+    template_session_id: UUID | None = None
+    id: UUID
+    name: str
+    is_public: bool
+    is_pending: bool = False
+    confirm_before: AwareDatetime | None = None
+    disambiguation: Literal["earlier", "later"] | None = None
+    day_offset: int
+    local_start: time
+    duration_minutes: int | None
+    starts_at: AwareDatetime
+    ends_at: AwareDatetime | None
+
+
 class CreateCampusEventRequest(ApiModel):
     church_id: UUID
     campus_id: UUID
@@ -24,6 +49,8 @@ class CreateCampusEventRequest(ApiModel):
     time_zone: TimeZoneName | None = None
     starts_at: WallClockDateTime
     ends_at: WallClockDateTime | None = None
+    building_opens_at: WallClockDateTime | None = None
+    public_doors_at: WallClockDateTime | None = None
 
 
 class UpdateCampusEventRequest(ApiModel):
@@ -34,6 +61,8 @@ class UpdateCampusEventRequest(ApiModel):
     timezone_change: Literal["preserve_wall_time"] | None = None
     starts_at: WallClockDateTime
     ends_at: WallClockDateTime | None = None
+    building_opens_at: WallClockDateTime | None = None
+    public_doors_at: WallClockDateTime | None = None
 
 
 class UpdateCampusEventDraftRequest(UpdateCampusEventRequest):
@@ -56,6 +85,8 @@ class CreateChurchEventRequest(ApiModel):
     time_zone: TimeZoneName
     starts_at: WallClockDateTime
     ends_at: WallClockDateTime | None = None
+    building_opens_at: WallClockDateTime | None = None
+    public_doors_at: WallClockDateTime | None = None
 
 
 class ScheduleMinistryRequest(ApiModel):
@@ -63,6 +94,7 @@ class ScheduleMinistryRequest(ApiModel):
 
 
 class ScheduleTeamRequest(ApiModel):
+    session_id: UUID | None = None
     team_id: UUID
     call_time: WallClockDateTime | None = None
     notes: list[str] = Field(default_factory=list)
@@ -83,6 +115,9 @@ class UpdateTeamRoleRequirementsRequest(ApiModel):
 class AssignVolunteerRequest(ApiModel):
     team_membership_id: UUID
     confirm_conflict: bool = False
+    # Proceed past level, role-conflict and requirement warnings (recorded).
+    confirm_warnings: bool = False
+    override_reason: str | None = Field(default=None, max_length=500)
     role_name: str | None = Field(default=None, max_length=100)
     role_emoji: str | None = Field(default=None, max_length=16)
 
@@ -96,13 +131,27 @@ class ConfirmScheduleRequest(ApiModel):
     team_membership_id: UUID
 
 
+class EventShift(ApiModel):
+    id: UUID
+    name: str
+    session_ids: list[UUID]
+    team_ids: list[UUID] = Field(default_factory=list)
+
+
 class EventResponse(ApiModel):
+    shifts: list[EventShift] = Field(default_factory=list)
+    doors_moved: bool = False
+    # False while the date follows its template's shifts.
+    has_own_shifts: bool = False
+    sessions: list[EventSessionResponse] = Field(default_factory=list)
     id: UUID
     church_id: UUID
     title: str
     description: str
     time_zone: TimeZoneName
     starts_at: AwareDatetime
+    building_opens_at: AwareDatetime | None = None
+    public_doors_at: AwareDatetime | None = None
     ends_at: AwareDatetime | None
     status: EventStatus
     is_staffed: bool
@@ -111,6 +160,10 @@ class EventResponse(ApiModel):
 
 
 class CampusEventResponse(EventResponse, SyncableApiModel):
+    session_template_id: UUID | None = None
+    series_revision: int | None = None
+    recurring_event_id: UUID | None = None
+    original_occurrence_at: AwareDatetime | None = None
     campus_id: UUID
     campus_location: CampusLocationResponse
 
@@ -167,6 +220,7 @@ class VolunteerAssignmentResponse(SyncableApiModel):
     role_name: str | None
     role_emoji: str | None
     conflict_confirmed_at: datetime | None
+    secondary_role_names: list[str] = Field(default_factory=list)
 
 
 class VolunteerAssignmentIdentity(ApiModel):
@@ -178,6 +232,8 @@ class MyVolunteerAssignmentResponse(ApiModel, SyncModel[VolunteerAssignmentIdent
     sync_tag: ClassVar[str] = "volunteer-assignments"
     id: UUID
     campus_event_team_id: UUID
+    session_name: str | None = None
+    invitation_group_id: UUID | None = None
     campus_id: UUID
     campus_name: str
     campus_location: CampusLocationResponse
@@ -203,6 +259,7 @@ class MyVolunteerAssignmentResponse(ApiModel, SyncModel[VolunteerAssignmentIdent
             id=self.id,
             campus_event_team_id=self.campus_event_team_id,
         )
+    secondary_role_names: list[str] = Field(default_factory=list)
 
 
 class MyVolunteerAssignmentsResponse(ApiModel):
@@ -224,6 +281,7 @@ class VolunteerRequestResponse(ApiModel, SyncModel[VolunteerRequestIdentity]):
     role_emoji: str | None
     status: VolunteerRequestStatus
     replacing_id: UUID | None
+    secondary_role_names: list[str] = Field(default_factory=list)
 
     @classmethod
     def sync_identity_type(cls) -> type[VolunteerRequestIdentity]:
@@ -237,6 +295,10 @@ class VolunteerRequestResponse(ApiModel, SyncModel[VolunteerRequestIdentity]):
 
 
 class VolunteerRequestRosterResponse(VolunteerRequestResponse):
+    session_name: str | None = None
+    invitation_group_id: UUID | None = None
+    # Sessions already accepted from the same invitation; declining drops them.
+    also_on_session_names: list[str] = Field(default_factory=list)
     user_id: UUID
     name: str
     email: str
@@ -259,6 +321,8 @@ class ScheduledVolunteerResponse(ApiModel):
     role_name: str | None
     role_emoji: str | None
     conflict_confirmed_at: datetime | None
+    secondary_role_names: list[str] = Field(default_factory=list)
+    dropped_role_names: list[str] = Field(default_factory=list)
 
 
 class CampusEventTeamIdentity(ApiModel):
@@ -266,6 +330,14 @@ class CampusEventTeamIdentity(ApiModel):
 
 
 class CampusEventTeamScheduleResponse(ApiModel, SyncModel[CampusEventTeamIdentity]):
+    # Sessions one invitation covers, this one included.
+    shift_session_ids: list[UUID] = Field(default_factory=list)
+    # Set when several crews of this team share the session.
+    shift_id: UUID | None = None
+    # When this crew arrives that day: its call for the first session it serves.
+    arrives_at: AwareDatetime | None = None
+    team_template_id: UUID | None = None
+    session_id: UUID | None = None
     sync_tag: ClassVar[str] = "campus-event-teams"
     id: UUID
     team_id: UUID
@@ -303,6 +375,11 @@ class CampusEventPlanningResponse(CampusEventResponse):
 
 
 class CampusEventListItem(ApiModel):
+    is_church_wide: bool = False
+    sessions: list[EventSessionResponse] = Field(default_factory=list)
+    series_revision: int | None = None
+    recurring_event_id: UUID | None = None
+    original_occurrence_at: AwareDatetime | None = None
     id: UUID
     church_id: UUID
     church_name: str

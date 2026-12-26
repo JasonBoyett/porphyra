@@ -4,13 +4,21 @@ import { AlertCircle, ArrowRight, CalendarDays } from "lucide-react"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
+import { ChurchCalendar } from "@/components/church-calendar"
 import { Card, CardContent } from "@/components/ui/card"
 import { ComputedText, Localized, LocalizationScope } from "@/localization"
 import { MultiCampusChurchView } from "./multi-campus-view"
 import { SingleCampusChurchView } from "./single-campus-view"
 import type { ChurchWorkspaceProps } from "./types"
 
-export const ChurchWorkspace = ({ church, isError, isLoading }: ChurchWorkspaceProps) => {
+export const ChurchWorkspace = ({
+	actions,
+	church,
+	isError,
+	isLoading,
+	showSetup,
+	calendar,
+}: ChurchWorkspaceProps) => {
 	if (isLoading) {
 		return (
 			<LocalizationScope name="church-workspace.loading">
@@ -71,35 +79,38 @@ export const ChurchWorkspace = ({ church, isError, isLoading }: ChurchWorkspaceP
 								<h1 className="font-serif text-4xl leading-none font-bold tracking-tight md:text-6xl">
 									<ComputedText value={church.name} />
 								</h1>
-								<p className="mt-3 max-w-2xl text-muted-foreground">
-									{church.description ? (
-										<ComputedText value={church.description} />
-									) : (
-										<Localized
-											str={
-												isSingleCampus
-													? "churchWorkspace.singleWelcome"
-													: "churchWorkspace.multiWelcome"
-											}
-										/>
-									)}
-								</p>
+								{(church.description || showSetup) && (
+									<p className="mt-3 max-w-2xl text-muted-foreground">
+										{church.description ? (
+											<ComputedText value={church.description} />
+										) : (
+											<Localized
+												str={
+													isSingleCampus
+														? "churchWorkspace.singleWelcome"
+														: "churchWorkspace.multiWelcome"
+												}
+											/>
+										)}
+									</p>
+								)}
 							</div>
 						</div>
 						<Button asChild size="lg">
-							<Link params={{ churchId: church.id }} to="/app/planning/churches/$churchId">
+							<Link params={{ churchId: church.id }} to="/app/planning/$churchId/events">
 								<CalendarDays data-icon="inline-start" />
-								<Localized str="churchWorkspace.openPlanning" />
+								<Localized str="churchWorkspace.events" />
 								<ArrowRight data-icon="inline-end" />
 							</Link>
 						</Button>
 					</div>
 				</section>
 
+				<ChurchCalendar churchId={church.id} {...calendar} />
 				{isSingleCampus ? (
-					<SingleCampusChurchView church={church} />
+					<SingleCampusChurchView actions={actions} church={church} showSetup={showSetup} />
 				) : (
-					<MultiCampusChurchView church={church} />
+					<MultiCampusChurchView actions={actions} church={church} showSetup={showSetup} />
 				)}
 			</main>
 		</LocalizationScope>

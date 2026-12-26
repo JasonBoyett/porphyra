@@ -8,6 +8,7 @@ import type { ApiOperationResponse } from "@porphyra/frontend/api/types"
 
 import { getMockViewer, mockDatabase } from "../database"
 import type { MockVolunteerRequest } from "../database"
+import { confirmSession } from "../template-sync"
 
 export const mockOperation: ApiClientTransport["assignCampusEventVolunteer"] = async (input) => {
 	const eventTeam = mockDatabase.campusEventTeams[input.event_team_id]
@@ -58,6 +59,7 @@ export const mockOperation: ApiClientTransport["assignCampusEventVolunteer"] = a
 			).length
 		if (reserved >= role.count) throw new Error("The selected role has no remaining openings.")
 	}
+	confirmSession(event, eventTeam.sessionId)
 	const request = {
 		id: `volunteer-request:${crypto.randomUUID()}`,
 		campusEventTeamId: eventTeam.id,
