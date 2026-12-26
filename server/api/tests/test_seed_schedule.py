@@ -5,8 +5,9 @@ from sqlmodel import Session, SQLModel, col, select
 
 from app.db.engine import create_database_engine
 from app.db.models import CampusEvent, CampusEventTeam, Team
-from app.seed.load import load_seed_data, seed_database
+from app.seed.load import load_seed_data
 from app.seed.schedule import resolve_seed_event_times
+from tests.standalone_services import seed_standalone_services
 
 CHICAGO = ZoneInfo("America/Chicago")
 SUNDAY_SERVICE = {"cron": "0 10 * * SUN", "durationMinutes": 75}
@@ -72,8 +73,8 @@ def test_reseeding_rolls_existing_events_forward_without_duplicates() -> None:
 	week_later = first_seed + timedelta(weeks=1)
 
 	with Session(engine) as db:
-		seed_database(db, now=first_seed)
-		seed_database(db, now=week_later)
+		seed_standalone_services(db, now=first_seed)
+		seed_standalone_services(db, now=week_later)
 
 		events = {
 			event.title: event for event in db.exec(select(CampusEvent)).all()

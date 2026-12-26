@@ -7,45 +7,25 @@ from app.db.engine import create_database_engine
 from app.db.models import (
     Campus,
     CampusEvent,
-    CampusEventTeamVolunteer,
     Church,
     ChurchMembership,
     RecurringEvent,
     User,
-    VolunteerRequest,
 )
 from app.permissions import action_is_permitted
 from app.schemas import CampusType
 from app.seed.load import load_seed_data, seed_database
 
 
-def test_seeded_sunday_service_leaves_development_user_available_idempotently() -> None:
+def test_seeded_campuses_keep_their_locations() -> None:
     engine = create_database_engine("sqlite://")
     SQLModel.metadata.create_all(engine)
     try:
         with Session(engine) as db:
             seed_database(db)
-            seed_database(db)
-            seeded_campuses = db.exec(select(Campus)).all()
-            event = db.exec(
-                select(CampusEvent).where(CampusEvent.title == "Sunday Worship Service")
-            ).one()
-            planned_teams = {
-                team.team.name: team
-                for ministry in event.ministries
-                for team in ministry.teams
-            }
-            assignments = db.exec(select(CampusEventTeamVolunteer)).all()
-
-            assert len(planned_teams) == 4
-            assert event.is_staffed is False
-            assert {team.id for team in event.teams_needing_confirmation} == {
-                team.id for team in planned_teams.values()
-            }
-            assert assignments == []
-            campuses_by_name = {campus.name: campus for campus in seeded_campuses}
-            online = campuses_by_name["Grace Harbor Online"]
-            international = campuses_by_name["Harbor Ministry Centre"]
+            campuses = {campus.name: campus for campus in db.exec(select(Campus)).all()}
+            online = campuses["Grace Harbor Online"]
+            international = campuses["Harbor Ministry Centre"]
             assert online.address_line_1 is None
             assert online.city is None
             assert online.region is None
@@ -53,33 +33,7 @@ def test_seeded_sunday_service_leaves_development_user_available_idempotently() 
             assert online.country_code is None
             assert international.country_code == "CA"
             assert international.time_zone == "America/Toronto"
-            assert all(ZoneInfo(campus.time_zone) for campus in seeded_campuses)
-            assert planned_teams["Band"].call_time is not None
-            assert planned_teams["Fourth Grade"].call_time is None
-            assert (
-                planned_teams["Fourth Grade"].call_time or event.starts_at
-            ) == event.starts_at
-            assert not planned_teams["Choir"].volunteers
-            assert not planned_teams["Toddlers"].volunteers
-            for team in planned_teams.values():
-                requests = db.exec(
-                    select(VolunteerRequest).where(
-                        VolunteerRequest.campus_event_team_id == team.id
-                    )
-                ).all()
-                replaced_request_ids = {
-                    request.replacing_id
-                    for request in requests
-                    if request.replacing_id is not None
-                }
-                for role_name, role in team.role_data.root.items():
-                    pending_count = sum(
-                        request.status == "pending"
-                        and request.role_name == role_name
-                        and request.id not in replaced_request_ids
-                        for request in requests
-                    )
-                    assert len(role.scheduled_users) + pending_count <= role.count
+            assert all(ZoneInfo(campus.time_zone) for campus in campuses.values())
     finally:
         SQLModel.metadata.drop_all(engine)
         engine.dispose()
@@ -150,7 +104,7 @@ def test_seed_persists_campus_types_and_primary_campuses_idempotently() -> None:
                 )
 
             services = db.exec(select(RecurringEvent)).all()
-            assert len(services) == 13
+            assert len(services) == 9
             assert any(s.recurrence["byday"] == ["1TH"] for s in services)
             assert any(s.recurrence["interval"] == 2 for s in services)
             assert all(s.teams or s.session_template_id for s in services)

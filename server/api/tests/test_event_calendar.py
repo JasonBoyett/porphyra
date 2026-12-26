@@ -106,18 +106,27 @@ def test_a_planned_date_leaves_the_open_dates_and_drafts_stay_with_planners() ->
         headers = _headers()
         window = _window(14, offset=400)
         before = _calendar(client, headers, **window)
-        target = before["openDates"][0]
+        # Elijah may view Downtown, so only its being a draft can hide it.
+        target = next(
+            item
+            for item in before["openDates"]
+            if item["campusName"] == "Downtown" and item["originalOccurrenceAt"]
+        )
+        origin = target["originalOccurrenceAt"]
 
         created = client.post(
             f"/api/v1/events/recurring/{target['seriesId']}/occurrences",
             headers=headers,
-            json={"originalOccurrenceAt": target["startsAt"], "status": "draft"},
+            json={"originalOccurrenceAt": origin, "status": "draft"},
         )
         assert created.status_code == 201
 
         after = _calendar(client, headers, **window)
-        remaining = {item["startsAt"] for item in after["openDates"]}
-        assert target["startsAt"] not in remaining
+        remaining = {
+            (item["seriesId"], item["originalOccurrenceAt"])
+            for item in after["openDates"]
+        }
+        assert (target["seriesId"], origin) not in remaining
         assert created.json()["id"] in {item["id"] for item in after["planned"]}
 
         viewer = _calendar(client, _seeded("elijah-foster", "Elijah Foster"), **window)

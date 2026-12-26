@@ -36,7 +36,7 @@ from app.db.models import (
 )
 from app.scheduling.requirements import is_met, unmet
 from app.scheduling.warnings import assignment_warnings
-from app.seed.load import seed_database
+from tests.standalone_services import seed_standalone_services
 
 
 def _now() -> datetime:
@@ -47,7 +47,7 @@ def _db() -> Session:
     engine = create_database_engine("sqlite://")
     SQLModel.metadata.create_all(engine)
     db = Session(engine)
-    seed_database(db)
+    seed_standalone_services(db)
     return db
 
 

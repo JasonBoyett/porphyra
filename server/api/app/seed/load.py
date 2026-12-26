@@ -45,7 +45,7 @@ from app.scheduling.roles import (
     ensure_team_roles,
 )
 from app.seed.schedule import resolve_seed_event_times
-from app.seed.weekend import seed_weekend
+from app.seed.weekend import create_weekend, plan_weekend
 
 
 def load_seed_data() -> dict[str, Any]:
@@ -285,14 +285,17 @@ def _seed_requirements(
     db.flush()
 
 
-def seed_database(db: Session, *, now: datetime | None = None) -> None:
+def seed_database(
+    db: Session, *, now: datetime | None = None, data: dict[str, Any] | None = None
+) -> None:
     """Create the development data set without duplicating existing records.
 
     Event dates are resolved from each seed event's cron schedule relative to
     `now`, so re-seeding rolls existing seed events forward to current dates.
+    Tests may pass their own `data` in place of the committed demo.
     """
     now = now or datetime.now(UTC)
-    data = load_seed_data()
+    data = data or load_seed_data()
     development_user = data["developmentUser"]
     user = db.exec(
         select(User).where(
@@ -675,11 +678,15 @@ def seed_database(db: Session, *, now: datetime | None = None) -> None:
         for template in church_data.get("recurringEvents", []):
             _seed_revisions(db, series_by_key[template["key"]], template, now)
         db.flush()
+        weekends = church_data.get("weekends", [])
+        # Staff and requirements refer to roles the weekends bring.
+        for weekend in weekends:
+            create_weekend(db, church, weekend, now)
         _seed_scheduling(db, church, church_data, series_by_key)
         _seed_requirements(db, church, church_data, now)
 
-        if "weekend" in church_data:
-            seed_weekend(db, church, church_data["weekend"], now)
+        for weekend in weekends:
+            plan_weekend(db, church, weekend, now, planner=user)
 
         # Release both rolling fixtures' slots before moving either fixture. Last
         # Sunday's slot can be the very same instant as the old upcoming fixture.

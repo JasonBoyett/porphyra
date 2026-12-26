@@ -8,6 +8,7 @@
  * authenticated user. These records are mock-internal, not API response DTOs.
  */
 import seedJson from "../../../../../../../../server/api/app/seed/data.json"
+import standaloneServices from "../../../../../../../../server/api/tests/fixtures/standalone_services.json"
 
 import { resolveSeedEventTimes, seedCallTime, type SeedEventSchedule } from "./seed-schedule"
 import type {
@@ -76,7 +77,14 @@ type SeedChurch = {
 }
 type SeedData = { developmentUser: Omit<MockUser, "id">; churches: SeedChurch[] }
 
-const seedData = seedJson as SeedData
+// The demo folds Grace Harbor's Sunday services into one weekend. Tests keep the
+// separate, single-session events, as the API's own tests do.
+const seedData = {
+	...seedJson,
+	churches: seedJson.churches.map((church) =>
+		church.name === "Grace Harbor Church" ? { ...church, ...standaloneServices } : church,
+	),
+} as SeedData
 
 const recordId = (kind: string, ...parts: string[]): MockId =>
 	`${kind}:${parts.map(slug).join(":")}`

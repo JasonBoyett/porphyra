@@ -33,9 +33,9 @@ from app.db.models import (
 )
 from app.db.schemas import RoleTemplateData
 from app.schemas import WallClockDateTime
-from app.seed.load import seed_database
 from app.sync.contracts import SyncTarget
 from app.sync.registry import socket_registry
+from tests.standalone_services import seed_standalone_services
 
 
 def _now() -> datetime:
@@ -47,7 +47,7 @@ def test_accepting_a_replacement_resolves_rejected_request_history() -> None:
 	SQLModel.metadata.create_all(engine)
 	try:
 		with Session(engine) as db:
-			seed_database(db)
+			seed_standalone_services(db)
 			team = db.exec(
 				select(CampusEventTeam).join(Team).where(Team.name == "Choir")
 			).one()
@@ -107,7 +107,7 @@ def test_changing_call_time_refreshes_accepted_volunteer_schedules(monkeypatch) 
 	SQLModel.metadata.create_all(engine)
 	try:
 		with Session(engine) as db:
-			seed_database(db)
+			seed_standalone_services(db)
 			team = db.exec(
 				select(CampusEventTeam).join(Team).where(
 					Team.name == "Band",
@@ -185,7 +185,7 @@ def test_my_volunteer_assignments_returns_accepted_schedule_details() -> None:
 	SQLModel.metadata.create_all(engine)
 	try:
 		with Session(engine) as db:
-			seed_database(db)
+			seed_standalone_services(db)
 			team = db.exec(
 				select(CampusEventTeam).join(Team).where(Team.name == "Choir")
 			).one()
@@ -229,7 +229,7 @@ def test_volunteer_can_cancel_only_their_own_assignment() -> None:
 	SQLModel.metadata.create_all(engine)
 	try:
 		with Session(engine) as db:
-			seed_database(db)
+			seed_standalone_services(db)
 			team = db.exec(
 				select(CampusEventTeam).join(Team).where(Team.name == "Choir")
 			).one()

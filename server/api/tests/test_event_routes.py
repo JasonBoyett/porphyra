@@ -577,15 +577,6 @@ def test_campus_event_list_keeps_in_flight_events_and_excludes_finished_events(
     assert in_flight_title in titles
     assert grace_period_title in titles
     assert finished_title not in titles
-    # Seeded events are dated from the real clock, not the injected one.
-    assert "Last Sunday's Worship Service" not in titles
-    with Session(engine) as db:
-        previous_event = db.exec(
-            select(CampusEvent).where(
-                CampusEvent.title == "Last Sunday's Worship Service"
-            )
-        ).one()
-        assert previous_event.has_ended(datetime.now(UTC)) is True
 
 
 def test_event_doors_are_independent_optional_local_times(set_now) -> None:

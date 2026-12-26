@@ -27,7 +27,7 @@ from app.db.models import (
 	TeamMembership,
 	User,
 )
-from app.seed.load import seed_database
+from tests.standalone_services import seed_standalone_services
 
 
 def _now() -> datetime:
@@ -70,7 +70,7 @@ def test_overlapping_assignment_requires_explicit_confirmation() -> None:
 	SQLModel.metadata.create_all(engine)
 	try:
 		with Session(engine) as db:
-			seed_database(db)
+			seed_standalone_services(db)
 			choir = db.exec(
 				select(CampusEventTeam)
 				.join(Team)
@@ -166,7 +166,7 @@ def test_event_team_roles_track_the_user_filling_each_requirement() -> None:
 	SQLModel.metadata.create_all(engine)
 	try:
 		with Session(engine) as db:
-			seed_database(db)
+			seed_standalone_services(db)
 			band = db.exec(
 				select(CampusEventTeam)
 				.join(Team)
@@ -220,7 +220,7 @@ def test_dropping_a_volunteer_removes_them_from_the_role_roster() -> None:
 	SQLModel.metadata.create_all(engine)
 	try:
 		with Session(engine) as db:
-			seed_database(db)
+			seed_standalone_services(db)
 			band = db.exec(
 				select(CampusEventTeam)
 				.join(Team)
@@ -253,7 +253,7 @@ def test_scheduling_conflicts_use_session_times_within_one_event() -> None:
 	try:
 		SQLModel.metadata.create_all(engine)
 		with Session(engine) as db:
-			seed_database(db)
+			seed_standalone_services(db)
 			band = db.exec(
 				select(CampusEventTeam).join(Team).where(
 					Team.name == "Band",

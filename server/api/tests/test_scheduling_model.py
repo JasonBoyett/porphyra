@@ -53,7 +53,7 @@ from app.scheduling.role_conflicts import HeldRole, find_conflicts, roles_confli
 from app.scheduling.rules import plan_cascade
 from app.scheduling.staff import resolve_event_staff, staff_slot_counts
 from app.scheduling.warnings import assignment_warnings
-from app.seed.load import seed_database
+from tests.standalone_services import seed_standalone_services
 
 
 def _now() -> datetime:
@@ -67,7 +67,7 @@ def _db() -> Session:
     engine = create_database_engine("sqlite://")
     SQLModel.metadata.create_all(engine)
     db = Session(engine)
-    seed_database(db)
+    seed_standalone_services(db)
     return db
 
 
