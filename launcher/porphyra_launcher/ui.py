@@ -22,6 +22,9 @@ from porphyra_launcher.services import WEB_URL
 from porphyra_launcher.theme import palette, system_prefers_dark
 from porphyra_launcher.widgets import Button
 
+# How often to ask GitHub for a newer version while the window is open.
+CHECK_EVERY_MS = 15 * 60 * 1000
+
 STEP_LABELS = {
     "Homebrew": "Install Homebrew",
     "Tools": "Install git, Node, Bun and uv",
@@ -39,6 +42,8 @@ class Window:
         self._controller = Controller(paths, self._log_from_worker)
         self._busy = False
         self._closing = False
+        self._update_available = False
+        self._checking = False
         self._colors = palette(system_prefers_dark())
         self._fonts = self._load_fonts()
         self._step: str | None = None
@@ -48,6 +53,7 @@ class Window:
         self._controller.recover()
         self._refresh()
         self._poll()
+        self._check_regularly()
 
     def close(self) -> None:
         if self._busy and not messagebox.askyesno(
@@ -215,8 +221,34 @@ class Window:
         else:
             self._open.pack_forget()
         self._update.set(enabled=set_up)
+        self._mark_update()
         self._reset.set(enabled=set_up)
         self._version.configure(text=self._controller.version())
+
+    def _mark_update(self) -> None:
+        available = self._update_available
+        self._update.set(
+            text="Update available" if available else "Update",
+            variant="accent" if available else "outline",
+        )
+
+    def _check_for_update(self) -> None:
+        if self._checking or self._busy:
+            return
+        self._checking = True
+
+        def work() -> None:
+            available = None
+            try:
+                available = self._controller.update_available()
+            finally:
+                self._events.put(("checked", available))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _check_regularly(self) -> None:
+        self._check_for_update()
+        self._root.after(CHECK_EVERY_MS, self._check_regularly)
 
     def _run(
         self, title: str, task: Callable[[], str | None], *, open_after: bool = False
@@ -308,6 +340,12 @@ class Window:
     def _handle(self, kind: str, value) -> None:
         if kind == "log":
             self._append(value)
+        elif kind == "checked":
+            self._checking = False
+            # Keep the last answer when offline.
+            if value is not None:
+                self._update_available = value
+                self._mark_update()
         elif kind == "step":
             self._mark_step("✓")
             self._step = value
@@ -318,6 +356,7 @@ class Window:
             self._mark_step("✓")
             self._step = None
             self._refresh(message)
+            self._check_for_update()
             if open_after:
                 webbrowser.open(WEB_URL)
         elif kind == "failed":

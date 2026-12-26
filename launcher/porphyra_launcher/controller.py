@@ -1,5 +1,6 @@
 """The actions behind each button."""
 
+import threading
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
@@ -29,6 +30,11 @@ class Controller:
         self._runner = Runner(log)
         self._repository = Repository(paths, self._runner)
         self._services = Services(paths)
+        # The background check gets its own quiet runner, so it neither fills the
+        # details panel nor becomes the command that quitting cancels.
+        self._checker = Repository(paths, Runner(lambda _: None))
+        # Two fetches of one copy at the same time can fail.
+        self._fetching = threading.Lock()
         paths.create()
 
     @property
@@ -64,6 +70,17 @@ class Controller:
     def cancel(self) -> None:
         self._runner.cancel()
         self._services.stop()
+
+    def update_available(self) -> bool | None:
+        """Ask GitHub whether this copy is behind. None means it could not tell."""
+        if not self._repository.exists or not find_tool("git"):
+            return None
+        with self._fetching:
+            try:
+                self._checker.fetch()
+                return self._checker.has_update()
+            except LauncherError:
+                return None
 
     def setup(self, progress: Progress) -> None:
         progress("Homebrew")
@@ -102,7 +119,8 @@ class Controller:
 
     def update(self) -> str:
         """Move to the newest version and return a message describing the result."""
-        self._repository.fetch()
+        with self._fetching:
+            self._repository.fetch()
         if not self._repository.has_update():
             return "Porphyra is already up to date."
         self._repository.ensure_unchanged()

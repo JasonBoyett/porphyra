@@ -57,7 +57,15 @@ class Button(tk.Canvas):
         self.bind("<Configure>", lambda _: self._draw())
         self._draw()
 
-    def set(self, *, text: str | None = None, enabled: bool | None = None) -> None:
+    def set(
+        self,
+        *,
+        text: str | None = None,
+        enabled: bool | None = None,
+        variant: str | None = None,
+    ) -> None:
+        if variant is not None:
+            self._variant = variant
         if text is not None:
             self._text = text
             self.configure(width=self._font.measure(text) + 36)
@@ -79,6 +87,7 @@ class Button(tk.Canvas):
         fill, text, outline = {
             "default": (colors["primary"], colors["primary-foreground"], ""),
             "secondary": (colors["secondary"], colors["secondary-foreground"], ""),
+            "accent": (colors["accent"], colors["accent-foreground"], ""),
             "outline": (under, colors["foreground"], colors["border"]),
             "destructive": (under, colors["destructive"], colors["border"]),
         }[self._variant]
