@@ -48,5 +48,5 @@ launcher/build.sh                          # builds launcher/dist/Porphyra.dmg
 cd launcher && uv run pytest               # tests
 ```
 
-Attach the `.dmg` to a GitHub release. **Update** in the app moves to the newest
-`vX.Y.Z` tag, or to `main` while no such tag exists.
+Attach the `.dmg` to a GitHub release. **Update** in the app pulls the latest
+`main`, so whatever is merged there reaches users.
