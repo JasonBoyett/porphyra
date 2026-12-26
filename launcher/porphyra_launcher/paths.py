@@ -28,6 +28,15 @@ class Paths:
         return self.home / "data"
 
     @property
+    def installed_revision(self) -> Path:
+        """Holds the commit whose install last finished. Missing until one does."""
+        return self.data / "installed-revision"
+
+    @property
+    def tools(self) -> Path:
+        return self.home / "tools"
+
+    @property
     def backups(self) -> Path:
         return self.home / "backups"
 

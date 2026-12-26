@@ -50,3 +50,8 @@ cd launcher && uv run pytest               # tests
 
 Attach the `.dmg` to a GitHub release. **Update** in the app pulls the latest
 `main`, so whatever is merged there reaches users.
+
+Setup installs the Bun version pinned by `packageManager` in `package.json`. If
+the updated launcher crashes, or setup never finished, the app opens the launcher
+built into the `.dmg` instead. Changes to `launcher/app.py` only reach people who
+download a new `.dmg`.
