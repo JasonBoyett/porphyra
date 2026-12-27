@@ -146,6 +146,15 @@ Components must not build a second synchronization layer around those sources.
   between conceptual sections of code.
 - Format code consistently. Visual clarity matters more than brevity.
 
+## Product Copy
+
+Copy should leave people feeling invited, excited and encouraged. Welcome them to serve. Do not make them anxious about avoiding a catastrophe, and do not sound like corporate software.
+
+- Frame a need as an opportunity to serve, not a problem to fix. Prefer "Easter is coming, let's build your team" to "3 roles unfilled".
+- Urgent messages follow the same rule. Prefer "The 9:00 service needs a lead greeter. Can you step in?" to "URGENT: lead greeter missing".
+- Stay clear and honest. Say what is needed, where and when, and never soften a child safety message until its meaning is unclear.
+- This applies to all user-facing text, including buttons, empty states, errors, notifications and emails.
+
 ## Frontend Delivery Order
 
 Build and validate new product workflows in the web application first. Implement the corresponding mobile experience only after the web workflow is established, so browser-based development and testing can validate the product behavior before platform-specific mobile adaptation.
